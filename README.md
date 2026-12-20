@@ -47,7 +47,6 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Security model](docs/SECURITY_MODEL.md)
 - [Technology evaluation](docs/TECHNOLOGY_EVALUATION.md)
 - [Roadmap](docs/ROADMAP.md)
-- [ADR-0001: Internationalization and language packs](docs/decisions/ADR-0001-internationalization-localization.md)
 - [ADR-0002: Accountless, local-first product model](docs/decisions/ADR-0002-accountless-local-first.md)
 
 ## Current decisions | تصمیم‌های فعلی
