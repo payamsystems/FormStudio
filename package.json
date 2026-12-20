@@ -1,0 +1,22 @@
+{
+  "name": "formstudio-document-poc",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "pdf:samples": "node scripts/export-samples.mjs"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans": "^5.2.6",
+    "@fontsource/noto-sans-arabic": "^5.2.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.7"
+  }
+}
