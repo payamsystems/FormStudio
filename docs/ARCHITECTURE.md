@@ -29,6 +29,7 @@ The desktop and PWA may have different interfaces. Shared business behavior and 
 
 Candidate modules:
 - domain
+- workspace
 - template-schema and template-package
 - template-engine
 - form-runtime
@@ -41,12 +42,13 @@ Candidate modules:
 - storage contracts
 - localization
 - backup-restore
-- sync (future)
+- sync (future, optional)
 
 A module must not bypass another module's application contract by directly modifying its database tables.
 
 ## 5. Core domain concepts
 
+- **Workspace:** a local organizational boundary for a collection of templates, records, documents, contacts, assets, and preferences. It is not a remote account.
 - **Template:** reusable identity and metadata.
 - **TemplateVersion:** immutable published definition.
 - **Record:** captured data bound to a specific template version.
@@ -74,17 +76,24 @@ The form runtime handles field presentation, input, validation, conditional beha
 
 The document model must be independent of React, Tauri, browser DOM, and database implementation. Candidate primitives include pages, text runs, images, lines, shapes, tables, and repeating regions.
 
-## 8. Storage and offline behavior
+## 8. Accountless, local-first operation
 
-- Desktop candidate: SQLite plus managed local asset storage.
-- PWA candidate: IndexedDB plus browser-managed asset storage.
-- Define storage ports and serialization contracts so adapters can differ without changing domain behavior.
-- Core create/edit/read/print workflows must not require a network connection.
-- Backup/restore must be designed before users entrust important records to the application.
+FormStudio does not require registration, a username, a password, an in-app login, or an online identity provider for normal use. The application opens directly into a local workspace or a first-run workspace creation flow.
 
-## 9. Synchronization (future)
+- Desktop persistence uses an application-managed local data directory; SQLite remains the leading database candidate.
+- PWA persistence uses browser-managed storage; IndexedDB remains the leading database candidate.
+- Workspaces are local organizational containers, not user accounts.
+- Core create/edit/read/search/generate/print workflows must work offline.
+- Local identifiers must be generated without a server and remain suitable for future optional synchronization.
+- Backup, restore, and portable export are first-class requirements. The PWA must clearly communicate browser-profile and storage-quota limitations.
+- Multiple local workspaces may be created for separate personal or business contexts.
+- Cloud sync, remote sharing, and collaboration are future optional capabilities and require separate security/identity decisions.
 
-Synchronization is not required for the first usable release, but the data model should not make it impossible. Future sync requires stable client-generated identifiers, idempotent operations, revision metadata, deletion/tombstone semantics, and explicit conflict detection/resolution. Do not assume last-write-wins is safe for every record.
+See [ADR-0002](decisions/ADR-0002-accountless-local-first.md).
+
+## 9. Synchronization (future, optional)
+
+Synchronization is not required for the first usable release. The data model should preserve the option without imposing accounts or servers on local use. Future sync requires stable client-generated identifiers, idempotent operations, revision metadata, deletion/tombstone semantics, and explicit conflict detection/resolution. Do not assume last-write-wins is safe for every record. Any remote service must be separately opt-in and define authentication, authorization, encryption, conflict handling, retention, and recovery.
 
 ## 10. Localization and document fidelity
 
@@ -98,6 +107,7 @@ Persian/RTL and English/LTR are architectural requirements. Validation must cove
 - Infrastructure adapters implement declared ports.
 - Renderer inputs must be deterministic and versioned where reproducibility matters.
 - External data and imported packages are untrusted until validated.
+- No core use case may depend on account identity or network availability.
 
 ## 12. Decisions still open
 
