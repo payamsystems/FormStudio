@@ -75,3 +75,31 @@ Primary documentation to consult during implementation:
 - Avalonia: https://docs.avaloniaui.net/
 
 These links are starting points, not proof that a particular feature meets FormStudio's requirements.
+
+## 9. Documentation research notes (Context7)
+
+The following points were checked against current framework documentation through Context7. They are documentation findings, not proof that FormStudio's specific workflow is solved.
+
+### Tauri 2
+- Tauri 2 uses capability files to grant explicit permissions to windows/webviews. Filesystem permissions can be scoped to specific paths and capabilities can be platform-scoped. This supports a least-privilege desktop design; FormStudio must still define and test its own capability set.
+- Tauri documents Linux packages including Debian, Snap, AppImage, Flatpak, RPM and AUR; macOS App Bundle/DMG and App Store routes; and Windows installers/Store distribution.
+- macOS distribution requires code signing; distribution outside the App Store also requires notarization.
+- Sources: [Tauri capabilities](https://v2.tauri.app/security/capabilities/), [Tauri filesystem plugin](https://v2.tauri.app/plugin/file-system/), [Tauri distribution](https://v2.tauri.app/distribute/), [Tauri macOS signing](https://v2.tauri.app/distribute/sign/macos/).
+
+### Qt for Python / PySide6
+- Qt Print Support supports printing to local/network printers and PDF generation on supported desktop platforms.
+- The Qt Print Support module is not available on Android or iOS.
+- Qt for Python documents deployment paths for Windows, Linux and macOS, including `pyside6-deploy`; Python application packaging remains an explicit evaluation concern.
+- Sources: [Qt Print Support](https://doc.qt.io/qtforpython-6/PySide6/QtPrintSupport/index.html), [Qt for Python deployment](https://doc.qt.io/qtforpython-6/deployment/index.html).
+
+### Avalonia
+- Avalonia documents RTL layout through `FlowDirection.RightToLeft`, including localization guidance relevant to Persian interfaces.
+- Avalonia targets desktop and additional platforms, but support tiers vary. The PDF print API surfaced in the documentation belongs to the Avalonia PDF control/service surface; it must not be interpreted as proof of a complete document-authoring and pagination engine.
+- Sources: [Avalonia localization](https://docs.avaloniaui.net/docs/concepts/localization), [Avalonia supported platforms](https://docs.avaloniaui.net/docs/reference/supported-platforms).
+
+### Impact on the decision
+These findings reinforce that:
+1. Tauri's security model is compatible with a carefully scoped local-first desktop shell.
+2. PySide6 has a credible desktop print/PDF path but its Qt Print Support limitation on Android/iOS matters if mobile-native support becomes an early requirement.
+3. Avalonia offers RTL UI primitives, but RTL UI support is not equivalent to correct Persian shaping and deterministic PDF pagination.
+4. None of these framework documents replaces the shared FormStudio rendering proof-of-concept. The same Persian/English test corpus remains mandatory before stack selection.
