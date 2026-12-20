@@ -71,7 +71,7 @@ These checks are implementation acceptance criteria. A design screenshot or a ha
 - Developer productivity and testability.
 - Long-term maintenance and availability of libraries.
 
-## 7. Decision gates
+## 8. Decision gates
 
 Do not freeze the stack until:
 - the document prototype passes the RTL and pagination corpus;
@@ -80,7 +80,7 @@ Do not freeze the stack until:
 - dependency licenses and maintenance status are reviewed;
 - the architecture can support a PWA without duplicating business rules.
 
-## 8. Research references
+## 9. Research references
 
 Primary documentation to consult during implementation:
 - Tauri: https://v2.tauri.app/
@@ -90,7 +90,7 @@ Primary documentation to consult during implementation:
 
 These links are starting points, not proof that a particular feature meets FormStudio's requirements.
 
-## 9. Documentation research notes (Context7)
+## 10. Documentation research notes (Context7)
 
 The following points were checked against current framework documentation through Context7. They are documentation findings, not proof that FormStudio's specific workflow is solved.
 
