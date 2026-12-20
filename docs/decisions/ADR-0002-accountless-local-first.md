@@ -39,6 +39,26 @@ The application opens directly into its local browser workspace. The UI must cle
 
 Users may create multiple independent local workspaces, for example personal, business, or shop workspaces. Moving a workspace between devices is done through a documented backup/export and restore/import workflow in the initial product. Automatic multi-device synchronization is explicitly out of scope for the initial release.
 
+## First-run and workspace entry experience
+
+The first-run experience must preserve the accountless model and avoid a login-shaped onboarding flow.
+
+- On first launch, show a concise welcome screen explaining that data is stored locally on the current device/browser profile.
+- The primary action is **Create workspace and start**. A suggested editable name such as “My Workspace” may be prefilled, but workspace creation must not require an email address, username, password, or network connection.
+- After creation, open the workspace directly into the product. Do not add a separate account-registration or profile-creation step.
+- On later launches, reopen the last-used local workspace. If multiple workspaces exist, provide a simple workspace switcher and a way to create another workspace.
+- Make **Open/restore an existing workspace** discoverable from the first-run experience, without making import a prerequisite for creating a new workspace.
+- Explain PWA browser-profile/device scope and the risk of browser data clearing before users begin relying on the workspace. Keep backup/export and restore/import reachable from the workspace, not hidden in an account settings area.
+- If workspace creation or storage initialization fails, show an actionable error and do not silently continue with an ephemeral or unsaved workspace.
+
+Acceptance criteria for the first usable implementation:
+1. A fresh install reaches workspace creation without any login, registration, credentials, or network request.
+2. Creating a workspace persists it and opens the main application.
+3. Restarting the app reopens the last-used workspace.
+4. A user can create and switch between at least two local workspaces.
+5. A user can reach restore/import from the welcome flow and backup/export from within a workspace.
+6. PWA storage limitations and backup responsibility are explained in plain language.
+
 ## Security and privacy implications
 
 - Accountless does not mean unprotected: local access relies on the operating-system/browser profile boundary, and optional workspace-level encryption may be evaluated separately.
