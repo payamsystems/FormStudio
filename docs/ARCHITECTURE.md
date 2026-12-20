@@ -43,6 +43,10 @@ Candidate modules:
 - backup-restore
 - sync (future)
 
+The **localization module** owns locale resolution, translation catalog loading, fallback diagnostics, language-pack lifecycle, and access to formatting/calendar adapters. It exposes explicit contracts to presentation and rendering layers. It must not own business entities or rewrite domain data.
+
+Rendering adapters consume an explicit, resolved rendering context (document locale, direction, formatting preferences, and required font resources). They must not read ambient UI locale or global machine settings during deterministic document generation.
+
 A module must not bypass another module's application contract by directly modifying its database tables.
 
 ## 5. Core domain concepts
@@ -65,6 +69,7 @@ A module must not bypass another module's application contract by directly modif
 - Reprinting a stored original output is distinct from regenerating a document from current data.
 - Deleting or archiving a template must not cascade-delete historical records or documents.
 - Migrations must be explicit, reviewable, and testable.
+- Deterministic rendering must use explicit locale and formatting inputs, not whichever UI locale happens to be active.
 
 ## 7. Form and document engines
 
@@ -81,6 +86,7 @@ The document model must be independent of React, Tauri, browser DOM, and databas
 - Define storage ports and serialization contracts so adapters can differ without changing domain behavior.
 - Core create/edit/read/print workflows must not require a network connection.
 - Backup/restore must be designed before users entrust important records to the application.
+- Locale metadata, template translation catalogs, and required font assets must be included in backup/export paths when needed to reproduce historical documents.
 
 ## 9. Synchronization (future)
 
@@ -88,7 +94,9 @@ Synchronization is not required for the first usable release, but the data model
 
 ## 10. Localization and document fidelity
 
-Persian/RTL and English/LTR are architectural requirements. Validation must cover mixed-direction text, Persian shaping, numerals, dates, table direction, font embedding, page breaks, and printer output. Browser preview alone is not sufficient evidence of PDF/print fidelity.
+Persian/RTL and English/LTR are architectural requirements. Follow [ADR-0001](decisions/ADR-0001-internationalization-localization.md) for the language-neutral core, BCP 47 locale metadata, versioned data-only language packs, independent UI/template/document/content language contexts, and explicit formatting settings.
+
+Validation must cover mixed-direction text, Persian shaping, numerals, dates, table direction, font embedding, page breaks, and printer output. Browser preview alone is not sufficient evidence of PDF/print fidelity. Preview, PDF, and print must consume the same explicit rendering context.
 
 ## 11. Architectural constraints
 
@@ -98,6 +106,7 @@ Persian/RTL and English/LTR are architectural requirements. Validation must cove
 - Infrastructure adapters implement declared ports.
 - Renderer inputs must be deterministic and versioned where reproducibility matters.
 - External data and imported packages are untrusted until validated.
+- UI locale must never be an implicit source of document locale or persisted business values.
 
 ## 12. Decisions still open
 

@@ -45,10 +45,13 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Security model](docs/SECURITY_MODEL.md)
 - [Technology evaluation](docs/TECHNOLOGY_EVALUATION.md)
 - [Roadmap](docs/ROADMAP.md)
+- [ADR-0001: Internationalization, localization, and language packs](docs/decisions/ADR-0001-internationalization-localization.md)
 
 ## Current decisions | تصمیم‌های فعلی
 
 The proposed direction is a modular monolith with a technology-independent domain core. TypeScript is the leading candidate for shared application logic; Tauri 2 + Rust is the leading desktop-shell candidate. These are **proposals, not final technology decisions**. The document engine and PDF pipeline require practical Persian/RTL and pagination tests before selection.
+
+Internationalization is specified in ADR-0001: the core remains language-neutral; UI, template, document, and content language contexts are separate; English (en-US) and Persian (fa-IR) are the first-class initial locales. This is an architectural specification, not an implemented localization feature.
 
 جهت معماری پیشنهادی، یک Modular Monolith با هسته دامنه مستقل از فناوری رابط کاربری است. TypeScript و Tauri 2 + Rust گزینه‌های پیشرو هستند، اما انتخاب نهایی آن‌ها منوط به نمونه‌سازی و آزمون عملی است.
 
