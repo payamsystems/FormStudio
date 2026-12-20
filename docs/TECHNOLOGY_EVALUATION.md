@@ -45,7 +45,21 @@ Implement a narrow invoice/receipt or agreement workflow:
 6. close/reopen and verify data persistence;
 7. package and install on target operating systems.
 
-## 6. Evaluation criteria
+## 6. First-run workspace acceptance checks
+
+The prototype must demonstrate the accountless entry experience, not merely render a static welcome mockup:
+
+1. Fresh launch with empty storage presents a welcome state with an editable workspace name and a create action.
+2. Workspace creation initializes durable local storage and transitions into the usable application.
+3. Relaunch restores the last-used workspace without login or network access.
+4. Two workspaces can be created and switched without data crossing workspace boundaries.
+5. Restore/import is discoverable before a workspace exists; backup/export is discoverable after entry.
+6. A simulated storage initialization/quota failure produces a clear error and never reports a workspace as saved when it is not.
+7. PWA copy explicitly explains browser-profile/device scope and backup responsibility.
+
+These checks are implementation acceptance criteria. A design screenshot or a hard-coded demo state does not pass them.
+
+## 7. Evaluation criteria
 
 - Correctness and fidelity of Persian/RTL rendering.
 - Cross-platform output consistency.
