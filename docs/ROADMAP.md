@@ -24,6 +24,7 @@
 ## Phase 1 — Technology proof of concept
 - [ ] Compare leading desktop/PWA technology candidates.
 - [ ] Build a Persian/English document-rendering prototype.
+- [ ] Validate first-run workspace creation, relaunch, switching, and restore/import entry without authentication.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
 - [ ] Demonstrate local persistence, backup, and restore.
