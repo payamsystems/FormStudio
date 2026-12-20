@@ -23,7 +23,8 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 ## Product principles | اصول محصول
 
 - Offline-first: core workflows must work without a network connection.
-- Accountless by default: no mandatory registration, username, password, or login.
+- Accountless by default: no mandatory registration, username, password, or login. First launch creates a local workspace; later launches reopen it directly.
+- Simple onboarding: create a workspace with an editable name, or restore an existing workspace; no account setup or credentials are involved.
 - Local ownership: workspaces and user data remain under the user's local control.
 - Portable data: backup, restore, and export are first-class capabilities.
 - Cross-platform: desktop and PWA clients use shared domain and application contracts.
