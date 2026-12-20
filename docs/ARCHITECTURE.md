@@ -87,6 +87,17 @@ FormStudio does not require registration, a username, a password, an in-app logi
 - Local identifiers must be generated without a server and remain suitable for future optional synchronization.
 - Backup, restore, and portable export are first-class requirements. The PWA must clearly communicate browser-profile and storage-quota limitations.
 - Multiple local workspaces may be created for separate personal or business contexts.
+
+### First-run and workspace lifecycle
+
+The presentation layer must implement a small first-run state flow, not an authentication flow:
+
+1. **No local workspace:** show welcome, local-storage explanation, create-workspace action, and a discoverable restore/import path.
+2. **Workspace creation:** collect only the workspace name (with an editable default); initialize storage and persist the workspace before entering the application.
+3. **Workspace available:** open the last-used workspace on launch; expose workspace switching and creation when more than one exists.
+4. **Storage failure:** surface a blocking, actionable error if durable storage cannot be initialized. Never imply that unsaved in-memory work is safely stored.
+
+Workspace lifecycle operations belong to the workspace/application module. UI components must not create or mutate workspace database records directly. PWA messaging must explain browser-profile scope, quota/eviction risks, and the user's backup responsibility.
 - Cloud sync, remote sharing, and collaboration are future optional capabilities and require separate security/identity decisions.
 
 See [ADR-0002](decisions/ADR-0002-accountless-local-first.md).
