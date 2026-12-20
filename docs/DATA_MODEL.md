@@ -4,12 +4,14 @@
 
 ## 1. Design goals
 
-The model must preserve historical meaning, support offline identifiers, keep templates portable, and distinguish captured data from generated output and issuance events.
+The model must preserve historical meaning, support offline identifiers, keep templates portable, and distinguish captured data from generated output and issuance events. It must not require a server-side user identity for local ownership.
 
 ## 2. Core entities
 
 | Entity | Responsibility |
 |---|---|
+| Workspace | Local organizational boundary and root for workspace-owned data |
+| WorkspacePreferences | Locale, formatting, and workspace-level behavior settings |
 | Template | Stable reusable template identity and metadata |
 | TemplateVersion | Immutable published schema, rules, and layout references |
 | Record | A captured submission tied to one TemplateVersion |
@@ -24,6 +26,7 @@ The model must preserve historical meaning, support offline identifiers, keep te
 
 ## 3. Relationships
 
+- Workspace 1 — N Templates, Records, Documents, Contacts, Assets, and workspace preferences.
 - Template 1 — N TemplateVersion.
 - TemplateVersion 1 — N Record.
 - Record 1 — N RecordRevision.
@@ -37,7 +40,9 @@ The model must preserve historical meaning, support offline identifiers, keep te
 
 ## 4. Identity and offline safety
 
-Use globally unique, client-generated identifiers (for example UUIDs) for entities that may later synchronize. IDs must not depend on an online server. Timestamps should be stored in a consistent machine-readable form, with timezone semantics documented. Preserve user-entered local date/time where it has business meaning.
+Use globally unique, client-generated identifiers (for example UUIDs) for workspaces and entities that may later synchronize. IDs must not depend on an online server. Timestamps should be stored in a consistent machine-readable form, with timezone semantics documented. Preserve user-entered local date/time where it has business meaning.
+
+**Do not add a mandatory User, Account, username, or password entity to the local core data model.** Local workspace ownership is established by the local application data boundary and operating-system/browser profile, not by an in-app login. If optional cloud services are introduced later, their remote account model must remain separate from local workspace and record identity.
 
 ## 5. Record data
 
@@ -59,7 +64,7 @@ Do not silently overwrite a historical artifact when a record changes. “Open/r
 
 ## 7. Issuance lifecycle
 
-Issuance metadata may include issuer identity, serial number, issued-at time, recipient reference, verification token/URL, status, and revocation event. Serial uniqueness scope must be defined by issuer or issuing authority. Revocation should append a lifecycle event rather than erase the historical issuance.
+Issuance metadata may include issuer identity, serial number, issue date, recipient reference, verification token/URL, status, and revocation event. Serial uniqueness scope must be defined by issuer or issuing authority. Revocation should append a lifecycle event rather than erase the historical issuance.
 
 QR codes are pointers to verification information; they do not by themselves establish authenticity or legal validity.
 
@@ -75,3 +80,4 @@ Define archive, soft-delete, permanent-delete, and retention semantics separatel
 - Contact merge behavior.
 - Audit retention and privacy controls.
 - Schema migration and compatibility guarantees.
+- Workspace backup format, compatibility, and recovery guarantees.

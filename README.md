@@ -23,7 +23,10 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 ## Product principles | اصول محصول
 
 - Offline-first: core workflows must work without a network connection.
-- Local ownership: user data remains under the user's control.
+- Accountless by default: no mandatory registration, username, password, or login. First launch creates a local workspace; later launches reopen it directly.
+- Simple onboarding: create a workspace with an editable name, or restore an existing workspace; no account setup or credentials are involved.
+- Local ownership: workspaces and user data remain under the user's local control.
+- Portable data: backup, restore, and export are first-class capabilities.
 - Cross-platform: desktop and PWA clients use shared domain and application contracts.
 - Reproducibility: records and generated documents retain the exact template and engine versions used.
 - Extensibility: templates are portable packages and do not execute arbitrary code.
@@ -45,6 +48,7 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Security model](docs/SECURITY_MODEL.md)
 - [Technology evaluation](docs/TECHNOLOGY_EVALUATION.md)
 - [Roadmap](docs/ROADMAP.md)
+- [ADR-0002: Accountless, local-first product model](docs/decisions/ADR-0002-accountless-local-first.md)
 
 ## Current decisions | تصمیم‌های فعلی
 
@@ -56,6 +60,7 @@ The proposed direction is a modular monolith with a technology-independent domai
 
 - Microservices.
 - Mandatory cloud accounts or online-only operation.
+- Mandatory user identity, username/password login, or remote authentication for local use.
 - Arbitrary JavaScript execution inside templates.
 - Claiming that a generated certificate is legally or academically accredited by the software itself.
 - Building every platform and store distribution before validating the core workflow.
