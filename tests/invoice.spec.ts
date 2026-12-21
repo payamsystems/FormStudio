@@ -8,6 +8,7 @@ test("first launch creates a local workspace without an account", async ({ page 
   await page.getByRole("button", { name: "ایجاد فضای کاری و شروع" }).click();
   await expect(page.getByTestId("workspace-name")).toHaveText("دفتر آزمایشی");
   await expect(page.getByTestId("invoice")).toHaveAttribute("dir", "rtl");
+  await expect(page.getByText("۵۲٬۳۶۰٬۰۰۰ ریال")).toBeVisible();
 });
 
 test("workspace is restored after reload and invoice supports English LTR", async ({ page }) => {
@@ -15,9 +16,15 @@ test("workspace is restored after reload and invoice supports English LTR", asyn
   await page.evaluate(() => localStorage.setItem("formstudio.poc.workspace", "Test Workspace"));
   await page.reload();
   await expect(page.getByTestId("workspace-name")).toHaveText("Test Workspace");
+  const firstHeaderCell = page.locator(".items-table th").first();
+  const rtlRadii = await firstHeaderCell.evaluate(element => getComputedStyle(element).borderTopRightRadius);
+  expect(rtlRadii).toBe("7px");
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.getByTestId("invoice")).toHaveAttribute("dir", "ltr");
   await expect(page.getByRole("heading", { name: "Pro Forma Invoice" })).toBeVisible();
+  await expect(page.getByText("52,360,000 IRR")).toBeVisible();
+  const ltrRadii = await firstHeaderCell.evaluate(element => getComputedStyle(element).borderTopLeftRadius);
+  expect(ltrRadii).toBe("7px");
 });
 
 test("Persian and Latin fonts are ready and the document has all sample rows", async ({ page }) => {
