@@ -1,0 +1,1 @@
+{"name":"@formstudio/document-engine-benchmark","private":true,"version":"0.1.0","type":"module","scripts":{"benchmark":"tsx src/run.ts","typecheck":"tsc --noEmit"},"dependencies":{"@pdfme/common":"5.4.2","@pdfme/generator":"5.4.2","playwright":"1.56.1"},"devDependencies":{"@types/node":"22.19.1","tsx":"4.20.6","typescript":"5.9.3"}}
