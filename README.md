@@ -44,6 +44,7 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Template package format](docs/TEMPLATE_FORMAT.md)
 - [Security model](docs/SECURITY_MODEL.md)
 - [Technology evaluation](docs/TECHNOLOGY_EVALUATION.md)
+- [Competitive analysis](docs/research/COMPETITIVE_ANALYSIS.md)
 - [Roadmap](docs/ROADMAP.md)
 
 ## Current decisions | تصمیم‌های فعلی
