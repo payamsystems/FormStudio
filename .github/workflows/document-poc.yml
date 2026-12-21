@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+      - poc/document-engine-vertical-slice
   workflow_dispatch:
 
 permissions:
