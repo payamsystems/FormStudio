@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - poc/document-engine-vertical-slice
+      - poc/multipage-document-pagination
   pull_request:
     branches:
       - main
