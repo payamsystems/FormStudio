@@ -26,16 +26,18 @@ button, input { font: inherit; }
 .party-card small { color: #7d8986; font-size: 10px; }
 .section-kicker { color: #1e5c52 !important; font-weight: 600; }
 .items-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 10px; }
+.items-table thead { display: table-header-group; }
 .items-table th { background: #1e5c52; color: #fff; font-weight: 600; padding: 11px 8px; text-align: start; white-space: nowrap; }
 .items-table th:first-child { border-start-start-radius: 7px; border-end-start-radius: 7px; width: 30px; }
 .items-table th:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; }
+.items-table tr { break-inside: avoid; page-break-inside: avoid; }
 .items-table td { padding: 13px 8px; border-bottom: 1px solid #edf0ee; vertical-align: top; }
 .items-table td strong, .items-table td small { display: block; }
 .items-table td strong { font-size: 10px; font-weight: 600; }
 .items-table td small { color: #929b98; margin-top: 4px; font-size: 9px; }
 .items-table .numeric { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .row-number { color: #84918d; }
-.summary-row { display: grid; grid-template-columns: 1fr 0.9fr; gap: 28px; margin-top: 24px; }
+.summary-row { display: grid; grid-template-columns: 1fr 0.9fr; gap: 28px; margin-top: 24px; break-inside: avoid; page-break-inside: avoid; }
 .note-block p { color: #7b8783; font-size: 10px; line-height: 2; margin-top: 8px; }
 .totals > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #edf0ee; font-size: 10px; }
 .totals > div strong { font-weight: 600; white-space: nowrap; }
@@ -55,10 +57,20 @@ button, input { font: inherit; }
 .welcome-card > small { display: block; color: #9aa39e; margin-top: 18px; font-size: 10px; }
 @media (max-width: 850px) { .invoice-sheet { width: 100%; min-height: auto; padding: 28px 22px; } .summary-row { grid-template-columns: 1fr; } }
 @media print {
-  @page { size: A4; margin: 0; }
+  @page {
+    size: A4;
+    margin: 12mm 0 16mm;
+    @bottom-center {
+      content: "FormStudio · " counter(page) " / " counter(pages);
+      color: #7b8783;
+      font: 8pt "Noto Sans", sans-serif;
+    }
+  }
   :root, body { background: white; }
   .no-print { display: none !important; }
   .page-wrap { padding: 0; }
-  .invoice-sheet { width: 210mm; min-height: 297mm; margin: 0; padding: 18mm 17mm 14mm; box-shadow: none; break-after: page; }
+  .invoice-sheet { width: 210mm; min-height: 0; margin: 0; padding: 6mm 17mm 8mm; box-shadow: none; }
+  .items-table thead { display: table-header-group; }
+  .items-table tr, .summary-row, .invoice-header, .meta-grid, .parties-grid { break-inside: avoid; page-break-inside: avoid; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
