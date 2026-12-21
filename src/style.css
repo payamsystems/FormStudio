@@ -27,8 +27,8 @@ button, input { font: inherit; }
 .section-kicker { color: #1e5c52 !important; font-weight: 600; }
 .items-table { width: 100%; border-collapse: collapse; margin-top: 28px; font-size: 10px; }
 .items-table th { background: #1e5c52; color: #fff; font-weight: 600; padding: 11px 8px; text-align: start; white-space: nowrap; }
-.items-table th:first-child { border-radius: 0 7px 7px 0; width: 30px; }
-.items-table th:last-child { border-radius: 7px 0 0 7px; }
+.items-table th:first-child { border-start-start-radius: 7px; border-end-start-radius: 7px; width: 30px; }
+.items-table th:last-child { border-start-end-radius: 7px; border-end-end-radius: 7px; }
 .items-table td { padding: 13px 8px; border-bottom: 1px solid #edf0ee; vertical-align: top; }
 .items-table td strong, .items-table td small { display: block; }
 .items-table td strong { font-size: 10px; font-weight: 600; }
