@@ -7,11 +7,26 @@ import "./style.css";
 type Locale = "fa" | "en";
 type LineItem = { description: string; detail: string; quantity: number; unitPrice: number };
 
-const items: LineItem[] = [
+const baseItems: LineItem[] = [
   { description: "طراحی و پیاده‌سازی فرم اختصاصی", detail: "Custom form design & implementation", quantity: 2, unitPrice: 18500000 },
   { description: "خدمات پشتیبانی و نگهداری", detail: "Support & maintenance — annual", quantity: 1, unitPrice: 7200000 },
   { description: "چاپ و آماده‌سازی مستندات", detail: "Document preparation / چاپ اسناد", quantity: 4, unitPrice: 850000 }
 ];
+
+function getItems(): LineItem[] {
+  const requested = Number(new URLSearchParams(location.search).get("rows") ?? "3");
+  const count = Number.isFinite(requested) ? Math.min(120, Math.max(3, Math.floor(requested))) : 3;
+  return Array.from({ length: count }, (_, index) => {
+    if (index < baseItems.length) return baseItems[index];
+    const serial = String(index + 1).padStart(3, "0");
+    return {
+      description: `ردیف آزمایشی شماره ${index + 1} — خدمات و مستندات`,
+      detail: `Sample line item ${serial} · mixed RTL/LTR content`,
+      quantity: (index % 4) + 1,
+      unitPrice: 125000 + (index % 9) * 17500
+    };
+  });
+}
 
 const copy = {
   fa: {
@@ -22,7 +37,6 @@ const copy = {
     description: "شرح کالا یا خدمات", quantity: "تعداد", unit: "مبلغ واحد", total: "مبلغ کل",
     subtotal: "جمع جزء", tax: "مالیات و عوارض (۱۰٪)", grand: "مبلغ قابل پرداخت",
     note: "توضیحات", noteText: "این سند صرفاً برای ارزیابی نمایش فارسی، متن ترکیبی، جدول و خروجی چاپ تهیه شده است.",
-    footer: "ساخته‌شده با FormStudio — سند آزمایشی و فاقد اعتبار مالی",
     switch: "English", print: "چاپ / ذخیره PDF", workspace: "فضای کاری"
   },
   en: {
@@ -33,7 +47,6 @@ const copy = {
     description: "Description", quantity: "Qty", unit: "Unit price", total: "Line total",
     subtotal: "Subtotal", tax: "Tax (10%)", grand: "Amount due",
     note: "Notes", noteText: "This sample validates English LTR, Persian/Latin mixed text, table layout and print output.",
-    footer: "Generated with FormStudio — sample document, not a valid invoice",
     switch: "فارسی", print: "Print / Save PDF", workspace: "Workspace"
   }
 } as const;
@@ -47,13 +60,13 @@ function safe(value: string): string {
   return value.replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]!);
 }
 
-function renderInvoice(locale: Locale, workspace: string): string {
+function renderInvoice(locale: Locale, workspace: string, items: LineItem[]): string {
   const t = copy[locale];
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
   const tax = Math.round(subtotal * 0.1);
   const direction = locale === "fa" ? "rtl" : "ltr";
   const rows = items.map((item, index) => `
-    <tr>
+    <tr data-row-id="${index + 1}">
       <td class="row-number">${number(index + 1, locale)}</td>
       <td><strong>${safe(item.description)}</strong><small lang="en" dir="auto">${safe(item.detail)}</small></td>
       <td class="numeric">${number(item.quantity, locale)}</td>
@@ -83,19 +96,19 @@ function renderInvoice(locale: Locale, workspace: string): string {
           <div class="party-card"><span class="section-kicker">${t.customer}</span><strong>${t.customerName}</strong><small dir="ltr">${t.customerId}</small></div>
           <div class="party-card"><span class="section-kicker">${t.seller}</span><strong>${t.sellerName}</strong><small dir="ltr">hello@psqh.ir · psqh.ir</small></div>
         </section>
-        <table class="items-table">
+        <table class="items-table" data-testid="items-table">
           <thead><tr><th>#</th><th>${t.description}</th><th>${t.quantity}</th><th>${t.unit}</th><th>${t.total}</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
-        <section class="summary-row">
+        <section class="summary-row" data-testid="document-summary">
           <div class="note-block"><span class="section-kicker">${t.note}</span><p>${t.noteText}</p></div>
           <div class="totals">
             <div><span>${t.subtotal}</span><strong>${money(subtotal, locale)}</strong></div>
             <div><span>${t.tax}</span><strong>${money(tax, locale)}</strong></div>
-            <div class="grand-total"><span>${t.grand}</span><strong>${money(subtotal + tax, locale)}</strong></div>
+            <div class="grand-total"><span>${t.grand}</span><strong data-testid="grand-total">${money(subtotal + tax, locale)}</strong></div>
           </div>
         </section>
-        <footer class="invoice-footer"><span>${t.footer}</span><strong>FormStudio / POC-01</strong></footer>
+        <footer class="invoice-footer"><span>${locale === "fa" ? "ساخته‌شده با FormStudio — سند آزمایشی و فاقد اعتبار مالی" : "Generated with FormStudio — sample document, not a valid invoice"}</span><strong>FormStudio / POC-01</strong></footer>
       </article>
     </main>`;
 }
@@ -104,6 +117,7 @@ function start(): void {
   const root = document.querySelector<HTMLDivElement>("#app")!;
   const savedWorkspace = localStorage.getItem("formstudio.poc.workspace");
   let locale: Locale = new URLSearchParams(location.search).get("locale") === "en" ? "en" : "fa";
+  const items = getItems();
 
   const showWelcome = () => {
     root.innerHTML = `
@@ -131,7 +145,7 @@ function start(): void {
   };
 
   const render = (workspace: string) => {
-    root.innerHTML = renderInvoice(locale, workspace);
+    root.innerHTML = renderInvoice(locale, workspace, items);
     root.querySelector("#locale-toggle")!.addEventListener("click", () => {
       locale = locale === "fa" ? "en" : "fa";
       render(workspace);
