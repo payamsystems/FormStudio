@@ -103,3 +103,34 @@ These findings reinforce that:
 2. PySide6 has a credible desktop print/PDF path but its Qt Print Support limitation on Android/iOS matters if mobile-native support becomes an early requirement.
 3. Avalonia offers RTL UI primitives, but RTL UI support is not equivalent to correct Persian shaping and deterministic PDF pagination.
 4. None of these framework documents replaces the shared FormStudio rendering proof-of-concept. The same Persian/English test corpus remains mandatory before stack selection.
+
+
+## 10. Source-level document-engine research (2026-12-21)
+
+A source-level review of pdfme and edof is recorded in [Competitive Analysis](research/COMPETITIVE_ANALYSIS.md). The findings below affect the benchmark plan, not technology selection.
+
+### pdfme
+- The repository is MIT-licensed and organized as TypeScript workspaces for common contracts, schemas, generator, PDF library, UI, manipulator, converter, JSX, and CLI.
+- The generator supports JSON schema-driven PDF generation in browser and Node environments, with dynamic layout handlers for tables, lists, and expandable text.
+- The inspected generator applies dynamic layout to blank base PDFs. Do not interpret this as proof of unrestricted word-processor-style flowing layout.
+- Evaluate its schema/designer separation, validation, PDF pipeline, and browser support in a controlled FormStudio benchmark.
+- Sources: https://github.com/pdfme/pdfme and https://github.com/pdfme/pdfme/blob/main/packages/generator/src/generate.ts
+
+### edof
+- The repository and package metadata declare MIT; package version inspected was 4.4.0, Python >=3.10, with Development Status Beta. PyQt6 is an optional desktop-editor extra.
+- The code separates document format, renderer/text engine, paragraph-aware pagination, serialization, and batch generation.
+- The pagination module documents canonical paragraph content with regenerated page viewports and keep-lines/keep-next/widow-orphan/page-break rules.
+- The ZIP-based .edof package has a manifest, document JSON, resources, compatibility handling, and optional encrypted modes.
+- Its inspected text engine uses Pillow ImageFont; this alone does not establish complex Persian shaping or bidi correctness. Those remain mandatory tests.
+- Repository activity snapshot showed last push 2026-07-14, 3 stars, 0 forks. This is a limited public maintenance signal, not a quality verdict.
+- Sources: https://github.com/DavidSchobl/edof, https://github.com/DavidSchobl/edof/blob/main/pyproject.toml, https://github.com/DavidSchobl/edof/blob/main/edof/engine/document_paginate.py
+
+### Resulting evaluation requirements
+1. Compare fixed-position canvas output and flowing paragraph output as separate workload classes.
+2. Keep the canonical document model independent of the UI, storage adapter, and PDF renderer.
+3. Treat page decorations (headers, footers, counters), repeated table headers, and semantic body content as distinct model concepts.
+4. Include serialization round-trip, compatibility/migration, and hostile package/resource tests.
+5. Include Persian shaping, mixed bidi, PDF text extraction, font embedding, raster visual comparison, and physical printer checks.
+6. Evaluate dependencies by license, transitive dependency surface, maintenance, security, browser/desktop support, and ability to run offline.
+
+**No adoption decision:** Neither pdfme nor edof is selected as the production engine. Reuse of architectural ideas is distinct from adding a dependency or copying source code.
