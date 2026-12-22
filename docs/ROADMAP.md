@@ -18,6 +18,7 @@
 - [x] Draft portable template package format.
 - [x] Draft security model and threat boundaries.
 - [x] Define technology evaluation criteria.
+- [x] Publish an initial evidence-based comparison of open-source form, document, and local-first products in [DEEP_COMPETITIVE_RESEARCH.md](DEEP_COMPETITIVE_RESEARCH.md).
 - [ ] Validate requirements with representative real-world templates.
 - [ ] Review ownership, licensing, and third-party asset policy.
 
