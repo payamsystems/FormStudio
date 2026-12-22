@@ -19,6 +19,8 @@
 - [x] Draft security model and threat boundaries.
 - [x] Define technology evaluation criteria.
 - [ ] Validate requirements with representative real-world templates.
+  - [x] Draft representative workflows and acceptance criteria in [REAL_WORLD_WORKFLOW_REQUIREMENTS.md](REAL_WORLD_WORKFLOW_REQUIREMENTS.md).
+  - [ ] Confirm priorities and edge cases against real user-provided examples.
 - [ ] Review ownership, licensing, and third-party asset policy.
 
 ## Phase 1 — Technology proof of concept
