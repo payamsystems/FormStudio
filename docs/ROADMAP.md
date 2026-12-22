@@ -23,6 +23,7 @@
 
 ## Phase 1 — Technology proof of concept
 - [ ] Compare leading desktop/PWA technology candidates.
+- [x] Inspect source code and representative tests for pdfme and edof; record rendering, pagination, font, and RTL evidence in [Rendering Engine Source Review](./RENDERING_ENGINE_SOURCE_REVIEW.md).
 - [ ] Build a Persian/English document-rendering prototype.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
