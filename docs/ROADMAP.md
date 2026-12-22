@@ -26,6 +26,7 @@
 - [x] Inspect pdfme and edof rendering implementations and representative tests ([source review](./RENDERING_ENGINE_SOURCE_REVIEW.md)).
 - [x] Inspect Paged.js and Vivliostyle pagination internals and regression fixtures ([source review](./PAGED_MEDIA_SOURCE_REVIEW.md)).
 - [x] Inspect Qt's bidi/shaping pipeline and HarfBuzz Arabic shaping implementation/tests ([source review](./RTL_TEXT_STACK_SOURCE_REVIEW.md)).
+- [x] Inspect Chromium Blink's HarfBuzz shaping path and Skia Paragraph/PDF implementation and RTL tests ([source review](./BROWSER_TEXT_PDF_SOURCE_REVIEW.md)).
 - [ ] Build a Persian/English document-rendering prototype.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
