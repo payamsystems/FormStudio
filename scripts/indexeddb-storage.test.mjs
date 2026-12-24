@@ -5,6 +5,7 @@ import { registerStorageAdapterContractSuite } from "./storage-contract-suite.mj
 import { IndexedDbStorageAdapterFactory } from "../src/platform/pwa/indexeddb-storage.ts";
 import { StorageConflictError, StorageCorruptionError, StorageUnavailableError } from "../src/core/storage/errors.ts";
 import { createBackupPackage } from "../src/core/backup/create-backup-package.ts";
+import { BackupValidationError } from "../src/core/backup/errors.ts";
 import { DEFAULT_BACKUP_ZIP_LIMITS, ZipStoreBackupPackageCodec } from "../src/core/backup/index.ts";
 
 const factory = new IDBFactory();
@@ -282,6 +283,6 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
 
 test("rejects a snapshot request for a workspace that does not exist", async () => {
   const adapter = await createAdapter();
-  await assert.rejects(adapter.backupSnapshots.createSnapshot("workspace-missing"), /Workspace does not exist/u);
+  await assert.rejects(adapter.backupSnapshots.createSnapshot("workspace-missing"), (error) => error instanceof BackupValidationError && error.issues[0].message === "Workspace does not exist.");
   await adapter.close();
 });
