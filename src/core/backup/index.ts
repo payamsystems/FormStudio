@@ -7,3 +7,4 @@ export * from "./create-backup-package.ts";
 export * from "./encryption-types.ts";
 export * from "./encrypted-envelope.ts";
 export * from "./workspace-backup-workflow.ts";
+export * from "./workspace-backup-workflow.ts";
