@@ -6,7 +6,9 @@ test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", 
   page.on("console", (message) => console.log("browser-console:", message.type(), message.text()));
   await page.goto("/");
   await page.waitForLoadState("networkidle");
-  const result = await page.evaluate(async () => {
+  let result;
+  try {
+    result = await page.evaluate(async () => {
     const coreModuleUrl = new URL("/src/core/backup/encrypted-envelope.ts", location.origin).href;
     const providerModuleUrl = new URL("/src/platform/crypto/webcrypto-backup-provider.ts", location.origin).href;
     const { EncryptedBackupEnvelopeCodec } = await import(coreModuleUrl);
@@ -30,7 +32,11 @@ test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", 
       elapsedMs: Math.round(performance.now() - started),
       workerAvailable: typeof Worker !== "undefined",
     };
-  });
+    });
+  } catch (error) {
+    console.log("evaluation failed:", String(error), "main-frame navigations:", mainNavigations, "current:", page.url());
+    throw error;
+  }
 
   console.log("main-frame navigations:", mainNavigations, "current:", page.url());
   expect(result.workerAvailable).toBe(true);
