@@ -1,6 +1,6 @@
 # Backup Management UI | رابط پشتیبان‌گیری و بازیابی
 
-**Status:** Implemented in Draft PR #29. Core Contracts run #354 passed, including prepared-restore lifecycle tests (7/7). Real Chromium IndexedDB Browser Validation run #94 passed the backup management UI test 1/1.
+**Status:** Implemented in Draft PR #29. Core Contracts run #360 passed, including prepared-restore lifecycle tests (7/7). Real Chromium IndexedDB Browser Validation run #100 passed the backup management UI test 1/1.
 
 ## Encrypted export
 
@@ -36,8 +36,8 @@ Prepared restore handles are opaque, stored in a WeakMap, and one-use. Commit co
 
 ## Tests
 
-- Core Contracts run #354 passed TypeScript build and all core/storage/backup suites, including prepared restore preview/commit-once/discard tests (7/7).
-- IndexedDB Browser Validation run #94 passed 1/1 in real Chromium: encrypted export, recovery-key save/download acknowledgement, wrong-passphrase rejection, recovery-key restore into a new workspace and explicit plaintext export.
+- Core Contracts run #360 passed TypeScript build and all core/storage/backup suites, including prepared restore preview/commit-once/discard tests (7/7).
+- IndexedDB Browser Validation run #100 passed 1/1 in real Chromium: encrypted export, recovery-key save/download acknowledgement, wrong-passphrase rejection, recovery-key restore into a new workspace and explicit plaintext export.
 
 ## Deliberate limitations
 
