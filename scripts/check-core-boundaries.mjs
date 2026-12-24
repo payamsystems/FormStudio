@@ -1,7 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const roots = ["src/core/shared", "src/core/workspace", "src/core/template", "src/core/record"];
+const roots = ["src/core/shared", "src/core/workspace", "src/core/template", "src/core/record", "src/core/storage"];
 const forbiddenImports = /(?:from\s*|import\s*)["'](?:react|react-dom|vite|@tauri-apps\/|node:|fs(?:\/|["'])|path(?:\/|["'])|better-sqlite3|sqlite3|dexie|idb)/u;
 const forbiddenGlobals = /\b(?:window|document|localStorage|sessionStorage|indexedDB|fetch|process|require)\b|\bDate\.now\s*\(|\bMath\.random\s*\(/u;
 const failures = [];
