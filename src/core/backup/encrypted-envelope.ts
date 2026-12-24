@@ -248,6 +248,8 @@ function parseEnvelope(bytes: Uint8Array, limits: BackupEncryptionLimits): Parse
   const expectedChunks = Math.ceil(header.plaintextSizeBytes / header.chunkSizeBytes);
   if (header.chunkCount !== expectedChunks) fail("Encrypted backup chunk count does not match its plaintext size.");
 
+  const contentNoncePrefix = decodeBase64Url(header.noncePrefix, NONCE_PREFIX_BYTES, "Content nonce prefix");
+  contentNoncePrefix.fill(0);
   const kinds = new Set(header.keySlots.map((slot) => slot.kind));
   if (!kinds.has("password") || kinds.size !== header.keySlots.length) {
     fail("Encrypted backup must contain exactly one password slot and at most one recovery slot.");
