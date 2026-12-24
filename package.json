@@ -18,12 +18,14 @@
     "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs",
     "test:backup-zip": "node --experimental-strip-types --test scripts/backup-zip-codec.test.mjs",
     "test:indexeddb": "node --experimental-strip-types --test scripts/indexeddb-storage.test.mjs",
-    "test:indexeddb:browser": "playwright test tests/indexeddb-storage.spec.ts"
+    "test:indexeddb:browser": "playwright test tests/indexeddb-storage.spec.ts",
+    "test:backup-encryption": "node --experimental-strip-types --test scripts/backup-encryption.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
     "@fontsource/noto-sans-arabic": "^5.2.6",
-    "ajv": "8.17.1"
+    "ajv": "8.17.1",
+    "hash-wasm": "4.13.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
