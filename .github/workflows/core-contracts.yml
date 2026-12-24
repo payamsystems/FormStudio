@@ -1,4 +1,5 @@
 name: Core Contracts
+# Shared lightweight validation for stacked architecture/core pull requests.
 
 on:
   push:
