@@ -14,6 +14,8 @@ on:
       - "scripts/workspace-core.test.mjs"
       - "scripts/template-core.test.mjs"
       - "scripts/record-core.test.mjs"
+      - "scripts/storage-contracts.test.mjs"
+      - "scripts/storage-contract-suite.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -54,5 +56,7 @@ jobs:
         run: npm run test:template
       - name: Record core tests
         run: npm run test:record
+      - name: Storage adapter contract tests
+        run: npm run test:storage
       - name: Core dependency boundary check
         run: npm run check:boundaries
