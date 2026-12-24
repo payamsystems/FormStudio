@@ -7,6 +7,8 @@ on:
       - "**"
     paths:
       - "src/core/**"
+      - "src/platform/pwa/**"
+      - "scripts/indexeddb-storage.test.mjs"
       - "schemas/**"
       - "fixtures/document-model/**"
       - "scripts/document-model.test.mjs"
@@ -70,5 +72,7 @@ jobs:
         run: npm run test:backup
       - name: Backup ZIP codec tests
         run: npm run test:backup-zip
+      - name: IndexedDB adapter contract tests
+        run: npm run test:indexeddb
       - name: Core dependency boundary check
         run: npm run check:boundaries
