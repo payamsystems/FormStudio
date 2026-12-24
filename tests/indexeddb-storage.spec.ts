@@ -243,14 +243,14 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
       }, fingerprint);
       const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
       const decoded = await codec.decode(await codec.encode(pkg));
-      const assetEntry = decoded.entries.find((entry) => entry.kind === "asset");
+      const assetEntry = decoded.entries.find((entry: { kind: string; fileName?: string }) => entry.kind === "asset");
       return {
         snapshotCount: snapshot.entries.length,
         manifestWorkspaceId: decoded.manifest.workspaceId,
         manifestEntryCount: decoded.manifest.entryCount,
         assetFileName: assetEntry.fileName,
         assetBytes: [...assetEntry.content],
-        includesPrivateAsset: decoded.entries.some((entry) => entry.fileName === "private.pdf"),
+        includesPrivateAsset: decoded.entries.some((entry: { fileName?: string }) => entry.fileName === "private.pdf"),
       };
     } finally {
       await adapter.close();
