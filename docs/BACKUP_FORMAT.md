@@ -1,6 +1,6 @@
 # Backup Package and Restore Contract | قالب پشتیبان‌گیری و بازیابی
 
-**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented. Draft PR #24 adds consistent workspace snapshot export and package assembly; CI pending. Atomic restore and user-facing export are still pending.
+**Status:** Logical manifest 0.1.0, strict ZIP Store profile 0.1.0, consistent workspace snapshot export and atomic IndexedDB restore are implemented in Draft PR #24. Core Contracts CI #207 and Chromium Browser Validation #38 passed.
 
 ## Complete workspace backup
 
@@ -28,14 +28,14 @@ Store-only ZIP avoids decompression bombs by eliminating decompression entirely.
 
 The codec validates ZIP structure and CRC-32. The package validator then checks manifest schema and supported version, count/size consistency, configured limits, unique IDs/paths, normalized paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
 
-The codec returns bytes only; it never extracts paths to the filesystem. Core Contracts CI run #89 passed TypeScript build and all 49 tests: Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5 and ZIP codec 9/9, plus the core dependency-boundary check. The IndexedDB snapshot source validates workspace ownership, exact template-version references, contiguous revision history and current-revision pointers before returning. The restore target must still validate and stage the entire package before mutation, then commit atomically.
+The codec returns bytes only; it never extracts paths to the filesystem. Core Contracts CI run #89 passed TypeScript build and all 49 tests: Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5 and ZIP codec 9/9, plus the core dependency-boundary check. The IndexedDB snapshot source validates workspace ownership, template definitions, record data, referenced assets, contiguous revision history and current-revision pointers before returning. The restore target revalidates the manifest, SHA-256 digests, template schema, record data and asset references before mutation, then commits the entire workspace in one read-write transaction.
 
 ## Restore semantics
 
 - `new-workspace`: restore as a separate local workspace (preferred/default product behavior).
 - `replace-existing`: explicitly replace a selected workspace; the adapter must stage and commit atomically or leave the original unchanged.
 
-No partial restore is acceptable. Failed validation, unsupported features, integrity errors, quota errors or transaction failure must leave the target unchanged.
+No partial restore is acceptable. Failed validation, unsupported features, integrity errors, quota errors or transaction failure must leave the target unchanged. `replace-existing` requires the target workspace to exist and is all-or-nothing. `new-workspace` creates a new WorkspaceId while preserving template, record, revision and asset IDs; collisions with existing global entity IDs abort without mutation. Full entity-ID remapping for duplicate imports in the same database remains open.
 
 ## Security and integrity limits
 
@@ -43,4 +43,4 @@ CRC-32 detects accidental ZIP-entry corruption but is not cryptographic. SHA-256
 
 ## Still pending
 
-Production SQLite/IndexedDB adapters, consistent snapshots, atomic restore implementation, migration compatibility, backup UI, interrupted export recovery, encryption/key recovery, signatures/trust and end-to-end clean-workspace restore tests.
+User-facing export/restore UI, full entity-ID remapping, interrupted export recovery, encryption/key recovery, signatures/trust, cross-browser/quota testing, and SQLite/Tauri snapshot/restore implementation.
