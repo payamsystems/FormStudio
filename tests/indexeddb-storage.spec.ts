@@ -86,7 +86,7 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
           { ...revision, recordId: "record-must-rollback" },
         );
       } catch (error) {
-        conflictName = error.name;
+        conflictName = error instanceof Error ? error.name : "UnknownError";
       }
       const rolledBackRecord = await adapter.records.getById("record-must-rollback");
 
