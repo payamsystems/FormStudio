@@ -19,6 +19,7 @@ on:
       - "scripts/storage-contract-suite.mjs"
       - "scripts/backup-package.test.mjs"
       - "scripts/backup-zip-codec.test.mjs"
+      - "scripts/backup-encryption.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -74,6 +75,8 @@ jobs:
         run: npm run test:backup
       - name: Backup ZIP codec tests
         run: npm run test:backup-zip
+      - name: Encrypted backup envelope tests
+        run: npm run test:backup-encryption
       - name: IndexedDB adapter contract tests
         run: npm run test:indexeddb
       - name: Core dependency boundary check
