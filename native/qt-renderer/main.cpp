@@ -120,7 +120,7 @@ static QString repeatedRowsTable()
             "<td>&#x2066;1,250.00&#x2069;</td>"
             "<td>&#x2066;%2&#x2069;</td>"
             "<td>ردیف آزمایشی %1 — خدمات و مستندات</td>"
-            "<td dir=\"ltr\">%1</td>
+            "<td dir=\"ltr\">%1</td>"
             "</tr>").arg(number, rowId);
     }
 
