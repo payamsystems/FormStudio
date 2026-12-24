@@ -1,6 +1,9 @@
 import type { FormRecord, RecordRepository, RecordRevision } from "../../core/record/types.ts";
-import type { BackupPayloadEntry, BackupSnapshotSource } from "../../core/backup/types.ts";
+import type { BackupFingerprint, BackupPackage, BackupPackageLimits, BackupPayloadEntry, BackupRestoreTarget, BackupSnapshotSource, RestoreMode } from "../../core/backup/types.ts";
 import { BackupValidationError } from "../../core/backup/errors.ts";
+import { validateBackupPackage } from "../../core/backup/validate-package.ts";
+import { DEFAULT_BACKUP_ZIP_LIMITS } from "../../core/backup/zip-store-codec.ts";
+import type { IdGenerator } from "../../core/shared/ports.ts";
 import { canonicalJsonStringify } from "../../core/backup/canonical-json.ts";
 import type { TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
 import type { Workspace, WorkspaceRepository } from "../../core/workspace/types.ts";
@@ -22,6 +25,17 @@ import {
 
 const DATABASE_SCHEMA_VERSION = 1;
 
+const webCryptoFingerprint: BackupFingerprint = {
+  async sha256(content: Uint8Array): Promise<string> {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(content));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  },
+};
+
+const defaultIdGenerator: IdGenerator = {
+  next: () => globalThis.crypto.randomUUID(),
+};
+
 const STORE = {
   workspaces: "workspaces",
   templateVersions: "templateVersions",
@@ -34,6 +48,9 @@ export interface IndexedDbStorageOptions {
   readonly factory: IDBFactory;
   readonly databaseName: string;
   readonly now?: () => Date;
+  readonly idGenerator?: IdGenerator;
+  readonly fingerprint?: BackupFingerprint;
+  readonly backupLimits?: BackupPackageLimits;
 }
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
@@ -496,6 +513,132 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       };
     });
   }
+}
+
+interface ParsedBackupEntities {
+  readonly workspace: Workspace;
+  readonly templates: readonly TemplateVersion[];
+  readonly records: readonly FormRecord[];
+  readonly revisions: readonly RecordRevision[];
+  readonly assets: readonly StoredAsset[];
+}
+
+function decodeBackupJson<T>(entry: BackupPayloadEntry, expectedSchemaVersion: string): T {
+  if (entry.mediaType !== "application/json" || entry.schemaVersion !== expectedSchemaVersion) {
+    throw new BackupValidationError([{ path: `/entries/${entry.id}`, message: "Unsupported JSON entry media type or schema version." }]);
+  }
+  try {
+    return JSON.parse(new TextDecoder().decode(entry.content)) as T;
+  } catch {
+    throw new BackupValidationError([{ path: `/entries/${entry.id}`, message: "JSON entry payload is malformed." }]);
+  }
+}
+
+function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
+  let workspace: Workspace | undefined;
+  const templates: TemplateVersion[] = [];
+  const records: FormRecord[] = [];
+  const revisions: RecordRevision[] = [];
+  const assets: StoredAsset[] = [];
+  const entityIds = new Map<string, Set<string>>();
+
+  const registerEntity = (kind: string, id: string | undefined, entryId: string): void => {
+    if (!id) throw new BackupValidationError([{ path: `/entries/${entryId}/entityId`, message: "Restorable entries must declare an entity ID." }]);
+    const values = entityIds.get(kind) ?? new Set<string>();
+    if (values.has(id)) throw new BackupValidationError([{ path: `/entries/${entryId}/entityId`, message: "Duplicate entity ID in backup." }]);
+    values.add(id);
+    entityIds.set(kind, values);
+  };
+
+  for (const entry of pkg.entries) {
+    switch (entry.kind) {
+      case "workspace": {
+        if (workspace) throw new BackupValidationError([{ path: "/entries", message: "Backup must contain exactly one workspace entry." }]);
+        workspace = decodeBackupJson<Workspace>(entry, "workspace/0.1.0");
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (workspace.id !== entry.entityId) throw new BackupValidationError([{ path: `/entries/${entry.id}/entityId`, message: "Workspace entity ID does not match its payload." }]);
+        break;
+      }
+      case "template-version": {
+        const value = decodeBackupJson<TemplateVersion>(entry, "template-version/0.1.0");
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (value.id !== entry.entityId) throw new BackupValidationError([{ path: `/entries/${entry.id}/entityId`, message: "Template version entity ID does not match its payload." }]);
+        templates.push(value);
+        break;
+      }
+      case "record": {
+        const value = decodeBackupJson<FormRecord>(entry, "record/0.1.0");
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (value.id !== entry.entityId) throw new BackupValidationError([{ path: `/entries/${entry.id}/entityId`, message: "Record entity ID does not match its payload." }]);
+        records.push(value);
+        break;
+      }
+      case "record-revision": {
+        const value = decodeBackupJson<RecordRevision>(entry, "record-revision/0.1.0");
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (value.id !== entry.entityId) throw new BackupValidationError([{ path: `/entries/${entry.id}/entityId`, message: "Revision entity ID does not match its payload." }]);
+        revisions.push(value);
+        break;
+      }
+      case "asset": {
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (!entry.contentSha256 || !entry.createdAt || entry.contentSha256 !== pkg.manifest.entries.find((item) => item.id === entry.id)?.sha256) {
+          throw new BackupValidationError([{ path: `/entries/${entry.id}`, message: "Asset backup metadata is incomplete or inconsistent." }]);
+        }
+        assets.push({
+          id: entry.entityId!,
+          workspaceId: pkg.manifest.workspaceId,
+          mediaType: entry.mediaType,
+          ...(entry.fileName === undefined ? {} : { fileName: entry.fileName }),
+          sizeBytes: entry.content.byteLength,
+          contentSha256: entry.contentSha256,
+          createdAt: entry.createdAt,
+          content: entry.content.slice(),
+        });
+        break;
+      }
+    }
+  }
+
+  if (!workspace || workspace.id !== pkg.manifest.workspaceId || workspace.name !== pkg.manifest.workspaceName) {
+    throw new BackupValidationError([{ path: "/workspace", message: "Backup workspace metadata does not match its manifest." }]);
+  }
+
+  const templateById = new Map(templates.map((template) => [template.id, template] as const));
+  const recordsById = new Map(records.map((record) => [record.id, record] as const));
+  const revisionsByRecord = new Map<string, RecordRevision[]>();
+
+  for (const template of templates) {
+    if (template.workspaceId !== pkg.manifest.workspaceId || template.status !== "published"
+      || template.definition.templateId !== template.templateId || template.definition.version !== template.version) {
+      throw new BackupValidationError([{ path: `/templates/${template.id}`, message: "Template version is invalid or belongs to another workspace." }]);
+    }
+  }
+
+  for (const revision of revisions) {
+    if (revision.workspaceId !== pkg.manifest.workspaceId || !recordsById.has(revision.recordId)) {
+      throw new BackupValidationError([{ path: `/revisions/${revision.id}`, message: "Revision is orphaned or belongs to another workspace." }]);
+    }
+    const history = revisionsByRecord.get(revision.recordId) ?? [];
+    history.push(revision);
+    revisionsByRecord.set(revision.recordId, history);
+  }
+
+  for (const record of records) {
+    const template = templateById.get(record.templateVersionId);
+    if (record.workspaceId !== pkg.manifest.workspaceId || !template || template.templateId !== record.templateId
+      || template.version !== record.templateVersion) {
+      throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record does not reference an exact template version in the backup workspace." }]);
+    }
+    const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
+    if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1
+      || revision.templateId !== record.templateId || revision.templateVersionId !== record.templateVersionId
+      || revision.templateVersion !== record.templateVersion) || history[history.length - 1].id !== record.currentRevisionId) {
+      throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or its current pointer is invalid." }]);
+    }
+  }
+
+  return { workspace, templates, records, revisions, assets };
 }
 
 class IndexedDbStorageAdapter implements StorageAdapter {
