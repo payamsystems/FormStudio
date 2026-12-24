@@ -48,6 +48,7 @@ test("rolls back both stores when initial record/revision pair is invalid", asyn
   };
   const revision = {
     id: "revision-invalid",
+    workspaceId: "workspace-1",
     recordId: "some-other-record",
     revisionNumber: 1,
     templateId: "contract.template",
@@ -107,6 +108,7 @@ test("rolls back the record insert if the initial revision insert conflicts", as
   };
   const firstRevision = {
     id: "revision-shared",
+    workspaceId: "workspace-1",
     recordId: firstRecord.id,
     revisionNumber: 1,
     templateId: firstRecord.templateId,
@@ -144,6 +146,7 @@ test("serializes concurrent revision appends so only one compare-and-swap wins",
   };
   const first = {
     id: "revision-race-1",
+    workspaceId: "workspace-1",
     recordId: record.id,
     revisionNumber: 1,
     templateId: record.templateId,
