@@ -27,6 +27,7 @@ test("creates, persists, revises and isolates invoices in local workspaces", asy
   expect(pdf.byteLength).toBeGreaterThan(1000);
 
   await page.locator("#new-invoice").click();
+  await expect(page.locator('input[name="invoiceNumber"]')).not.toHaveValue("INV-2026-0001");
   await page.locator('input[name="invoiceNumber"]').fill("INV-2026-0001");
   await page.locator('input[name="customerName"]').fill("مشتری تکراری");
   await page.locator('.line-item-row [data-field="description"]').fill("ردیف آزمایشی");
