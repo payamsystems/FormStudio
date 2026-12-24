@@ -96,10 +96,17 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
 
     const writer = new ZipWriter(new Uint8ArrayWriter(), { useWebWorkers: false });
     const archivePaths = new Set<string>([canonicalArchivePath(MANIFEST_PATH)]);
+    const descriptorIds = new Set<string>();
     let totalSize = 0;
 
     await writer.add(MANIFEST_PATH, new Uint8ArrayReader(manifestBytes), { level: 6 });
     const descriptors = new Map(pkg.manifest.entries.map((entry) => [entry.path, entry]));
+
+    for (const descriptor of pkg.manifest.entries) {
+      if (descriptorIds.has(descriptor.id)) fail(`/entries/${descriptor.id}/id`, "Duplicate manifest entry ID.");
+      descriptorIds.add(descriptor.id);
+      canonicalArchivePath(descriptor.path);
+    }
 
     for (const payload of [...pkg.entries].sort((a, b) => a.path.localeCompare(b.path))) {
       const canonical = canonicalArchivePath(payload.path);
@@ -197,7 +204,10 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
 
       const payloads: BackupPackage["entries"][number][] = [];
       const declaredPaths = new Set<string>([canonicalArchivePath(MANIFEST_PATH)]);
+      const descriptorIds = new Set<string>();
       for (const descriptor of manifest.entries) {
+        if (descriptorIds.has(descriptor.id)) fail(`/entries/${descriptor.id}/id`, "Duplicate manifest entry ID.");
+        descriptorIds.add(descriptor.id);
         const canonical = canonicalArchivePath(descriptor.path);
         if (declaredPaths.has(canonical)) fail(`/entries/${descriptor.id}/path`, "Duplicate or reserved archive path.");
         declaredPaths.add(canonical);
