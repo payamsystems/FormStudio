@@ -29,6 +29,11 @@ export async function createBackupPackage(
   if (snapshot.entries.length === 0) issues.push({ path: "/entries", message: "A workspace backup must contain at least one entry." });
   if (issues.length > 0) throw new BackupValidationError(issues);
 
+  for (const entry of snapshot.entries) {
+    if (!(entry.content instanceof Uint8Array)) {
+      throw new BackupValidationError([{ path: `/entries/${entry.id}/content`, message: "Backup entry content must be bytes." }]);
+    }
+  }
   const entries: BackupPayloadEntry[] = [...snapshot.entries]
     .sort((left, right) => comparePath(left.path, right.path))
     .map((entry) => ({ ...entry, content: entry.content.slice() }));
