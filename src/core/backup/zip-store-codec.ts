@@ -254,10 +254,12 @@ function readAndVerifyLocalEntries(bytes: Uint8Array, entries: readonly CentralE
 }
 
 export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
-  constructor(
-    private readonly fingerprint: BackupFingerprint,
-    private readonly limits: BackupZipLimits,
-  ) {
+  private readonly fingerprint: BackupFingerprint;
+  private readonly limits: BackupZipLimits;
+
+  constructor(fingerprint: BackupFingerprint, limits: BackupZipLimits) {
+    this.fingerprint = fingerprint;
+    this.limits = limits;
     validateZipLimits(limits);
   }
 
