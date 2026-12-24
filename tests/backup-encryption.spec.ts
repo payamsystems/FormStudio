@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+
+test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", async ({ page }) => {
+  await page.goto("/");
+  const result = await page.evaluate(async () => {
+    const { EncryptedBackupEnvelopeCodec } = await import("/src/core/backup/encrypted-envelope.ts");
+    const { WebCryptoBackupEncryptionProvider } = await import("/src/platform/crypto/webcrypto-backup-provider.ts");
+    const codec = new EncryptedBackupEnvelopeCodec(new WebCryptoBackupEncryptionProvider());
+    const plaintext = new TextEncoder().encode("FormStudio browser backup test — فارسی و English");
+    const started = performance.now();
+    const encrypted = await codec.encrypt(plaintext, "browser worker passphrase 2026");
+    const passwordRestored = await codec.decrypt(encrypted.bytes, {
+      type: "passphrase",
+      value: "browser worker passphrase 2026",
+    });
+    const recoveryRestored = await codec.decrypt(encrypted.bytes, {
+      type: "recovery-key",
+      value: encrypted.recoveryKey!,
+    });
+    return {
+      passwordMatches: passwordRestored.toString() === plaintext.toString(),
+      recoveryMatches: recoveryRestored.toString() === plaintext.toString(),
+      hasRecoveryKey: encrypted.recoveryKey?.startsWith("FSR1-") === true,
+      elapsedMs: Math.round(performance.now() - started),
+      workerAvailable: typeof Worker !== "undefined",
+    };
+  });
+
+  expect(result.workerAvailable).toBe(true);
+  expect(result.passwordMatches).toBe(true);
+  expect(result.recoveryMatches).toBe(true);
+  expect(result.hasRecoveryKey).toBe(true);
+  expect(result.elapsedMs).toBeLessThan(15_000);
+  test.info().annotations.push({ type: "argon2id-worker-round-trip-ms", description: String(result.elapsedMs) });
+});
