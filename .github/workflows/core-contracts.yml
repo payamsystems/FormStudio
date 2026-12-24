@@ -1,31 +1,33 @@
 name: Core Contracts
-
 on:
   push:
     branches:
       - architecture/workspace-core-foundation
+      - feat/template-schema-versioning
     paths:
       - "src/core/**"
       - "schemas/**"
       - "fixtures/document-model/**"
       - "scripts/document-model.test.mjs"
       - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
   pull_request:
     branches:
+      - architecture/workspace-core-foundation
       - architecture/renderer-neutral-core-schema
     paths:
       - "src/core/**"
+      - "schemas/**"
       - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
-
 permissions:
   contents: read
-
 jobs:
   core-contracts:
     runs-on: ubuntu-latest
@@ -44,5 +46,7 @@ jobs:
         run: npm run test:model
       - name: Workspace core tests
         run: npm run test:core
+      - name: Template core tests
+        run: npm run test:template
       - name: Core dependency boundary check
         run: npm run check:boundaries
