@@ -31,8 +31,8 @@
 - [x] Inspect Qt's bidi/shaping pipeline and HarfBuzz Arabic shaping implementation/tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
 - [x] Inspect Chromium Blink's HarfBuzz shaping path and Skia Paragraph/PDF implementation and RTL tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
 - [x] Complete shared renderer-neutral Persian/English corpus and reproducible Chromium comparison harness.
-- [ ] Complete Chromium PDF validation (**in progress**): CI and visual review are complete, but Persian text extraction/copy-paste semantics remain unresolved.
-- [ ] Complete Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter acceptance (**CI #40 passed and visual RTL table review complete; ZWNJ extraction remains unresolved**).
+- [ ] Complete Chromium PDF validation: five-page visual output is available, but independent Poppler/MuPDF extraction does not recover Persian phrases in clean logical order; viewer search/copy-paste remains unverified.
+- [ ] Complete Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter acceptance: CI run #52 passed; visual table order is corrected, but Poppler/MuPDF extraction reports zero ZWNJ and Persian text is not recovered as clean logical Unicode.
 - [ ] Compare Qt and Chromium visual output, pagination, font behavior, PDF text extraction, and copy/paste in independent viewers.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
@@ -47,7 +47,7 @@ Branch: `poc/qt-rendering-corpus-adapter` (stacked on PR #12).
 - Added a README describing the HTML-subset constraints, font fallback, build instructions, and evidence boundaries.
 - Jira follow-up [FORM-60](https://cafenetpayamsystem.atlassian.net/browse/FORM-60) is In Progress for ZWNJ preservation and PDF text extraction/search/copy-paste fidelity. Related rendering items FORM-12, FORM-21, FORM-22, FORM-44, FORM-50, and FORM-51 are In Progress; no Sprint has been started.
 - Extended focused CI to install Qt 6 and Noto fonts, compile the adapter, generate a second PDF, check multi-page output, and verify the final row text.
-- **Initial evidence:** CI run #29 built the adapter and generated a 5-page A4 PDF with all 60 rows. CI run #40 passed after the explicit RTL cell-order correction. The Qt 6.10.2 PDF is 5 A4 pages; all 5 pages were visually inspected, the mixed-direction table now has the expected RTL column order, repeated headers are present, and rows 1–60 are present. Poppler extraction still reports zero U+200C ZWNJ characters in the Qt PDF, so text semantics remain unresolved. The Chromium PDF preserves ZWNJ in Poppler output but inserts spaces between many glyphs. Neither output is yet accepted for search/copy-paste. Do not claim Qt runtime parity or select a renderer before reviewing the corrected PDF and its extracted text.
+- **Initial evidence:** CI run #29 built the adapter and generated a 5-page A4 PDF with all 60 rows. CI run #40 passed after the explicit RTL cell-order correction. The Qt 6.10.2 PDF is 5 A4 pages; all 5 pages were visually inspected, the mixed-direction table now has the expected RTL column order, repeated headers are present, and rows 1–60 are present. Poppler extraction still reports zero U+200C ZWNJ characters in the Qt PDF, so text semantics remain unresolved. The Chromium PDF preserves ZWNJ in Poppler output but inserts spaces between many glyphs. Neither output is yet accepted for search/copy-paste. Do not claim Qt runtime parity or select a renderer before the bounded PDF text-semantics experiment and independent viewer checks.
 
 ### Chromium corpus implementation and validation
 
@@ -64,7 +64,7 @@ Branch: `poc/shared-rtl-rendering-corpus` (stacked on PR #5).
 - Jira follow-up [FORM-60](https://cafenetpayamsystem.atlassian.net/browse/FORM-60) is In Progress for ZWNJ preservation and PDF text extraction/search/copy-paste fidelity. Related rendering items FORM-12, FORM-21, FORM-22, FORM-44, FORM-50, and FORM-51 are In Progress; no Sprint has been started.
 - Do not mark the cross-renderer comparison or renderer selection complete.
 
-## Phase 2 — Core foundation
+### Latest PDF text-extraction diagnostic — CI run #52\n\n- Downloaded and inspected artifact `17751397981` from run `51545688238`; artifact SHA-256 `e63abbbe6c6bef45765e1eb7d579dafc077e31b35f692de62ddd84f9112b5c74`.\n- Both PDFs are five A4 pages. PyMuPDF/MuPDF 1.26.7 reports 7 U+200C occurrences in Chromium and zero in Qt; neither output recovers the complete Persian fixture phrases in clean logical order. Latin identifiers, email, and final row IDs remain extractable.\n- Exact PDF hashes and the independent Poppler/MuPDF results are recorded in [PDF_TEXT_EXTRACTION_DIAGNOSTIC.md](PDF_TEXT_EXTRACTION_DIAGNOSTIC.md).\n- Context7 documentation confirms Qt raw/plain text distinctions and PDF.js text-item direction/EOL metadata; it does not prove a root cause for the observed PDF mapping.\n- Next increment is deliberately bounded to one remediation cycle: instrument source → QTextDocument → PDF extraction, run a Poppler/MuPDF/PDF.js assertion matrix, normalize fonts, and test two independent PDF viewers. If neither candidate passes, record a decision and move on with an explicit text-accessibility strategy rather than continuing open-ended renderer research.\n\n## Phase 2 — Core foundation
 
 - [ ] Establish repository workspace and module boundaries.
 - [ ] Implement template schema validation and versioning.
