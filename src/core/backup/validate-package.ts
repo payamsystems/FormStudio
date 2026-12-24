@@ -65,7 +65,8 @@ export async function validateBackupPackage(
       issues.push({ path: `/entries/${descriptor.id}`, message: "Manifest entry payload is missing." });
       continue;
     }
-    if (payload.id !== descriptor.id || payload.kind !== descriptor.kind || payload.mediaType !== descriptor.mediaType) {
+    if (payload.id !== descriptor.id || payload.kind !== descriptor.kind || payload.mediaType !== descriptor.mediaType
+      || payload.fileName !== descriptor.fileName) {
       issues.push({ path: `/entries/${descriptor.id}`, message: "Payload metadata does not match the manifest." });
     }
     if (!(payload.content instanceof Uint8Array)) {
