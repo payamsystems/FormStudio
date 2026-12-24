@@ -9,7 +9,6 @@ import { validateBackupPackage } from "./validate-package.ts";
 import { BackupLimitExceededError, BackupValidationError } from "./errors.ts";
 
 const MANIFEST_PATH = "manifest.json";
-const MANIFEST_MEDIA_TYPE = "application/vnd.formstudio.backup-manifest+json";
 const MAX_MANIFEST_BYTES = 1024 * 1024;
 
 export interface BackupZipCodecOptions {
@@ -63,13 +62,18 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
       names.add(key);
     }
 
+    const manifestBytes = new TextEncoder().encode(JSON.stringify(pkg.manifest));
+    if (manifestBytes.byteLength > MAX_MANIFEST_BYTES) {
+      throw new BackupLimitExceededError("Backup manifest exceeds the configured manifest-size limit.");
+    }
+
     const writer = new ZipWriter(new Uint8ArrayWriter(), {
       level: 0,
       zip64: true,
       useWebWorkers: false,
       useCompressionStream: false,
     });
-    await writer.add(MANIFEST_PATH, new Uint8ArrayReader(new TextEncoder().encode(JSON.stringify(pkg.manifest))), {
+    await writer.add(MANIFEST_PATH, new Uint8ArrayReader(manifestBytes), {
       level: 0,
       zip64: true,
     });
@@ -147,6 +151,10 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
         manifest = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(manifestBytes)) as BackupPackage["manifest"];
       } catch {
         throw new BackupValidationError([{ path: "/manifest.json", message: "Archive manifest is not valid UTF-8 JSON." }]);
+      }
+
+      if (!manifest || !Array.isArray(manifest.entries) || manifest.entries.length > this.options.limits.maxEntries) {
+        throw new BackupValidationError([{ path: "/manifest.json/entries", message: "Manifest entries are missing or exceed the configured limit." }]);
       }
 
       const payloadEntries: BackupPackage["entries"][number][] = [];
