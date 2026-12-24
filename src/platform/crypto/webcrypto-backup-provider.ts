@@ -45,6 +45,39 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     return derived;
   }
 
+  private deriveInWorker(
+    password: Uint8Array,
+    salt: Uint8Array,
+    parameters: Argon2idParameters,
+  ): Promise<Uint8Array> {
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(new URL("./argon2id.worker.ts", import.meta.url), { type: "module" });
+      const passwordCopy = new Uint8Array(password);
+      const saltCopy = new Uint8Array(salt);
+      worker.onmessage = (event: MessageEvent<{ readonly key?: ArrayBuffer; readonly error?: string }>) => {
+        worker.terminate();
+        if (event.data.error || !event.data.key) {
+          reject(new Error(event.data.error ?? "Argon2id worker returned no key."));
+          return;
+        }
+        resolve(new Uint8Array(event.data.key));
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        reject(new Error("Argon2id worker failed."));
+      };
+      try {
+        worker.postMessage(
+          { password: passwordCopy.buffer, salt: saltCopy.buffer, parameters },
+          [passwordCopy.buffer, saltCopy.buffer],
+        );
+      } catch (error) {
+        worker.terminate();
+        reject(error);
+      }
+    });
+  }
+
   async encryptAesGcm(
     keyBytes: Uint8Array,
     nonce: Uint8Array,
