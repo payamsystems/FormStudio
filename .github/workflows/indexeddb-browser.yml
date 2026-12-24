@@ -12,6 +12,7 @@ on:
       - "src/core/backup/**"
       - "tests/backup-encryption.spec.ts"
       - "tests/backup-workflow.spec.ts"
+      - "tests/first-invoice-workflow.spec.ts"
       - "tests/indexeddb-storage.spec.ts"
       - "playwright.config.ts"
       - "package.json"
@@ -46,3 +47,5 @@ jobs:
         run: npm run test:backup-encryption:browser
       - name: Real IndexedDB encrypted backup workflow
         run: npm run test:backup-workflow:browser
+      - name: First invoice workflow
+        run: npm run test:first-invoice:browser
