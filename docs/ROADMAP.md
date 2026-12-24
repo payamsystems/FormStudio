@@ -39,7 +39,7 @@
 - [ ] Prove full browser-process restart, quota/eviction and Firefox/WebKit behavior; implement the production SQLite/Tauri adapter and run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
-- [x] Define encrypted backup envelope 1.0.0, Argon2id password slot, optional recovery-key slot and re-wrapping semantics (ADR-0011; PR #26 draft).
+- [x] Define encrypted backup envelope 1.0.0, Argon2id password slot, optional recovery-key slot and re-wrapping semantics (ADR-0011; PR #26 draft).\n- [x] Implement core encryption/decryption, 1 MiB AES-GCM chunks, Worker KDF, independent Argon2id vector and recovery re-wrap tests (Core Contracts run #265 passed; browser validation pending).
 - [ ] Add worker-based KDF execution, real-browser/mobile performance validation, user-facing encrypted backup UX and signature/trust policy; complete entity-ID remapping and cross-adapter restore verification.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
