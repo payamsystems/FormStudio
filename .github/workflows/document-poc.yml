@@ -6,6 +6,7 @@ on:
       - poc/document-engine-vertical-slice
       - poc/multipage-document-pagination
       - poc/shared-rtl-rendering-corpus
+      - poc/qt-rendering-corpus-adapter
     paths:
       - "src/**"
       - "tests/**"
@@ -20,10 +21,12 @@ on:
       - main
       - poc/document-engine-vertical-slice
       - poc/multipage-document-pagination
+      - poc/shared-rtl-rendering-corpus
     paths:
       - "src/**"
       - "tests/**"
       - "fixtures/**"
+      - "native/**"
       - "package.json"
       - "package-lock.json"
       - "playwright.config.ts"
