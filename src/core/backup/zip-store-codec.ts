@@ -103,6 +103,31 @@ function assertSafeArchiveName(name: string): void {
   if (!safePayloadPath(name)) fail(`Unsafe or unsupported ZIP entry path: ${name}`);
 }
 
+function compareAscii(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function canonicalJson(value: unknown): string {
+  const normalize = (input: unknown): unknown => {
+    if (input === null || typeof input === "string" || typeof input === "boolean") return input;
+    if (typeof input === "number") {
+      if (!Number.isFinite(input)) fail("Manifest contains a non-finite number.");
+      return input;
+    }
+    if (Array.isArray(input)) return input.map(normalize);
+    if (typeof input === "object") {
+      const prototype = Object.getPrototypeOf(input);
+      if (prototype !== Object.prototype && prototype !== null) fail("Manifest must contain only plain JSON objects.");
+      const record = input as Record<string, unknown>;
+      return Object.fromEntries(Object.keys(record).sort(compareAscii).map((key) => [key, normalize(record[key])]));
+    }
+    fail("Manifest contains a value that is not representable in JSON.");
+  };
+  const result = JSON.stringify(normalize(value));
+  if (typeof result !== "string") fail("Manifest could not be serialized as JSON.");
+  return result;
+}
+
 function createLocalHeader(entry: ZipEntry): Uint8Array {
   const header = new Uint8Array(30 + entry.nameBytes.length);
   const view = viewOf(header);
@@ -167,6 +192,7 @@ function parseCentralDirectory(bytes: Uint8Array, limits: BackupZipLimits): Cent
 
   const entries: CentralEntry[] = [];
   const names = new Set<string>();
+  let totalPayloadSize = 0;
   let cursor = centralOffset;
   for (let index = 0; index < totalCount; index += 1) {
     requireRange(bytes, cursor, 46, "central directory header");
@@ -205,6 +231,10 @@ function parseCentralDirectory(bytes: Uint8Array, limits: BackupZipLimits): Cent
     names.add(name);
     const maximum = name === MANIFEST_PATH ? limits.maxManifestBytes : limits.maxEntryBytes;
     if (size > maximum) throw new BackupLimitExceededError(`ZIP entry ${name} exceeds its configured size limit.`);
+    if (name !== MANIFEST_PATH) {
+      totalPayloadSize += size;
+      if (totalPayloadSize > limits.maxTotalBytes) throw new BackupLimitExceededError("Backup payload exceeds the configured total-size limit.");
+    }
     entries.push({ name, nameBytes, crc, size, localOffset });
     cursor += 46 + nameLength;
   }
@@ -265,10 +295,15 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
 
   async encode(pkg: BackupPackage): Promise<Uint8Array> {
     await validateBackupPackage(pkg, this.fingerprint, this.limits);
-    const manifestBytes = encoder.encode(JSON.stringify(pkg.manifest));
+    const canonicalManifest = {
+      ...pkg.manifest,
+      ...(pkg.manifest.requiredFeatures === undefined ? {} : { requiredFeatures: [...pkg.manifest.requiredFeatures].sort(compareAscii) }),
+      entries: [...pkg.manifest.entries].sort((left, right) => compareAscii(left.path, right.path)),
+    };
+    const manifestBytes = encoder.encode(canonicalJson(canonicalManifest));
     if (manifestBytes.byteLength > this.limits.maxManifestBytes) throw new BackupLimitExceededError("Backup manifest exceeds its configured size limit.");
 
-    const payloads = [...pkg.entries].sort((a, b) => a.path.localeCompare(b.path));
+    const payloads = [...pkg.entries].sort((a, b) => compareAscii(a.path, b.path));
     for (const entry of payloads) {
       if (!safePayloadPath(entry.path)) fail(`Unsafe or reserved backup payload path: ${entry.path}`);
       if (entry.content.byteLength > this.limits.maxEntryBytes) throw new BackupLimitExceededError(`Backup entry ${entry.path} exceeds its configured size limit.`);
