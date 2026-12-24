@@ -234,3 +234,5 @@ input:focus, select:focus, textarea:focus { border-color: #5b9b89 !important; bo
   .backup-section { padding: 13px; }
   .restore-summary-grid { grid-template-columns: 1fr 1fr; }
 }
+
+[hidden] { display: none !important; }
