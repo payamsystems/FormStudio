@@ -335,11 +335,12 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
     } catch {
       throw new BackupValidationError([{ path: "/manifest.json", message: "Backup manifest is not valid UTF-8 JSON." }]);
     }
-    if (!manifest || typeof manifest !== "object" || !Array.isArray(manifest.entries)) {
+    if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) || !Array.isArray(manifest.entries)
+      || manifest.entries.some((entry) => !entry || typeof entry !== "object" || typeof entry.path !== "string")) {
       throw new BackupValidationError([{ path: "/manifest.json", message: "Backup manifest entries are missing or malformed." }]);
     }
 
-    const descriptors = new Map(manifest.entries.map((entry) => [entry.path, entry]));
+    const descriptors = new Map(manifest.entries.map((entry) => [entry.path, entry] as const));
     const payloads: BackupPayloadEntry[] = [];
     for (const archiveEntry of entries.slice(1)) {
       const descriptor = descriptors.get(archiveEntry.name);
