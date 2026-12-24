@@ -18,7 +18,8 @@ export async function reviseRecord(command: ReviseRecordCommand, dependencies: R
     || command.currentRevision.recordId !== command.record.id) {
     throw new RecordRevisionConflictError();
   }
-  if (command.templateVersion.templateId !== command.record.templateId
+  if (command.templateVersion.workspaceId !== command.record.workspaceId
+    || command.templateVersion.templateId !== command.record.templateId
     || command.templateVersion.id !== command.record.templateVersionId
     || command.templateVersion.version !== command.record.templateVersion) {
     throw new RecordRevisionConflictError("A record revision must retain its exact published template version.");
@@ -35,6 +36,7 @@ export async function reviseRecord(command: ReviseRecordCommand, dependencies: R
   const record: FormRecord = Object.freeze({ ...command.record, currentRevisionId: revisionId, updatedAt: timestamp });
   const revision: RecordRevision = Object.freeze({
     id: revisionId,
+    workspaceId: command.record.workspaceId,
     recordId: command.record.id,
     revisionNumber: command.currentRevision.revisionNumber + 1,
     templateId: command.record.templateId,
