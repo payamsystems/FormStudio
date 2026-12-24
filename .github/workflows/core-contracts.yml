@@ -1,0 +1,55 @@
+name: Core Contracts
+# Shared lightweight validation for stacked architecture/core pull requests.
+# Template schema changes are validated in the same fast core job.
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "src/core/**"
+      - "schemas/**"
+      - "fixtures/document-model/**"
+      - "scripts/document-model.test.mjs"
+      - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
+      - "scripts/check-core-boundaries.mjs"
+      - "package.json"
+      - ".github/workflows/core-contracts.yml"
+  pull_request:
+    branches:
+      - "**"
+    paths:
+      - "src/core/**"
+      - "schemas/**"
+      - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
+      - "scripts/check-core-boundaries.mjs"
+      - "package.json"
+      - ".github/workflows/core-contracts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  core-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: TypeScript build
+        run: npm run build
+      - name: Document model tests
+        run: npm run test:model
+      - name: Workspace core tests
+        run: npm run test:core
+      - name: Template core tests
+        run: npm run test:template
+      - name: Core dependency boundary check
+        run: npm run check:boundaries

@@ -71,7 +71,14 @@
       "then": {
         "properties": {
           "blocks": {
+            "type": "array",
             "items": {
+              "type": "object",
+              "properties": {
+                "position": {
+                  "$ref": "#/$defs/position"
+                }
+              },
               "required": [
                 "position"
               ]
@@ -190,6 +197,16 @@
             ]
           },
           "then": {
+            "properties": {
+              "width": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "height": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            },
             "required": [
               "width",
               "height"
