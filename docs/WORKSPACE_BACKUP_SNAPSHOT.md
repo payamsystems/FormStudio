@@ -1,6 +1,6 @@
 # Workspace-Scoped Backup Snapshot
 
-**Status:** Implemented for the PWA IndexedDB adapter in Draft PR #24. The snapshot source and manifest/package builder are executable; user-facing export UI and restore remain pending.
+**Status:** Implemented for the PWA IndexedDB adapter in Draft PR #24. Core Contracts CI run #145 passed 66 tests and IndexedDB Browser Validation run #5 passed 3/3 real Chromium tests. User-facing export UI and restore remain pending.
 
 ## Workspace ownership
 
@@ -45,3 +45,11 @@ Still pending:
 - Encryption, key recovery and optional signatures.
 - Real-browser snapshot validation in Chromium and broader browser/quota testing.
 - SQLite/Tauri snapshot implementation.
+
+
+## Real-browser validation
+
+IndexedDB Browser Validation run #5 passed 3/3 Chromium tests. The third test creates a workspace with a published template, record, immutable revision and binary asset; snapshots only that workspace; builds a Backup Manifest; encodes/decodes the ZIP Store package; and verifies asset filename and bytes while excluding another workspace's template and asset. Core Contracts run #145 passed the full build and 66 tests. Browser process restart, quota/eviction and Firefox/WebKit remain open.
+
+- [Core Contracts run #145](https://github.com/payamsystems/FormStudio/actions/runs/51589425579)
+- [IndexedDB Browser Validation run #5](https://github.com/payamsystems/FormStudio/actions/runs/51589425862)
