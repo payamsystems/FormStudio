@@ -1,64 +1,89 @@
 # Roadmap | نقشه راه
 
-**Status:** Strategic roadmap. Scope and sequencing may change after prototype evidence.
+**Status:** Updated to Architecture Baseline 1.0. The product architecture is stable enough to guide MVP core development; individual platform and renderer choices remain evidence-gated.
 
 ## Guiding rules
 
-- Complete architecture and product validation before broad implementation.
-- Build a complete vertical workflow before expanding into many disconnected features.
-- Avoid rebuilding every platform for unrelated small changes; use change-aware and platform-specific CI where practical.
-- Full cross-platform release builds are deliberate release activities, not the default for every commit.
-- Offline-first behavior, Persian/RTL fidelity, backup/restore, and template safety are foundational requirements.
-- Do not claim a feature is complete based only on a successful build.
+- Build one complete, useful vertical workflow before broadening feature scope.
+- Keep local workflows independent of network availability and mandatory accounts.
+- Preserve Persian/RTL, English/LTR, data portability, reproducibility, and backup/restore as foundational requirements.
+- Use evidence, not intention, to report completion.
+- Prefer grouped, meaningful changes and change-aware CI over repeated full rebuilds.
+- GitHub documentation, Jira execution tracking, and Confluence decisions/status must remain synchronized.
+- Do not start a Sprint or merge a pull request without explicit authorization.
 
 ## Phase 0 — Product and architecture foundation
+
 - [x] Define product vision and primary product areas.
-- [x] Define proposed modular-monolith architecture.
-- [x] Define conceptual domain/data model.
-- [x] Draft portable template package format.
-- [x] Draft security model and threat boundaries.
-- [x] Define technology evaluation criteria.
-- [ ] Validate requirements with representative real-world templates.
-- [ ] Review ownership, licensing, and third-party asset policy.
+- [x] Define accountless, offline-first local-use principle.
+- [x] Establish modular-monolith architecture and module boundaries (Architecture Baseline 1.0).
+- [x] Establish renderer-neutral document core direction and schema 0.1.0.
+- [x] Define template safety boundary: declarative data-only templates; no arbitrary code.
+- [x] Define localization boundaries and Persian/English first-class requirements.
+- [x] Define platform storage candidates and portable backup direction.
+- [ ] Complete threat model and encryption/backup confidentiality ADR.
+- [ ] Complete representative workflow requirements and first vertical-slice acceptance set.
+- [ ] Complete ownership, licensing, dependency and bundled-font review.
 
-## Phase 1 — Technology proof of concept
-- [ ] Compare leading desktop/PWA technology candidates.
-- [ ] Build a Persian/English document-rendering prototype.
-- [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
-- [ ] Prove shared domain contracts across desktop and PWA storage adapters.
-- [ ] Demonstrate local persistence, backup, and restore.
-- [ ] Record evidence and make an explicit technology decision.
+## Phase 1 — Core contracts and local foundation
 
-## Phase 2 — Core foundation
-- [ ] Establish repository workspace and module boundaries.
-- [ ] Implement template schema validation and versioning.
-- [ ] Implement domain/application contracts.
-- [ ] Implement storage adapters and migrations.
-- [ ] Implement localization foundations.
-- [ ] Add automated tests, security checks, and change-aware CI.
+- [ ] Finalize workspace lifecycle and domain/application ports.
+- [ ] Finalize Template Schema and immutable Template Version contract.
+- [ ] Implement records and revision contract.
+- [ ] Implement Form Runtime and restricted rules contract.
+- [ ] Implement renderer-neutral Document Core 0.1.0 integration.
+- [ ] Define storage repository/transaction contracts and shared adapter test suite.
+- [ ] Define versioned portable workspace backup package and restore validation.
+- [ ] Establish localization package and direction contract.
+- [ ] Add architecture dependency checks and focused CI workflows.
 
-## Phase 3 — First usable workflow
-- [ ] Implement a first template authoring/import path.
-- [ ] Implement form runtime and validation.
-- [ ] Implement local record creation and archive.
-- [ ] Implement document layout and deterministic PDF generation.
-- [ ] Implement reopen, export, print, and backup/restore.
-- [ ] Validate the workflow on desktop and PWA.
+## Phase 2 — First end-to-end local workflow
 
-## Phase 4 — High-value capabilities
-- [ ] Batch generation from CSV/Excel.
-- [ ] Advanced tables, repeating regions, calculations, and conditional rules.
-- [ ] Multiple layouts per template.
-- [ ] Certificate issuance, serials, verification, and revocation.
-- [ ] Rich record search, filtering, attachments, and audit history.
+- [ ] Select one representative invoice/receipt workflow and freeze its acceptance fixtures.
+- [ ] Create/import a template and validate its schema.
+- [ ] Capture and revise a record offline.
+- [ ] Generate a multi-page document through the renderer port.
+- [ ] Save and reopen the original artifact; distinguish this from regeneration.
+- [ ] Export/print and verify Persian, English, mixed direction, pagination and text semantics.
+- [ ] Back up the workspace, restore into a clean workspace, and verify records/assets/artifacts.
+- [ ] Validate the same use case on desktop and PWA adapters.
 
-## Phase 5 — Ecosystem and expansion
-- [ ] Template library and package distribution.
-- [ ] Import/export ecosystem and documented extension points.
-- [ ] Optional synchronization with explicit conflict handling.
-- [ ] Evaluate native mobile clients.
-- [ ] Broader accessibility, performance, and localization improvements.
+## Phase 3 — High-value product capabilities
+
+- [ ] Advanced tables, repeating regions, calculations and conditional rules.
+- [ ] Multiple layouts and reusable template packages.
+- [ ] Search, filtering, contacts, attachments and archive history.
+- [ ] CSV/spreadsheet mapping and batch generation.
+- [ ] Certificate issuance, serials, verification and revocation lifecycle.
+
+## Phase 4 — Ecosystem and optional expansion
+
+- [ ] Template library and trusted package distribution.
+- [ ] Documented safe extension points.
+- [ ] Optional sync only after separate identity/security/conflict ADRs.
+- [ ] Evaluate native mobile delivery.
+- [ ] Accessibility, performance, localization and interoperability expansion.
+
+## Technology decision gates
+
+| Decision | Current position | Exit evidence |
+|---|---|---|
+| Shared core | TypeScript baseline | Domain/application contract tests and dependency boundary checks |
+| Desktop | Tauri 2 + Rust leading candidate | Install/update, scoped filesystem/SQL permissions, backup/restore, offline E2E |
+| PWA storage | IndexedDB leading candidate | Quota/persistence behavior, browser restart/offline tests, export/restore and eviction messaging |
+| Desktop storage | SQLite leading candidate | Migrations, transaction behavior, backup consistency, recovery and contract tests |
+| PDF renderer | Unselected | Golden corpus visual + semantic extraction + selection/copy + independent viewers |
+| Encryption | Open | Threat model, key lifecycle, recovery and user-experience review |
+| Sync | Deferred | Separate architecture/security ADR and explicit user need |
+
+## Current evidence and limitations
+
+- The renderer-neutral Document Model 0.1.0 is implemented in PR #14 as a reviewable proposal; do not treat it as merged production baseline until reviewed and merged.
+- Earlier browser/Qt rendering POCs are evaluation artifacts, not production renderer selection.
+- Persian PDF extraction and ZWNJ behavior remain unresolved; the latest bounded ActualText experiment is not accepted as production-ready.
+- The first usable workflow has not yet been delivered end-to-end.
+- Jira Sprint has not been started.
 
 ## Release principles
 
-The first public releases should focus on validated desktop/PWA workflows and transparent user-controlled downloads. App-store publication is not a prerequisite for the initial roadmap. Release readiness requires platform-specific installation tests, data persistence checks, backup/restore verification, and documented known limitations.
+Public repository releases and user-controlled downloads are compatible with this roadmap. App-store publication is not a prerequisite. Release readiness requires platform-specific installation tests, data persistence checks, verified backup/restore, and transparent known limitations.
