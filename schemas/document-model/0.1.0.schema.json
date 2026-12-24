@@ -71,7 +71,9 @@
       "then": {
         "properties": {
           "blocks": {
+            "type": "array",
             "items": {
+              "type": "object",
               "required": [
                 "position"
               ]
