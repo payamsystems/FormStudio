@@ -37,7 +37,9 @@
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
 - [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
-- [x] Specify strict ZIP container profile 0.1.0, CRC/path/entry validation and bounded extraction (PR #21 draft; encryption deferred to ADR-0009).\n- [ ] Define encryption, key recovery and authentication threat model (ADR-0009).\n- [ ] Implement production storage adapters and end-to-end restore verification.
+- [x] Specify strict ZIP container profile 0.1.0, CRC/path/entry validation and bounded extraction (PR #21 draft; encryption deferred to ADR-0009).
+- [ ] Define encryption, key recovery and authentication threat model (ADR-0009).
+- [ ] Implement production storage adapters and end-to-end restore verification.
 - [ ] Validate localization package and direction contracts.
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
 
@@ -86,7 +88,8 @@
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
 - PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on code commit `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.
 - PR #19 defines the shared storage adapter boundary and a reusable contract suite. Core Contracts CI run #49 passed on code commit `4d6462b5f6e80f0221d314011822a00add809716`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, Storage contract suite 6/6, and dependency-boundary check. Its in-memory implementation is a test reference only; it does not demonstrate durability, restart persistence, SQLite or IndexedDB behavior.
-- PR #20 adds a versioned backup manifest, per-entry SHA-256 validation, path-safety checks, package limits and an atomic restore target port. Core Contracts CI run #73 passed on code commit `01542dbe25a4fc41ae87f80944af3e70d31384f7`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 5/5; Storage 6/6; Backup 4/4; dependency-boundary check. No production restore is claimed.\n- PR #21 defines and implements a strict ZIP 0.1.0 container: strict central/local header agreement, CRC-32 verification, path/case-collision checks, symlink/executable/encryption rejection, STORE/DEFLATE only, sequential extraction and compressed/uncompressed size/count/ratio limits. CI pending. Encryption and key recovery are not included; ZIP integrity is not authenticity.
+- PR #20 adds a versioned backup manifest, per-entry SHA-256 validation, path-safety checks, package limits and an atomic restore target port. Core Contracts CI run #73 passed on code commit `01542dbe25a4fc41ae87f80944af3e70d31384f7`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 5/5; Storage 6/6; Backup 4/4; dependency-boundary check. No production restore is claimed.
+- PR #21 defines and implements a strict ZIP 0.1.0 container: strict central/local header agreement, CRC-32 verification, path/case-collision checks, symlink/executable/encryption rejection, STORE/DEFLATE only, sequential extraction and compressed/uncompressed size/count/ratio limits. CI pending. Encryption and key recovery are not included; ZIP integrity is not authenticity.
 - No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
