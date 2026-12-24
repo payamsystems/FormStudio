@@ -146,6 +146,7 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
 
 test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ page }, testInfo) => {
   const databaseName = `formstudio-browser-backup-${testInfo.testId.replace(/[^A-Za-z0-9_-]/gu, "-")}`;
+  const targetDatabaseName = `${databaseName}-restore`;
   await page.goto("/");
   const result = await page.evaluate(async ({ databaseName }) => {
     const adapterUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
@@ -249,14 +250,39 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
       const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
       const decoded = await codec.decode(await codec.encode(pkg));
       const assetEntry = decoded.entries.find((entry: { kind: string; fileName?: string }) => entry.kind === "asset");
-      return {
-        snapshotCount: snapshot.entries.length,
-        manifestWorkspaceId: decoded.manifest.workspaceId,
-        manifestEntryCount: decoded.manifest.entryCount,
-        assetFileName: assetEntry.fileName,
-        assetBytes: [...assetEntry.content],
-        includesPrivateAsset: decoded.entries.some((entry: { fileName?: string }) => entry.fileName === "private.pdf"),
-      };
+      const target = await new IndexedDbStorageAdapterFactory({
+        factory: indexedDB,
+        databaseName: targetDatabaseName,
+      }).open();
+      try {
+        const restored = await target.backupRestoreTarget.restoreAtomically(decoded, "new-workspace");
+        const restoredWorkspace = await target.workspaces.getById(restored.workspaceId);
+        const restoredTemplate = await target.templateVersions.getVersion(restored.workspaceId, "invoice.standard", "1.0.0");
+        const restoredRecord = await target.records.getById("record-backup");
+        const restoredAsset = await target.assets.getById("asset-backup");
+        return {
+          snapshotCount: snapshot.entries.length,
+          manifestWorkspaceId: decoded.manifest.workspaceId,
+          manifestEntryCount: decoded.manifest.entryCount,
+          assetFileName: assetEntry.fileName,
+          assetBytes: [...assetEntry.content],
+          includesPrivateAsset: decoded.entries.some((entry: { fileName?: string }) => entry.fileName === "private.pdf"),
+          restoredWorkspaceId: restored.workspaceId,
+          restoredWorkspaceName: restoredWorkspace.name,
+          restoredTemplateWorkspaceId: restoredTemplate.workspaceId,
+          restoredRecordWorkspaceId: restoredRecord.workspaceId,
+          restoredAssetWorkspaceId: restoredAsset.workspaceId,
+          restoredAssetFileName: restoredAsset.fileName,
+          restoredAssetBytes: [...restoredAsset.content],
+        };
+      } finally {
+        await target.close();
+        await new Promise((resolve, reject) => {
+          const request = indexedDB.deleteDatabase(targetDatabaseName);
+          request.addEventListener("success", resolve, { once: true });
+          request.addEventListener("error", () => reject(request.error), { once: true });
+        });
+      }
     } finally {
       await adapter.close();
       await new Promise((resolve, reject) => {
@@ -273,4 +299,11 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
   expect(result.assetFileName).toBe("invoice-final.pdf");
   expect(result.assetBytes).toEqual([0, 1, 127, 255]);
   expect(result.includesPrivateAsset).toBe(false);
+  expect(result.restoredWorkspaceId).not.toBe("workspace-backup");
+  expect(result.restoredWorkspaceName).toBe("Backup workspace");
+  expect(result.restoredTemplateWorkspaceId).toBe(result.restoredWorkspaceId);
+  expect(result.restoredRecordWorkspaceId).toBe(result.restoredWorkspaceId);
+  expect(result.restoredAssetWorkspaceId).toBe(result.restoredWorkspaceId);
+  expect(result.restoredAssetFileName).toBe("invoice-final.pdf");
+  expect(result.restoredAssetBytes).toEqual([0, 1, 127, 255]);
 });
