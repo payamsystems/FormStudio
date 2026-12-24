@@ -1,5 +1,6 @@
 name: Core Contracts
 # Shared lightweight validation for stacked architecture/core pull requests.
+# Template schema changes are validated in the same fast core job.
 
 on:
   push:
