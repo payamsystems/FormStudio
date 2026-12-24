@@ -35,5 +35,5 @@ test("creates, saves, reopens, publishes and fills a bilingual custom template",
   await page.locator('[data-runtime-field="field_1"]').fill("مریم رضایی");
   await page.locator('[data-runtime-field^="field_"]').nth(1).fill("2026-12-25");
   await page.locator('#template-fill-form button[type="submit"]').click();
-  await expect(page.locator(".template-runtime-card h1")).toContainText("Document saved successfully.");
+  await expect(page.locator(".template-runtime-card h1")).toContainText("سند با موفقیت ذخیره شد.");
 });
