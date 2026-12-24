@@ -17,6 +17,12 @@ on:
       - "scripts/storage-contracts.test.mjs"
       - "scripts/storage-contract-suite.mjs"
       - "scripts/backup-package.test.mjs"
+      - "scripts/backup-zip-codec.test.mjs"
+      - "scripts/record-core.test.mjs"
+      - "scripts/storage-contracts.test.mjs"
+      - "scripts/storage-contract-suite.mjs"
+      - "scripts/backup-package.test.mjs"
+      - "scripts/backup-zip-codec.test.mjs"
       - "schemas/backup-manifest/**"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
@@ -62,5 +68,7 @@ jobs:
         run: npm run test:storage
       - name: Backup package validation tests
         run: npm run test:backup
+      - name: ZIP backup codec tests
+        run: npm run test:backup-zip
       - name: Core dependency boundary check
         run: npm run check:boundaries
