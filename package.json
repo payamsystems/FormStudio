@@ -15,7 +15,8 @@
     "check:boundaries": "node scripts/check-core-boundaries.mjs",
     "test:record": "node --experimental-strip-types --test scripts/record-core.test.mjs",
     "test:storage": "node --experimental-strip-types --test scripts/storage-contracts.test.mjs",
-    "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs"
+    "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs",
+    "test:backup-zip": "node --experimental-strip-types --test scripts/backup-zip-codec.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",

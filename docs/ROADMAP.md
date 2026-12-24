@@ -33,8 +33,12 @@
 - [ ] Define draft editing/revision persistence and transaction guarantees.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
-- [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).\n- [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).\n- [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
-- [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).\n- [ ] Select and implement a secure archive/container profile, encryption/key recovery policy, and full restore verification.
+- [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
+- [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
+- [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
+- [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
+- [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
+- [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
 - [ ] Validate localization package and direction contracts.
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
 
@@ -81,7 +85,11 @@
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
-- PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on code commit `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.\n- PR #19 defines the shared storage adapter boundary and a reusable contract suite. Core Contracts CI run #49 passed on code commit `4d6462b5f6e80f0221d314011822a00add809716`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, Storage contract suite 6/6, and dependency-boundary check. Its in-memory implementation is a test reference only; it does not demonstrate durability, restart persistence, SQLite or IndexedDB behavior.\n- PR #20 adds a versioned backup manifest, per-entry SHA-256 validation, path-safety checks, package limits and an atomic restore target port. Core Contracts CI run #73 passed on code commit `01542dbe25a4fc41ae87f80944af3e70d31384f7`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 5/5; Storage 6/6; Backup 4/4; dependency-boundary check. The archive/container format and encryption/key recovery remain deliberately unselected; no production restore is claimed.\n- No first end-to-end invoice workflow has been completed.
+- PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on code commit `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.
+- PR #19 defines the shared storage adapter boundary and a reusable contract suite. Core Contracts CI run #49 passed on code commit `4d6462b5f6e80f0221d314011822a00add809716`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, Storage contract suite 6/6, and dependency-boundary check. Its in-memory implementation is a test reference only; it does not demonstrate durability, restart persistence, SQLite or IndexedDB behavior.
+- PR #20 adds a versioned backup manifest, per-entry SHA-256 validation, path-safety checks, package limits and an atomic restore target port. Core Contracts CI run #73 passed on code commit `01542dbe25a4fc41ae87f80944af3e70d31384f7`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 5/5; Storage 6/6; Backup 4/4; dependency-boundary check. No production restore is claimed.
+- PR #21 adds a strict ZIP Store-only container codec: bounded preflight, ASCII path allowlist, duplicate/metadata rejection, no compression/ZIP64/extra fields/symlink attributes, contiguous local records, CRC-32 for all entries, canonical manifest serialization, deterministic payload ordering and SHA-256 payload validation. Core Contracts CI run #89 passed on code commit `64fca79af8bb2fb3128ad1766e44ba81cf52a804`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 6/6; Storage 6/6; Backup 5/5; ZIP codec 9/9; dependency-boundary check. No encryption, production adapter or end-to-end restore is included.
+- No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
 ## Release principles

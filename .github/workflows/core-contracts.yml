@@ -1,6 +1,5 @@
 name: Core Contracts
 # Shared lightweight validation for stacked architecture/core pull requests.
-# Template schema changes are validated in the same fast core job.
 
 on:
   push:
@@ -17,7 +16,7 @@ on:
       - "scripts/storage-contracts.test.mjs"
       - "scripts/storage-contract-suite.mjs"
       - "scripts/backup-package.test.mjs"
-      - "schemas/backup-manifest/**"
+      - "scripts/backup-zip-codec.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -27,8 +26,15 @@ on:
     paths:
       - "src/core/**"
       - "schemas/**"
+      - "fixtures/document-model/**"
+      - "scripts/document-model.test.mjs"
       - "scripts/workspace-core.test.mjs"
       - "scripts/template-core.test.mjs"
+      - "scripts/record-core.test.mjs"
+      - "scripts/storage-contracts.test.mjs"
+      - "scripts/storage-contract-suite.mjs"
+      - "scripts/backup-package.test.mjs"
+      - "scripts/backup-zip-codec.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -62,5 +68,7 @@ jobs:
         run: npm run test:storage
       - name: Backup package validation tests
         run: npm run test:backup
+      - name: Backup ZIP codec tests
+        run: npm run test:backup-zip
       - name: Core dependency boundary check
         run: npm run check:boundaries
