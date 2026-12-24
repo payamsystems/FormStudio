@@ -17,6 +17,7 @@ on:
       - "scripts/storage-contracts.test.mjs"
       - "scripts/storage-contract-suite.mjs"
       - "scripts/backup-package.test.mjs"
+      - "scripts/backup-archive.test.mjs"
       - "schemas/backup-manifest/**"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
@@ -29,6 +30,12 @@ on:
       - "schemas/**"
       - "scripts/workspace-core.test.mjs"
       - "scripts/template-core.test.mjs"
+      - "scripts/record-core.test.mjs"
+      - "scripts/storage-contracts.test.mjs"
+      - "scripts/storage-contract-suite.mjs"
+      - "scripts/backup-package.test.mjs"
+      - "scripts/backup-archive.test.mjs"
+      - "schemas/backup-manifest/**"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -62,5 +69,7 @@ jobs:
         run: npm run test:storage
       - name: Backup package validation tests
         run: npm run test:backup
+      - name: Secure ZIP archive tests
+        run: npm run test:backup-archive
       - name: Core dependency boundary check
         run: npm run check:boundaries
