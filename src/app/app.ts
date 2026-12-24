@@ -641,6 +641,10 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
     try {
       pendingBackupExport?.bytes.fill(0);
       pendingBackupExport = undefined;
+      root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+      root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
+      encryptedSaved.checked = false;
+      downloadEncryptedButton.disabled = true;
       pendingBackupExport = await exportWorkspaceBackup({
         workspaceId: workspace!.id,
         metadata: {
