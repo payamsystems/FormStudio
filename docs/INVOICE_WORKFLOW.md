@@ -43,9 +43,9 @@ The invoice preview uses A4 print CSS and preserves the selected currency and cu
 
 ## Validation
 
-- Core Contracts CI run #319 passed the initial app/core slice; run #320 passed the extended Persian/PDF test compile and core suites.
-- IndexedDB Browser Validation run #76 passed the basic first-invoice test: create workspace, save invoice, reload, create revision 2, switch locale and verify workspace isolation.
-- Browser run #77 exposed an incorrect English expected string in the Persian test fixture (the actual persisted Persian value was correct). The assertion was corrected; run #78 is verifying the corrected test and duplicate-number rejection.
+- Core Contracts CI run #333 passed on commit `9821d2ad05d21913198fb259fe26d7b601dc1ceb`, including TypeScript build and all core/storage/backup suites.
+- IndexedDB Browser Validation run #85 passed 1/1 on the same commit: create workspace, save invoice, reload, create revision 2, reject duplicate invoice number, switch UI to English while retaining Persian data, generate A4 PDF and verify workspace isolation.
+
 
 ## Deliberate limitations
 
