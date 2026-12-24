@@ -236,3 +236,45 @@ input:focus, select:focus, textarea:focus { border-color: #5b9b89 !important; bo
 }
 
 [hidden] { display: none !important; }
+
+/* First no-code template designer and runtime form */
+.template-studio-content { width: min(1120px, calc(100% - 32px)); margin: 30px auto 64px; }
+.template-studio-heading { display: grid; gap: 3px; margin-inline-start: auto; margin-inline-end: auto; }
+.template-studio-heading strong { color: #233b34; font-size: 14px; }
+.template-studio-heading small { color: #84918b; font-size: 11px; }
+.template-list-heading, .template-editor-heading, .template-fields-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.template-list-heading h1, .template-editor-heading h1, .template-runtime-card h1 { margin: 4px 0 0; color: #203b33; font-size: 24px; }
+.template-card-list { display: grid; gap: 12px; margin-top: 22px; }
+.template-card, .template-editor-card, .template-runtime-card { background: white; border: 1px solid #e4eae5; border-radius: 15px; padding: 22px; box-shadow: 0 8px 28px #203b3310; }
+.template-card { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.template-card h3 { margin: 3px 0 5px; font-size: 17px; }
+.template-card p { margin: 4px 0; color: #819088; font-size: 11px; }
+.template-card small, .template-runtime-version { color: #718179; font-size: 11px; }
+.template-card-actions, .template-editor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.template-editor-heading { margin-bottom: 20px; }
+.template-meta-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.template-meta-grid label, .template-field-config label, .template-runtime-fields label { display: grid; gap: 7px; color: #52635c; font-size: 11px; font-weight: 600; }
+.template-meta-grid input, .template-field-config input, .template-field-config select, .template-runtime-fields input, .template-runtime-fields textarea { width: 100%; min-width: 0; border: 1px solid #dfe6e1; border-radius: 8px; background: white; color: #24352f; padding: 10px 11px; outline: none; }
+.template-fields-heading { margin: 24px 0 14px; }
+.template-fields-heading h2 { margin: 0; font-size: 16px; }
+.template-field-list { display: grid; gap: 12px; }
+.template-field-row { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px; border: 1px solid #e5ebe6; border-radius: 11px; background: #fbfcfb; }
+.template-field-index { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: #e7f0eb; color: #1d6254; font-size: 11px; font-weight: 700; }
+.template-field-config { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 10px; }
+.template-required { display: flex !important; align-items: center; gap: 7px !important; grid-column: 1 / -1; }
+.template-required input, .template-runtime-checkbox input { width: auto; }
+.template-field-actions { display: flex; gap: 5px; }
+.template-field-actions .button { padding: 8px 10px; }
+.template-runtime-card { max-width: 760px; margin: 0 auto; }
+.template-runtime-fields { display: grid; gap: 15px; margin: 24px 0; }
+.template-runtime-fields textarea { min-height: 100px; resize: vertical; }
+.template-runtime-checkbox { display: flex !important; align-items: center; gap: 9px !important; }
+@media (max-width: 760px) {
+  .template-studio-content { width: min(100% - 20px, 640px); margin-top: 18px; }
+  .template-card { align-items: flex-start; flex-direction: column; }
+  .template-meta-grid, .template-field-config { grid-template-columns: 1fr; }
+  .template-field-row { grid-template-columns: 28px minmax(0, 1fr); }
+  .template-field-actions { grid-column: 2; }
+  .template-editor-heading { align-items: flex-start; flex-direction: column; }
+  .template-studio-heading { display: none; }
+}
