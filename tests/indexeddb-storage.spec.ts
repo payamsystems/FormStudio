@@ -20,7 +20,8 @@ test("real Chromium IndexedDB data survives page reload and connection close", a
 
   await page.reload();
   const result = await page.evaluate(async ({ databaseName }) => {
-    const { IndexedDbStorageAdapterFactory } = await import("/src/platform/pwa/indexeddb-storage.ts");
+    const moduleUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
+    const { IndexedDbStorageAdapterFactory } = await import(moduleUrl);
     const adapter = await new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName }).open();
     try {
       const workspace = await adapter.workspaces.getById("workspace-browser-persist");
@@ -50,7 +51,8 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
   await page.goto("/");
 
   const result = await page.evaluate(async ({ databaseName }) => {
-    const { IndexedDbStorageAdapterFactory } = await import("/src/platform/pwa/indexeddb-storage.ts");
+    const moduleUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
+    const { IndexedDbStorageAdapterFactory } = await import(moduleUrl);
     const adapter = await new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName }).open();
     try {
       const record = {
