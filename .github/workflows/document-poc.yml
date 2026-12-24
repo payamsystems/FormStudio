@@ -78,6 +78,7 @@ jobs:
           pdfinfo artifacts/rendering-corpus-qt.pdf | tee artifacts/rendering-corpus-qt-pdfinfo.txt
           PAGE_COUNT="$(pdfinfo artifacts/rendering-corpus-qt.pdf | awk '/^Pages:/ {print $2}')"
           test "$PAGE_COUNT" -ge 2
+          pdftoppm -png -r 120 artifacts/rendering-corpus-qt.pdf artifacts/rendering-corpus-qt-page
           pdftotext -layout artifacts/rendering-corpus-qt.pdf artifacts/rendering-corpus-qt-poppler.txt
           grep -q "ROW-060" artifacts/rendering-corpus-qt-poppler.txt
       - name: Upload PDF and visual corpus artifacts
