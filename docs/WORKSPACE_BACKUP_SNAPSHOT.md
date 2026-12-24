@@ -51,5 +51,5 @@ Still pending:
 
 IndexedDB Browser Validation run #38 passed 3/3 Chromium tests. The third test creates a workspace with a published template, record, immutable revision and binary asset; snapshots only that workspace; builds and round-trips the ZIP Store package; then restores it into a new workspace and verifies workspace ID remapping, asset filename and exact bytes while excluding another workspace's template and asset. Core Contracts run #207 passed the full build and 70 tests. Fake-indexeddb tests additionally cover replace-existing restore and rollback after a uniqueness conflict. Browser process restart, quota/eviction and Firefox/WebKit remain open.
 
-- [Core Contracts run #145](https://github.com/payamsystems/FormStudio/actions/runs/51589425579)
-- [IndexedDB Browser Validation run #5](https://github.com/payamsystems/FormStudio/actions/runs/51589425862)
+- [Core Contracts run #207](https://github.com/payamsystems/FormStudio/actions/runs/51592032366)
+- [IndexedDB Browser Validation run #38](https://github.com/payamsystems/FormStudio/actions/runs/51592032329)
