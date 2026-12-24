@@ -65,3 +65,22 @@ export interface TemplateVersionDependencies {
   readonly repository: TemplateVersionRepository;
   readonly fingerprint: TemplateVersionFingerprint;
 }
+
+/** Mutable workspace-local editing state. Published TemplateVersion records remain immutable. */
+export interface TemplateDraft {
+  readonly id: string;
+  readonly workspaceId: string;
+  readonly templateId: string;
+  readonly baseVersion?: string;
+  readonly definition: TemplateDefinition;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface TemplateDraftRepository {
+  getById(draftId: string): Promise<TemplateDraft | null>;
+  getByTemplateId(workspaceId: string, templateId: string): Promise<TemplateDraft | null>;
+  listByWorkspace(workspaceId: string): Promise<readonly TemplateDraft[]>;
+  save(draft: TemplateDraft): Promise<void>;
+  delete(draftId: string): Promise<void>;
+}
