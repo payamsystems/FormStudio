@@ -8,7 +8,7 @@ const fingerprint = { sha256: async (content) => [...content].map((n) => n.toStr
 const limits = { maxEntryBytes: 1024, maxTotalBytes: 4096, maxEntries: 10 };
 
 function pkg(overrides = {}) {
-  const entry = { id: "workspace-1", kind: "workspace", path: "workspace/workspace.json",
+  const entry = { id: "workspace-1", entityId: "workspace-1", kind: "workspace", path: "workspace/workspace.json",
     mediaType: "application/json", content: bytes };
   const sha256 = "0102030400000000000000000000000000000000000000000000000000000000";
   return {
@@ -17,7 +17,7 @@ function pkg(overrides = {}) {
       workspaceName: "Local", createdAt: "2026-12-24T00:00:00.000Z",
       sourceAppVersion: "0.1.0", sourceStorageSchemaVersion: 1,
       entryCount: 1, totalSizeBytes: 4,
-      entries: [{ id: entry.id, kind: entry.kind, path: entry.path, mediaType: entry.mediaType, sizeBytes: 4, sha256 }],
+      entries: [{ id: entry.id, entityId: entry.entityId, kind: entry.kind, path: entry.path, mediaType: entry.mediaType, sizeBytes: 4, sha256 }],
     },
     entries: [entry],
     ...overrides,
