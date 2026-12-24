@@ -42,3 +42,10 @@ export class BackupCredentialsRequiredError extends Error {
     this.name = "BackupCredentialsRequiredError";
   }
 }
+
+export class BackupPreparedRestoreUnavailableError extends Error {
+  constructor() {
+    super("The prepared backup restore is no longer available; inspect the file again before restoring.");
+    this.name = "BackupPreparedRestoreUnavailableError";
+  }
+}
