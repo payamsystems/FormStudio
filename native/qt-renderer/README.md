@@ -28,9 +28,10 @@ Qt 6.8's rich-text HTML subset documents `dir` for block elements such as `div`,
 
 - applies `dir=rtl` / `dir=ltr` to block containers;
 - converts inline `bdi dir=ltr` and `bdi dir=rtl` runs to Unicode LRI/RLI isolates, each closed by PDI;
+- reverses the cell sequence in RTL table rows because QTextDocument preserves source cell order rather than automatically mirroring the table columns;
 - preserves the original JSON fixture strings; only the HTML wrapper representation changes.
 
-This conversion is an explicit POC compatibility strategy. Its visual and semantic behavior must be checked against the generated PDF; it is not assumed correct merely because it compiles.
+This conversion is an explicit POC compatibility strategy. The adapter also sets QTextTableFormat layout direction and reverses RTL table cell order. Both behaviors must be checked against the generated PDF; they are not assumed correct merely because the code compiles.
 
 ## Font policy
 
