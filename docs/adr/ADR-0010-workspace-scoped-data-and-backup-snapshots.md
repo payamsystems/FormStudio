@@ -18,7 +18,7 @@ A workspace backup must include the complete data boundary of exactly one worksp
 6. Snapshot creation validates workspace ownership, exact template-version references, revision continuity and current-revision pointers before returning bytes.
 7. JSON snapshot entries use canonical key ordering and stable path ordering; binary assets remain byte-exact.
 8. The backup manifest includes the original asset filename. The ZIP codec carries it in the manifest rather than relying on filesystem metadata.
-9. This ADR does not select a restore ID-remapping strategy; restore remains a separate implementation and security gate.
+9. Atomic restore is implemented in the PWA adapter. `new-workspace` generates a new WorkspaceId and preserves entity IDs and internal references; if any entity ID is already in use, the transaction aborts safely. `replace-existing` requires the source workspace ID to exist and replaces it atomically. Full entity-ID remapping for duplicate imports within one database is deferred.
 
 ## Consequences
 
@@ -26,7 +26,10 @@ A workspace backup must include the complete data boundary of exactly one worksp
 - IndexedDB now reports consistent backup snapshot export support.
 - The current schema version 1 is still pre-release and unmerged. These workspace fields/indexes are part of the initial schema baseline, not a migration from a released database.
 - SQLite/Tauri must implement the same workspace ownership and snapshot contract.
-- No user-facing export UI, atomic restore, encryption, key recovery or authenticity signatures are implemented.
+- No user-facing export/restore UI, full entity-ID remapping, encryption, key recovery or authenticity signatures are implemented.
 
 
 Implementation evidence: Core Contracts run #145 and IndexedDB Browser Validation run #5 (3/3). The browser test validates workspace-only snapshot and ZIP round-trip, including asset filename and raw bytes. Full browser-process restart, quota/eviction, Firefox/WebKit and restore remain open.
+
+
+Implementation evidence: Core Contracts run #207 passed 70 tests; IndexedDB Browser Validation run #38 passed 3/3 real Chromium tests, including snapshot-to-ZIP and new-workspace restore. Fake-indexeddb tests cover replace-existing and rollback on a uniqueness conflict. Full entity-ID remapping and user-facing recovery UX remain open.
