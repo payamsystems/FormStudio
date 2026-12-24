@@ -216,7 +216,6 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
         { id: "name", type: "text", label: { "en-US": "Name" } },
         { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
       { id: "attachments", type: "group", repeatable: true, label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
-        { id: "attachments", type: "group", label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
       ],
     },
   };
@@ -343,6 +342,7 @@ async function createWorkspaceBackup() {
       fields: [
       { id: "name", type: "text", label: { "en-US": "Name" } },
       { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
+      { id: "attachments", type: "group", repeatable: true, label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }],
     ],
     },
   };
