@@ -1,0 +1,120 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "invoice-fa-0001",
+  "locale": "fa-IR",
+  "direction": "rtl",
+  "layoutMode": "flow",
+  "metadata": {
+    "title": "نمونه فاکتور دوزبانه",
+    "description": "نمونه مستقل از موتور رندر"
+  },
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "unit": "mm",
+    "margins": {
+      "top": 14,
+      "right": 12,
+      "bottom": 18,
+      "left": 12
+    }
+  },
+  "blocks": [
+    {
+      "id": "intro",
+      "type": "paragraph",
+      "alignment": "start",
+      "runs": [
+        {
+          "text": "این نرم‌افزار می‌تواند سندهای چندصفحه‌ای تولید کند.",
+          "language": "fa-IR",
+          "direction": "rtl"
+        },
+        {
+          "text": " — Reference: ",
+          "language": "en-US",
+          "direction": "ltr"
+        },
+        {
+          "text": "FS-2026-0042",
+          "language": "en-US",
+          "direction": "ltr"
+        }
+      ]
+    },
+    {
+      "id": "items",
+      "type": "table",
+      "repeatHeader": true,
+      "columns": [
+        {
+          "id": "description",
+          "header": [
+            {
+              "text": "شرح",
+              "language": "fa-IR",
+              "direction": "rtl"
+            }
+          ]
+        },
+        {
+          "id": "code",
+          "header": [
+            {
+              "text": "شناسه",
+              "language": "fa-IR",
+              "direction": "rtl"
+            }
+          ]
+        },
+        {
+          "id": "amount",
+          "header": [
+            {
+              "text": "مبلغ",
+              "language": "fa-IR",
+              "direction": "rtl"
+            }
+          ]
+        }
+      ],
+      "rows": [
+        {
+          "id": "row-1",
+          "cells": [
+            {
+              "id": "cell-description",
+              "runs": [
+                {
+                  "text": "خدمات طراحی فرم",
+                  "language": "fa-IR",
+                  "direction": "rtl"
+                }
+              ]
+            },
+            {
+              "id": "cell-code",
+              "runs": [
+                {
+                  "text": "ITEM-A12",
+                  "language": "en-US",
+                  "direction": "ltr"
+                }
+              ]
+            },
+            {
+              "id": "cell-amount",
+              "runs": [
+                {
+                  "text": "1,250.00 USD",
+                  "language": "en-US",
+                  "direction": "ltr"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

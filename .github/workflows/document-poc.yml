@@ -11,6 +11,7 @@ on:
       - "src/**"
       - "tests/**"
       - "fixtures/**"
+      - "schemas/**"
       - "native/**"
       - "scripts/**"
       - "package.json"
@@ -64,6 +65,8 @@ jobs:
         run: npm run build
       - name: Browser tests
         run: npm run test:e2e
+      - name: Document model schema tests
+        run: npm run test:model
       - name: Generate Persian and English PDFs
         run: |
           npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/formstudio-vite.log 2>&1 &

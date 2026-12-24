@@ -75,3 +75,10 @@ Define archive, soft-delete, permanent-delete, and retention semantics separatel
 - Contact merge behavior.
 - Audit retention and privacy controls.
 - Schema migration and compatibility guarantees.
+
+
+## Canonical Document Model boundary
+
+The Document Model is a renderer-neutral document instance, not a Template Definition or a persisted business Record. A generated document may reference a source record revision and template version, but its content is represented through stable block IDs and ordered text runs.
+
+Text runs preserve exact Unicode and carry their own language and direction. The schema is versioned independently from template and record schemas. See [DOCUMENT_MODEL.md](DOCUMENT_MODEL.md) and [ADR-0003](adr/ADR-0003-renderer-neutral-document-core.md).

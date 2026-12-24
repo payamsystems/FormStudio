@@ -102,3 +102,16 @@ Persian/RTL and English/LTR are architectural requirements. Validation must cove
 ## 12. Decisions still open
 
 Final UI framework, desktop shell, database libraries, PDF engine, text-shaping implementation, and packaging pipeline remain open until comparative prototypes pass the acceptance criteria in [TECHNOLOGY_EVALUATION.md](TECHNOLOGY_EVALUATION.md).
+
+
+## 13. Renderer boundary and canonical document model
+
+Renderer research is closed for now with an explicit deferral. No production PDF engine is selected. Chromium and Qt remain isolated evaluation adapters; neither is allowed to define the canonical data structures.
+
+The canonical Document Model is a versioned, serializable representation of resolved document content. It is separate from Template Definitions, form schemas, records, and renderer page trees. Its contract is defined by JSON Schema 2020-12 at `schemas/document-model/0.1.0.schema.json`.
+
+A renderer port consumes a validated Document Model plus render options and returns an output artifact with renderer/version/provenance metadata and diagnostics. The model stores logical Unicode text, BCP 47 language tags, and explicit LTR/RTL/auto direction per run. ZWNJ, combining marks, punctuation, and bidi controls must be preserved exactly.
+
+Flow layout and positioned layout are explicit modes. Flow renderers own measurement and pagination; positioned renderers consume explicit block coordinates. No renderer-specific DOM nodes, glyph IDs, font-engine handles, or operating-system objects may enter the model.
+
+PDF search, selection, and copy/paste fidelity remain a production export acceptance gate. This gate does not block development of the canonical model, template/form logic, or local storage contracts.

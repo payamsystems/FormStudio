@@ -1,8 +1,8 @@
 # Roadmap | نقشه راه
 
-**Status:** Evidence-driven strategic roadmap. No production framework or document renderer has been selected.
+**Status:** Phase 2 core-model work has started. Renderer research is closed for now with PDF text fidelity explicitly deferred; no production renderer or framework is selected.
 
-## Guiding rules
+## Architecture checkpoint — 2026-12-24\n\n- Accepted [ADR-0003](adr/ADR-0003-renderer-neutral-document-core.md): do not choose Qt or Chromium as the production renderer yet; close broad renderer research and start renderer-neutral core development.\n- The only remaining renderer investigation is one bounded ActualText-on-original-runs experiment. PDF search/selection/copy-paste remains a production export gate, but it does not block the document model, template/form logic, or storage contracts.\n- First core increment: Document Model schema 0.1.0, strict validation, exact-Unicode round-trip, and table invariants (PR #14).\n\n## Guiding rules
 
 - Complete architecture and product validation before broad implementation.
 - Build a complete vertical workflow before expanding into many disconnected features.
