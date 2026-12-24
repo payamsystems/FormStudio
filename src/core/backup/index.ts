@@ -6,5 +6,3 @@ export * from "./canonical-json.ts";
 export * from "./create-backup-package.ts";
 export * from "./encryption-types.ts";
 export * from "./encrypted-envelope.ts";
-export * from "./encryption-types.ts";
-export * from "./encrypted-envelope.ts";
