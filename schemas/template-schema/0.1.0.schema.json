@@ -173,7 +173,8 @@
             "defaultValue": {
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -195,7 +196,8 @@
             "defaultValue": {
               "type": "number"
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -214,7 +216,8 @@
             "defaultValue": {
               "type": "boolean"
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -237,7 +240,8 @@
             "defaultValue": {
               "type": "string"
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -272,7 +276,8 @@
                 "array"
               ]
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -292,7 +297,8 @@
                 "file"
               ]
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -321,7 +327,8 @@
                 "$ref": "#/$defs/field"
               }
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
@@ -376,7 +383,8 @@
                 "additionalProperties": false
               }
             }
-          }
+          },
+          "type": "object"
         }
       ],
       "unevaluatedProperties": false,
