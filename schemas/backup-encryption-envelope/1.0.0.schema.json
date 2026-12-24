@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.formstudio.dev/backup-encryption-envelope/1.0.0.schema.json",
+  "title": "FormStudio Encrypted Backup Envelope 1.0.0",
+  "type": "object",
+  "required": ["formatVersion", "cipher", "chunkSizeBytes", "plaintextSizeBytes", "chunkCount", "noncePrefix", "keySlots"],
+  "properties": {
+    "formatVersion": { "const": "1.0.0" },
+    "cipher": { "const": "AES-256-GCM" },
+    "chunkSizeBytes": { "const": 1048576 },
+    "plaintextSizeBytes": { "type": "integer", "minimum": 1, "maximum": 314572800 },
+    "chunkCount": { "type": "integer", "minimum": 1, "maximum": 300 },
+    "noncePrefix": { "type": "string", "pattern": "^[A-Za-z0-9_-]{11}$" },
+    "keySlots": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/passwordSlot" },
+          { "$ref": "#/$defs/recoverySlot" }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "passwordSlot": {
+      "type": "object",
+      "required": ["kind", "kdf", "memoryKiB", "iterations", "parallelism", "salt", "nonce", "wrappedKey"],
+      "properties": {
+        "kind": { "const": "password" },
+        "kdf": { "const": "Argon2id-v1.3" },
+        "memoryKiB": { "const": 19456 },
+        "iterations": { "const": 2 },
+        "parallelism": { "const": 1 },
+        "salt": { "type": "string", "pattern": "^[A-Za-z0-9_-]{22}$" },
+        "nonce": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16}$" },
+        "wrappedKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]{64}$" }
+      },
+      "additionalProperties": false
+    },
+    "recoverySlot": {
+      "type": "object",
+      "required": ["kind", "nonce", "wrappedKey"],
+      "properties": {
+        "kind": { "const": "recovery-key" },
+        "nonce": { "type": "string", "pattern": "^[A-Za-z0-9_-]{16}$" },
+        "wrappedKey": { "type": "string", "pattern": "^[A-Za-z0-9_-]{64}$" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
