@@ -1,6 +1,12 @@
 import { argon2id } from "hash-wasm";
 import type { Argon2idParameters, BackupEncryptionCryptoProvider } from "../../core/backup/encryption-types.ts";
 
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer;
+}
+
 export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCryptoProvider {
   private readonly cryptoProvider: Crypto;
 
@@ -42,11 +48,11 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     plaintext: Uint8Array,
     additionalData: Uint8Array,
   ): Promise<Uint8Array> {
-    const key = await this.cryptoProvider.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["encrypt"]);
+    const key = await this.cryptoProvider.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: "AES-GCM", false, ["encrypt"]);
     const encrypted = await this.cryptoProvider.subtle.encrypt(
-      { name: "AES-GCM", iv: nonce, additionalData, tagLength: 128 },
+      { name: "AES-GCM", iv: toArrayBuffer(nonce), additionalData: toArrayBuffer(additionalData), tagLength: 128 },
       key,
-      plaintext,
+      toArrayBuffer(plaintext),
     );
     return new Uint8Array(encrypted);
   }
@@ -59,9 +65,9 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
   ): Promise<Uint8Array> {
     const key = await this.cryptoProvider.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
     const decrypted = await this.cryptoProvider.subtle.decrypt(
-      { name: "AES-GCM", iv: nonce, additionalData, tagLength: 128 },
+      { name: "AES-GCM", iv: toArrayBuffer(nonce), additionalData: toArrayBuffer(additionalData), tagLength: 128 },
       key,
-      ciphertext,
+      toArrayBuffer(ciphertext),
     );
     return new Uint8Array(decrypted);
   }
