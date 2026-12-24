@@ -246,7 +246,7 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
     mediaType: "application/pdf",
     fileName: "invoice-1405.pdf",
     sizeBytes: 4,
-    contentSha256: "b".repeat(64),
+    contentSha256: `00017fff${"0".repeat(56)}`,
     createdAt: workspace.createdAt,
     content: new Uint8Array([0, 1, 127, 255]),
   };
