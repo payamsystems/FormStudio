@@ -7,20 +7,22 @@ import { BackupLimitExceededError, BackupValidationError } from "./errors.ts";
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 const validateManifestSchema = ajv.compile(schema as AnySchema);
 
+export function validateBackupManifest(value: unknown): asserts value is BackupPackage["manifest"] {
+  if (!validateManifestSchema(value)) {
+    throw new BackupValidationError((validateManifestSchema.errors ?? []).map((error) => ({
+      path: error.instancePath,
+      message: error.message ?? "Manifest schema validation failed.",
+    })));
+  }
+}
+
 export async function validateBackupPackage(
   pkg: BackupPackage,
   fingerprint: { sha256(content: Uint8Array): Promise<string> },
   limits: BackupPackageLimits,
 ): Promise<void> {
+  validateBackupManifest(pkg.manifest);
   const issues: { path: string; message: string }[] = [];
-  if (!validateManifestSchema(pkg.manifest)) {
-    issues.push(...(validateManifestSchema.errors ?? []).map((error) => ({
-      path: error.instancePath,
-      message: error.message ?? "Manifest schema validation failed.",
-    })));
-  }
-  if (issues.length > 0) throw new BackupValidationError(issues);
-
   const manifest = pkg.manifest;
   if (manifest.entryCount !== manifest.entries.length) {
     issues.push({ path: "/entryCount", message: "Entry count does not match the manifest entries." });
