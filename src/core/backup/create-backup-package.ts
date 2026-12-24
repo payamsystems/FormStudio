@@ -45,12 +45,21 @@ export async function createBackupPackage(
     if (!/^[a-f0-9]{64}$/u.test(sha256)) {
       throw new BackupValidationError([{ path: `/entries/${entry.id}/sha256`, message: "Fingerprint provider must return lowercase SHA-256 hex." }]);
     }
+    if (entry.kind === "asset" && (!entry.entityId || !entry.createdAt || !entry.contentSha256)) {
+      throw new BackupValidationError([{ path: `/entries/${entry.id}`, message: "Asset backup entries must include entity ID, creation time and original content digest metadata." }]);
+    }
+    if (entry.contentSha256 !== undefined && entry.contentSha256 !== sha256) {
+      throw new BackupValidationError([{ path: `/entries/${entry.id}/contentSha256`, message: "Stored asset digest does not match the payload bytes." }]);
+    }
     return {
       id: entry.id,
       kind: entry.kind,
       path: entry.path,
       mediaType: entry.mediaType,
+      ...(entry.entityId === undefined ? {} : { entityId: entry.entityId }),
       ...(entry.fileName === undefined ? {} : { fileName: entry.fileName }),
+      ...(entry.contentSha256 === undefined ? {} : { contentSha256: entry.contentSha256 }),
+      ...(entry.createdAt === undefined ? {} : { createdAt: entry.createdAt }),
       sizeBytes: entry.content.byteLength,
       sha256,
       ...(entry.schemaVersion === undefined ? {} : { schemaVersion: entry.schemaVersion }),
