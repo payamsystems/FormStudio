@@ -30,6 +30,8 @@ jobs:
         run: npm install
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Install PDF text extraction tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Build
         run: npm run build
       - name: Browser tests
@@ -45,8 +47,11 @@ jobs:
           done
           npm run pdf:samples
       - name: Upload PDF and visual corpus artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: formstudio-document-poc-pdfs
-          path: artifacts/*
-          if-no-files-found: error
+          path: |
+            artifacts/*
+            test-results/**/*
+          if-no-files-found: warn
