@@ -1,4 +1,3 @@
-import type { IdGenerator } from "../shared/ports.ts";
 import { TemplateDefinitionValidationError, TemplateVersionClockError, TemplateVersionConflictError } from "./errors.ts";
 import { validateTemplateDefinition } from "./validate.ts";
 import type { TemplateDefinition, TemplateVersion, TemplateVersionDependencies } from "./types.ts";
