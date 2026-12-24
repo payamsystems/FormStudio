@@ -637,6 +637,8 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
       return;
     }
     try {
+      pendingBackupExport?.bytes.fill(0);
+      pendingBackupExport = undefined;
       pendingBackupExport = await exportWorkspaceBackup({
         workspaceId: workspace!.id,
         metadata: {
@@ -648,6 +650,8 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
       }, backupDependencies());
       if (!pendingBackupExport.recoveryKey) throw new Error("The encrypted backup did not produce a recovery key.");
       root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = pendingBackupExport.recoveryKey;
+      root!.querySelector<HTMLInputElement>("#backup-passphrase")!.value = "";
+      root!.querySelector<HTMLInputElement>("#backup-passphrase-confirm")!.value = "";
       root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = false;
       encryptedSaved.checked = false;
       downloadEncryptedButton.disabled = true;
@@ -694,6 +698,10 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
   plaintextExportButton.addEventListener("click", async () => {
     if (!plaintextExportAck.checked) return;
     try {
+      pendingBackupExport?.bytes.fill(0);
+      pendingBackupExport = undefined;
+      root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+      root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
       const result = await exportWorkspaceBackup({
         workspaceId: workspace!.id,
         metadata: {
@@ -871,6 +879,8 @@ export async function startApp(): Promise<void> {
       now: clock.now,
       idGenerator,
     }).open();
+    zipCodec = new ZipStoreBackupPackageCodec(backupFingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+    encryptedEnvelope = new EncryptedBackupEnvelopeCodec(new WebCryptoBackupEncryptionProvider());
     window.addEventListener("pagehide", () => { void storage.close(); }, { once: true });
     await renderDashboard();
   } catch (error) {
