@@ -53,6 +53,6 @@ The initial Workspace Core Foundation described above remains the technology-ind
 
 - Workspace switching and multiple local workspaces are now present in the first invoice UI (PR #28).
 - The PWA IndexedDB adapter candidate is implemented behind the shared ports (PR #22); it has real Chromium reload-persistence and transaction tests, but quota/eviction and Firefox/WebKit remain open.
-- The backup manifest, strict ZIP, encrypted envelope and atomic restore workflow are implemented in core (PRs #20–27); no backup UI is wired into the invoice application yet.
+- The backup manifest, strict ZIP, encrypted envelope and atomic restore workflow are implemented in core (PRs #20–27); the PWA backup management UI is implemented in Draft PR #29.
 - Workspace records are now listable through `RecordRepository.listByWorkspace(workspaceId)`, implemented by the IndexedDB adapter and covered by the shared contract suite (PR #28).
 - No account, username, password or mandatory online login is required.
