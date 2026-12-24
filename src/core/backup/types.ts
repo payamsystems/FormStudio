@@ -33,7 +33,10 @@ export interface BackupPayloadEntry {
   readonly kind: BackupEntryKind;
   readonly path: string;
   readonly mediaType: string;
+  readonly entityId?: string;
   readonly fileName?: string;
+  readonly contentSha256?: string;
+  readonly createdAt?: string;
   readonly schemaVersion?: string;
   readonly content: Uint8Array;
 }
