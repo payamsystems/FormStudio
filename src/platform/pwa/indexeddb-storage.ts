@@ -563,17 +563,6 @@ function collectAssetReferences(fields: readonly TemplateField[], data: unknown,
       }
       continue;
     }
-    if (field.type === "table" && Array.isArray(value)) {
-      for (const row of value) {
-        if (!isPlainRecord(row)) continue;
-        for (const column of field.columns ?? []) {
-          if (column.valueType === "image" || column.valueType === "file" || column.valueType === "signature") {
-            const cell = row[column.id];
-            if (isPlainRecord(cell) && typeof cell.assetId === "string") result.add(cell.assetId);
-          }
-        }
-      }
-    }
   }
   return result;
 }
