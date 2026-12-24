@@ -1,6 +1,6 @@
 # Cross-renderer Persian/English PDF comparison
 
-**Status:** Shared corpus and Chromium harness executed successfully in CI; all generated pages were visually inspected. Persian PDF text extraction/copy-paste remains an open issue. Qt 6 adapter source is now added in PR #13; CI execution and artifact review are pending. No production renderer is selected.
+**Status:** Shared corpus has executed through Chromium and Qt 6 in CI. Both generated 5-page A4 PDFs; all pages were visually inspected and the Qt RTL table order is corrected. PDF text semantics remain unresolved: Chromium raw extraction inserts spaces between glyphs, while Qt extraction omits ZWNJ. Independent viewer search/copy-paste is pending. No production renderer is selected.
 
 ## Why this phase exists
 
