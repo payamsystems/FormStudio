@@ -490,7 +490,7 @@ export class EncryptedBackupEnvelopeCodec {
         }
         slots.push({ kind: "recovery-key", nonce: recoveryNonceText, wrappedKey: encodeBase64Url(wrappedRecoveryKey) });
         wrappedRecoveryKey.fill(0);
-        onRecoveryKey(recoveryKey);
+        onRecoveryKey(recoveryKey.slice());
       } finally {
         recoveryKey.fill(0);
         recoveryNonce.fill(0);
