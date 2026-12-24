@@ -91,3 +91,84 @@ test("reports IndexedDB capabilities and schema version", async () => {
   assert.equal(adapter.capabilities.consistentBackupExport, false);
   await adapter.close();
 });
+
+test("rolls back the record insert if the initial revision insert conflicts", async () => {
+  const adapter = await createAdapter();
+  const firstRecord = {
+    id: "record-existing",
+    workspaceId: "workspace-1",
+    templateId: "contract.template",
+    templateVersionId: "template-version-1.0.0",
+    templateVersion: "1.0.0",
+    currentRevisionId: "revision-shared",
+    status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    updatedAt: "2026-12-24T00:00:00.000Z",
+  };
+  const firstRevision = {
+    id: "revision-shared",
+    recordId: firstRecord.id,
+    revisionNumber: 1,
+    templateId: firstRecord.templateId,
+    templateVersionId: firstRecord.templateVersionId,
+    templateVersion: firstRecord.templateVersion,
+    templateContentSha256: "a".repeat(64),
+    data: { name: "Existing" },
+    createdAt: firstRecord.createdAt,
+  };
+  await adapter.records.createWithInitialRevision(firstRecord, firstRevision);
+
+  const conflictingRecord = { ...firstRecord, id: "record-should-rollback" };
+  const conflictingRevision = { ...firstRevision, recordId: conflictingRecord.id };
+  await assert.rejects(
+    adapter.records.createWithInitialRevision(conflictingRecord, conflictingRevision),
+    StorageConflictError,
+  );
+  assert.equal(await adapter.records.getById(conflictingRecord.id), null);
+  assert.equal(await adapter.records.getRevisionById(firstRevision.id), firstRevision);
+  await adapter.close();
+});
+
+test("serializes concurrent revision appends so only one compare-and-swap wins", async () => {
+  const adapter = await createAdapter();
+  const record = {
+    id: "record-race",
+    workspaceId: "workspace-1",
+    templateId: "contract.template",
+    templateVersionId: "template-version-1.0.0",
+    templateVersion: "1.0.0",
+    currentRevisionId: "revision-race-1",
+    status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    updatedAt: "2026-12-24T00:00:00.000Z",
+  };
+  const first = {
+    id: "revision-race-1",
+    recordId: record.id,
+    revisionNumber: 1,
+    templateId: record.templateId,
+    templateVersionId: record.templateVersionId,
+    templateVersion: record.templateVersion,
+    templateContentSha256: "a".repeat(64),
+    data: { name: "First" },
+    createdAt: record.createdAt,
+  };
+  await adapter.records.createWithInitialRevision(record, first);
+
+  const timestamp = "2026-12-24T00:01:00.000Z";
+  const revisionA = { ...first, id: "revision-race-a", revisionNumber: 2, data: { name: "A" }, createdAt: timestamp };
+  const revisionB = { ...first, id: "revision-race-b", revisionNumber: 2, data: { name: "B" }, createdAt: timestamp };
+  const recordA = { ...record, currentRevisionId: revisionA.id, updatedAt: timestamp };
+  const recordB = { ...record, currentRevisionId: revisionB.id, updatedAt: timestamp };
+
+  const results = await Promise.allSettled([
+    adapter.records.appendRevision(recordA, revisionA, first.id),
+    adapter.records.appendRevision(recordB, revisionB, first.id),
+  ]);
+  assert.equal(results.filter((result) => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter((result) => result.status === "rejected").length, 1);
+  assert.equal((await adapter.records.listRevisions(record.id)).length, 2);
+  const latest = await adapter.records.getById(record.id);
+  assert.ok([revisionA.id, revisionB.id].includes(latest.currentRevisionId));
+  await adapter.close();
+});
