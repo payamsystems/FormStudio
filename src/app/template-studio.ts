@@ -80,7 +80,9 @@ function createDefinition(templateId: string): TemplateDefinition {
   };
 }
 
-function renderFieldRow(field: TemplateField, index: number, labels: typeof text.fa): string {
+type StudioLabels = typeof text.fa | typeof text.en;
+
+function renderFieldRow(field: TemplateField, index: number, labels: StudioLabels): string {
   const options = fieldTypes.map((type) =>
     '<option value="' + type + '"' + (field.type === type ? " selected" : "") + ">" + labels[type] + "</option>").join("");
   return '<article class="template-field-row" data-field-id="' + safe(field.id) + '" data-testid="template-field">'
