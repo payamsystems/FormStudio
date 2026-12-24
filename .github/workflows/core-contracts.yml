@@ -8,6 +8,7 @@ on:
     paths:
       - "src/core/**"
       - "src/platform/pwa/**"
+      - "src/platform/crypto/**"
       - "scripts/indexeddb-storage.test.mjs"
       - "schemas/**"
       - "fixtures/document-model/**"
@@ -29,6 +30,7 @@ on:
     paths:
       - "src/core/**"
       - "src/platform/pwa/**"
+      - "src/platform/crypto/**"
       - "scripts/indexeddb-storage.test.mjs"
       - "schemas/**"
       - "fixtures/document-model/**"
