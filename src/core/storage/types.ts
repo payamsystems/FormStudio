@@ -1,9 +1,11 @@
 import type { WorkspaceRepository } from "../workspace/types.ts";
 import type { TemplateVersionRepository } from "../template/types.ts";
 import type { RecordRepository } from "../record/types.ts";
+import type { BackupSnapshotSource } from "../backup/types.ts";
 
 export interface StoredAsset {
   readonly id: string;
+  readonly workspaceId: string;
   readonly mediaType: string;
   readonly fileName?: string;
   readonly sizeBytes: number;
@@ -45,6 +47,7 @@ export interface StorageAdapter {
   readonly templateVersions: TemplateVersionRepository;
   readonly records: RecordRepository;
   readonly assets: AssetRepository;
+  readonly backupSnapshots?: BackupSnapshotSource;
   health(): Promise<StorageHealth>;
   close(): Promise<void>;
 }
