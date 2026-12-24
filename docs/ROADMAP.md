@@ -33,7 +33,7 @@
 - [ ] Define draft editing/revision persistence and transaction guarantees.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
-- [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).\n- [ ] Define repository contract suite shared by all persistence adapters.
+- [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).\n- [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).\n- [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
 - [ ] Define portable workspace backup manifest, package and restore validation.
 - [ ] Validate localization package and direction contracts.
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
@@ -81,7 +81,7 @@
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
-- PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on head `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.\n- No first end-to-end invoice workflow has been completed.
+- PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on code commit `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.\n- PR #19 defines the shared storage adapter boundary and a reusable contract suite. Its in-memory implementation is a test reference only; it does not demonstrate durability, restart persistence, SQLite or IndexedDB behavior. CI is pending.\n- No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
 ## Release principles
