@@ -373,6 +373,7 @@ export class EncryptedBackupEnvelopeCodec {
       const noncePrefix = decodeBase64Url(parsed.header.noncePrefix, NONCE_PREFIX_BYTES, "Content nonce prefix");
       let sourceOffset = parsed.ciphertextOffset;
       let targetOffset = 0;
+      try {
       for (let index = 0; index < parsed.header.chunkCount; index += 1) {
         const chunkLength = Math.min(CHUNK_SIZE, output.byteLength - targetOffset);
         const cipherLength = chunkLength + TAG_BYTES;
@@ -391,6 +392,9 @@ export class EncryptedBackupEnvelopeCodec {
         plainChunk.fill(0);
         sourceOffset += cipherLength;
         targetOffset += chunkLength;
+      }
+      } finally {
+        noncePrefix.fill(0);
       }
       return output;
     } catch {
@@ -418,16 +422,18 @@ export class EncryptedBackupEnvelopeCodec {
         throw new BackupDecryptionError();
       }
       let recoveryBytes: Uint8Array | undefined;
-      const keySlots = await this.createKeySlots(dataKey, passwordBytes, options.includeRecoveryKey !== false, (value) => {
-        recoveryBytes = value;
-      });
-      const nextHeader: EnvelopeHeader = { ...parsed.header, keySlots };
-      const ciphertext = bytes.slice(parsed.ciphertextOffset);
-      const result = assembleEnvelope(nextHeader, ciphertext, this.limits);
-      return {
-        bytes: result,
-        ...(recoveryBytes === undefined ? {} : { recoveryKey: encodeBackupRecoveryKey(recoveryBytes) }),
-      };
+      try {
+        const keySlots = await this.createKeySlots(dataKey, passwordBytes, options.includeRecoveryKey !== false, (value) => {
+          recoveryBytes = value;
+        });
+        const nextHeader: EnvelopeHeader = { ...parsed.header, keySlots };
+        const ciphertext = bytes.slice(parsed.ciphertextOffset);
+        const result = assembleEnvelope(nextHeader, ciphertext, this.limits);
+        const recoveryKey = recoveryBytes === undefined ? undefined : encodeBackupRecoveryKey(recoveryBytes);
+        return { bytes: result, ...(recoveryKey === undefined ? {} : { recoveryKey }) };
+      } finally {
+        recoveryBytes?.fill(0);
+      }
     } finally {
       dataKey.fill(0);
       passwordBytes?.fill(0);
