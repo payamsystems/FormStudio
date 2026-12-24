@@ -6,7 +6,9 @@ import { DEFAULT_BACKUP_ZIP_LIMITS } from "../../core/backup/zip-store-codec.ts"
 import type { IdGenerator } from "../../core/shared/ports.ts";
 import { asWorkspaceId } from "../../core/workspace/workspace-id.ts";
 import { canonicalJsonStringify } from "../../core/backup/canonical-json.ts";
-import type { TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
+import type { TemplateField, TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
+import { validateTemplateDefinition } from "../../core/template/validate.ts";
+import { validateRecordData } from "../../core/record/validate-data.ts";
 import type { Workspace, WorkspaceRepository } from "../../core/workspace/types.ts";
 import type {
   AssetRepository,
@@ -516,6 +518,44 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
   }
 }
 
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function collectAssetReferences(fields: readonly TemplateField[], data: unknown, result = new Set<string>()): Set<string> {
+  if (!isPlainRecord(data)) return result;
+  for (const field of fields) {
+    const value = data[field.id];
+    if (value === undefined) continue;
+    if (field.type === "image" || field.type === "file" || field.type === "signature") {
+      if (isPlainRecord(value) && typeof value.assetId === "string") result.add(value.assetId);
+      continue;
+    }
+    if (field.type === "group") {
+      if (field.repeatable && Array.isArray(value)) {
+        for (const item of value) collectAssetReferences(field.fields ?? [], item, result);
+      } else {
+        collectAssetReferences(field.fields ?? [], value, result);
+      }
+      continue;
+    }
+    if (field.type === "table" && Array.isArray(value)) {
+      for (const row of value) {
+        if (!isPlainRecord(row)) continue;
+        for (const column of field.columns ?? []) {
+          if (column.valueType === "image" || column.valueType === "file" || column.valueType === "signature") {
+            const cell = row[column.id];
+            if (isPlainRecord(cell) && typeof cell.assetId === "string") result.add(cell.assetId);
+          }
+        }
+      }
+    }
+  }
+  return result;
+}
+
 interface ParsedBackupEntities {
   readonly workspace: Workspace;
   readonly templates: readonly TemplateVersion[];
@@ -601,18 +641,24 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
     }
   }
 
-  if (!workspace || workspace.id !== pkg.manifest.workspaceId || workspace.name !== pkg.manifest.workspaceName) {
-    throw new BackupValidationError([{ path: "/workspace", message: "Backup workspace metadata does not match its manifest." }]);
+  if (!workspace || workspace.id !== pkg.manifest.workspaceId || workspace.name !== pkg.manifest.workspaceName
+    || !workspace.name.trim() || !["active", "archived"].includes(workspace.status)
+    || !Number.isFinite(Date.parse(workspace.createdAt)) || !Number.isFinite(Date.parse(workspace.updatedAt))) {
+    throw new BackupValidationError([{ path: "/workspace", message: "Backup workspace metadata does not match its manifest or is invalid." }]);
   }
+  asWorkspaceId(workspace.id);
 
   const templateById = new Map(templates.map((template) => [template.id, template] as const));
   const recordsById = new Map(records.map((record) => [record.id, record] as const));
   const revisionsByRecord = new Map<string, RecordRevision[]>();
 
   for (const template of templates) {
+    const validation = validateTemplateDefinition(template.definition);
     if (template.workspaceId !== pkg.manifest.workspaceId || template.status !== "published"
-      || template.definition.templateId !== template.templateId || template.definition.version !== template.version) {
-      throw new BackupValidationError([{ path: `/templates/${template.id}`, message: "Template version is invalid or belongs to another workspace." }]);
+      || template.definition.templateId !== template.templateId || template.definition.version !== template.version
+      || !/^[a-f0-9]{64}$/u.test(template.contentSha256) || !Number.isFinite(Date.parse(template.publishedAt))
+      || !validation.valid) {
+      throw new BackupValidationError([{ path: `/templates/${template.id}`, message: "Template version is invalid or belongs to another workspace." }, ...validation.issues]);
     }
   }
 
@@ -628,14 +674,25 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
   for (const record of records) {
     const template = templateById.get(record.templateVersionId);
     if (record.workspaceId !== pkg.manifest.workspaceId || !template || template.templateId !== record.templateId
-      || template.version !== record.templateVersion) {
+      || template.version !== record.templateVersion || !["active", "archived"].includes(record.status)
+      || !Number.isFinite(Date.parse(record.createdAt)) || !Number.isFinite(Date.parse(record.updatedAt))) {
       throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record does not reference an exact template version in the backup workspace." }]);
     }
     const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
     if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1
       || revision.templateId !== record.templateId || revision.templateVersionId !== record.templateVersionId
-      || revision.templateVersion !== record.templateVersion) || history[history.length - 1].id !== record.currentRevisionId) {
+      || revision.templateVersion !== record.templateVersion || !Number.isFinite(Date.parse(revision.createdAt)))
+      || history[history.length - 1].id !== record.currentRevisionId) {
       throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or its current pointer is invalid." }]);
+    }
+    const assetIds = new Set(assets.map((asset) => asset.id));
+    for (const revision of history) {
+      validateRecordData(template, revision.data);
+      for (const assetId of collectAssetReferences(template.definition.fields, revision.data)) {
+        if (!assetIds.has(assetId)) {
+          throw new BackupValidationError([{ path: `/revisions/${revision.id}`, message: `Referenced asset ${assetId} is missing from the workspace backup.` }]);
+        }
+      }
     }
   }
 
