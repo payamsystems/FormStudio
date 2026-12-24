@@ -68,6 +68,7 @@ test("rejects malformed asset byte-length metadata", async () => {
   const adapter = await createAdapter();
   await assert.rejects(adapter.assets.put({
     id: "asset-invalid",
+    workspaceId: "workspace-1",
     mediaType: "application/octet-stream",
     sizeBytes: 99,
     contentSha256: "c".repeat(64),
