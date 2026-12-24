@@ -48,7 +48,7 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     plaintext: Uint8Array,
     additionalData: Uint8Array,
   ): Promise<Uint8Array> {
-    const key = await this.cryptoProvider.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: "AES-GCM", false, ["encrypt"]);
+    const key = await this.cryptoProvider.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: "AES-GCM" }, false, ["encrypt"]);
     const encrypted = await this.cryptoProvider.subtle.encrypt(
       { name: "AES-GCM", iv: toArrayBuffer(nonce), additionalData: toArrayBuffer(additionalData), tagLength: 128 },
       key,
@@ -63,7 +63,7 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     ciphertext: Uint8Array,
     additionalData: Uint8Array,
   ): Promise<Uint8Array> {
-    const key = await this.cryptoProvider.subtle.importKey("raw", keyBytes, { name: "AES-GCM" }, false, ["decrypt"]);
+    const key = await this.cryptoProvider.subtle.importKey("raw", toArrayBuffer(keyBytes), { name: "AES-GCM" }, false, ["decrypt"]);
     const decrypted = await this.cryptoProvider.subtle.decrypt(
       { name: "AES-GCM", iv: toArrayBuffer(nonce), additionalData: toArrayBuffer(additionalData), tagLength: 128 },
       key,
