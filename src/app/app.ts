@@ -50,6 +50,15 @@ const copy = {
     draft: "پیش‌نویس", emptyCustomer: "نام مشتری", documentFooter: "ساخته‌شده با FormStudio",
     switch: "English", loading: "در حال آماده‌سازی فضای کاری…",
     currencyHelp: "واحد پول را برای این فاکتور انتخاب کنید.",
+    backup: "پشتیبان‌گیری", backupAndRestore: "پشتیبان‌گیری و بازیابی", exportEncrypted: "ساخت پشتیبان رمزگذاری‌شده",
+    passphrase: "گذرواژه (حداقل ۱۲ نویسه)", confirmPassphrase: "تکرار گذرواژه", saveRecoveryKey: "کلید بازیابی را جداگانه نگهداری کنید؛ بدون آن و گذرواژه، بازیابی ممکن نیست.",
+    copyKey: "کپی کلید", downloadKey: "دریافت فایل کلید", recoverySaved: "کلید بازیابی را جداگانه ذخیره کرده‌ام.", downloadEncrypted: "دریافت پشتیبان رمزگذاری‌شده",
+    exportPlaintext: "ساخت پشتیبان بدون رمزگذاری", plaintextWarning: "این فایل رمزگذاری نمی‌شود و هرکس به آن دسترسی داشته باشد می‌تواند داده‌ها را بخواند.",
+    restoreFromFile: "بازیابی از فایل", selectBackupFile: "انتخاب فایل پشتیبان", prepareRestore: "بررسی فایل و نمایش پیش‌نمایش",
+    restorePreview: "پیش‌نمایش بازیابی", restoreAsNewWorkspace: "بازیابی در فضای کاری جدید", cancel: "انصراف", close: "بستن",
+    encryptedBackup: "رمزگذاری‌شده", unencryptedBackup: "بدون رمزگذاری", backupExportSuccess: "فایل پشتیبان آماده شد.",
+    restoreSuccess: "فضای کاری با موفقیت بازیابی شد.", backupPassphraseMismatch: "گذرواژه‌ها یکسان نیستند.",
+    backupSavedHint: "برای ادامه، تأیید کنید که کلید بازیابی را در محل جداگانه‌ای ذخیره کرده‌اید.",
   },
   en: {
     app: "FormStudio", subtitle: "Create and print documents", workspace: "Workspace",
@@ -68,6 +77,15 @@ const copy = {
     draft: "Draft", emptyCustomer: "Customer name", documentFooter: "Created with FormStudio",
     switch: "فارسی", loading: "Preparing your workspace…",
     currencyHelp: "Choose the currency for this invoice.",
+    backup: "Backup", backupAndRestore: "Backup and restore", exportEncrypted: "Create encrypted backup",
+    passphrase: "Passphrase (at least 12 characters)", confirmPassphrase: "Confirm passphrase", saveRecoveryKey: "Store the recovery key separately. Without it and the passphrase, recovery is impossible.",
+    copyKey: "Copy key", downloadKey: "Download key file", recoverySaved: "I have saved the recovery key separately.", downloadEncrypted: "Download encrypted backup",
+    exportPlaintext: "Create unencrypted backup", plaintextWarning: "This file will not be encrypted. Anyone with access to it can read its contents.",
+    restoreFromFile: "Restore from file", selectBackupFile: "Choose backup file", prepareRestore: "Validate file and preview",
+    restorePreview: "Restore preview", restoreAsNewWorkspace: "Restore as a new workspace", cancel: "Cancel", close: "Close",
+    encryptedBackup: "Encrypted", unencryptedBackup: "Unencrypted", backupExportSuccess: "Backup file is ready.",
+    restoreSuccess: "Workspace restored successfully.", backupPassphraseMismatch: "The passphrases do not match.",
+    backupSavedHint: "Confirm that you saved the recovery key in a separate location to continue.",
   },
 } as const;
 
@@ -394,7 +412,7 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <select id="workspace-select">${workspaces.map((item) => `<option value="${safe(item.id)}" ${item.id === workspace!.id ? "selected" : ""}>${safe(item.name)}</option>`).join("")}</select>
           <button id="new-workspace" class="button button-quiet" type="button">＋</button>
         </div>
-        <div class="topbar-actions"><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
+        <div class="topbar-actions"><button id="backup-button" class="button button-secondary" type="button">▣ ${t("backup")}</button><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
       </header>
       <div id="app-notice" class="app-notice" hidden></div>
       <main class="dashboard">
@@ -417,6 +435,51 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <label><span>${t("workspaceName")}</span><input name="name" maxlength="120" required /></label>
           <div class="dialog-actions"><button class="button button-quiet" value="cancel" type="button" id="cancel-workspace">${locale === "fa" ? "انصراف" : "Cancel"}</button><button class="button button-primary" type="submit">${t("createWorkspace")}</button></div>
         </form>
+      </dialog>
+      <dialog id="backup-dialog" class="backup-dialog">
+        <header class="backup-dialog-header"><div><p class="eyebrow">FormStudio</p><h2>${t("backupAndRestore")}</h2></div><button id="backup-dialog-close" class="icon-button" type="button" aria-label="${t("close")}">×</button></header>
+        <div id="backup-status" class="backup-status" hidden></div>
+        <div class="backup-dialog-grid">
+          <section class="backup-section">
+            <h3>${t("exportEncrypted")}</h3>
+            <label><span>${t("passphrase")}</span><input id="backup-passphrase" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required /></label>
+            <label><span>${t("confirmPassphrase")}</span><input id="backup-passphrase-confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required /></label>
+            <button id="export-encrypted" class="button button-primary" type="button">${t("exportEncrypted")}</button>
+            <div id="recovery-key-panel" class="recovery-key-panel" hidden>
+              <strong>${locale === "fa" ? "کلید بازیابی — فقط همین یک‌بار نمایش داده می‌شود" : "Recovery key — shown only once"}</strong>
+              <p>${t("saveRecoveryKey")}</p>
+              <code id="recovery-key-value" dir="ltr"></code>
+              <div class="backup-inline-actions"><button id="copy-recovery-key" class="button button-secondary" type="button">${t("copyKey")}</button><button id="download-recovery-key" class="button button-quiet" type="button">${t("downloadKey")}</button></div>
+              <label class="backup-check"><input id="recovery-key-saved" type="checkbox" /><span>${t("recoverySaved")}</span></label>
+              <button id="download-encrypted-backup" class="button button-primary full-width" type="button" disabled>${t("downloadEncrypted")}</button>
+            </div>
+            <div class="backup-divider"></div>
+            <h3>${t("exportPlaintext")}</h3>
+            <p class="backup-warning">${t("plaintextWarning")}</p>
+            <label class="backup-check"><input id="plaintext-export-ack" type="checkbox" /><span>${locale === "fa" ? "خطر فایل بدون رمزگذاری را می‌پذیرم." : "I understand the risk of an unencrypted backup."}</span></label>
+            <button id="export-plaintext" class="button button-quiet full-width" type="button" disabled>${t("exportPlaintext")}</button>
+          </section>
+          <section class="backup-section">
+            <h3>${t("restoreFromFile")}</h3>
+            <label><span>${t("selectBackupFile")}</span><input id="restore-file" type="file" accept=".fsb,.zip,application/zip,application/octet-stream" /></label>
+            <div id="restore-credentials" hidden>
+              <label><span>${locale === "fa" ? "روش بازگشایی" : "Unlock method"}</span><select id="restore-credential-type"><option value="passphrase">${t("passphrase")}</option><option value="recovery-key">${locale === "fa" ? "کلید بازیابی" : "Recovery key"}</option></select></label>
+              <label><span>${locale === "fa" ? "گذرواژه یا کلید بازیابی" : "Passphrase or recovery key"}</span><input id="restore-credential-value" type="password" autocomplete="off" /></label>
+            </div>
+            <div id="restore-plaintext-warning" class="backup-warning" hidden>
+              <p>${t("plaintextWarning")}</p>
+              <label class="backup-check"><input id="restore-plaintext-ack" type="checkbox" /><span>${locale === "fa" ? "می‌دانم این فایل رمزگذاری نشده است." : "I understand this backup is not encrypted."}</span></label>
+            </div>
+            <button id="prepare-restore" class="button button-secondary full-width" type="button" disabled>${t("prepareRestore")}</button>
+            <div id="restore-preview" class="restore-preview" hidden>
+              <h4>${t("restorePreview")}</h4>
+              <div id="restore-summary"></div>
+              <p class="backup-warning">${locale === "fa" ? "بازیابی در یک فضای کاری جدید انجام می‌شود و داده‌های فعلی را جایگزین نمی‌کند." : "This creates a new workspace and does not replace existing data."}</p>
+              <button id="restore-confirm" class="button button-primary full-width" type="button" disabled>${t("restoreAsNewWorkspace")}</button>
+            </div>
+            <button id="cancel-restore" class="button button-quiet full-width" type="button">${t("cancel")}</button>
+          </section>
+        </div>
       </dialog>
     </div>`;
   showNotice();
