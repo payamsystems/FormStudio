@@ -5,7 +5,8 @@ test("real Chromium IndexedDB data survives page reload and connection close", a
   await page.goto("/");
 
   await page.evaluate(async ({ databaseName }) => {
-    const { IndexedDbStorageAdapterFactory } = await import("/src/platform/pwa/indexeddb-storage.ts");
+    const moduleUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
+    const { IndexedDbStorageAdapterFactory } = await import(moduleUrl);
     const adapter = await new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName }).open();
     await adapter.workspaces.create({
       id: "workspace-browser-persist",
