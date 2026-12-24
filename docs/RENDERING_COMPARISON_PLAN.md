@@ -1,6 +1,6 @@
 # Cross-renderer Persian/English PDF comparison
 
-**Status:** Shared corpus and Chromium harness executed successfully in CI; all generated pages were visually inspected. Persian PDF text extraction/copy-paste remains an open issue. Qt runtime comparison is the next adapter to add. No production renderer is selected.
+**Status:** Shared corpus and Chromium harness executed successfully in CI; all generated pages were visually inspected. Persian PDF text extraction/copy-paste remains an open issue. Qt 6 adapter source is now added in PR #13; CI execution and artifact review are pending. No production renderer is selected.
 
 ## Why this phase exists
 
@@ -44,6 +44,17 @@ The corresponding native implementation must consume the exact same fixture mani
 
 Context7 documentation was checked for Qt 6.8 `QTextDocument::pageCount`, `QTextBlock::textDirection`, and `QPdfWriter::newPage`; these APIs support pagination and PDF output, but the docs do not certify Persian fidelity. Playwright `page.pdf` behavior and PDF.js binary text extraction APIs were also checked against current documentation.
 
+## Qt 6 adapter implementation — PR #13
+
+Branch: `poc/qt-rendering-corpus-adapter`.
+
+- `native/qt-renderer/main.cpp` reads the same `fixtures/rendering-corpus.json` and creates a multi-page document using Qt 6 QTextDocument and QPdfWriter.
+- The adapter sets block-level direction from the fixture and converts inline `bdi dir=ltr/rtl` runs to Unicode LRI/RLI isolates closed by PDI. This follows the documented Qt rich-text subset, which documents `dir` on block elements but does not document HTML5 `bdi`.
+- The Qt CI job installs Qt 6, Noto fonts, CMake, and Poppler; builds the C++ adapter; generates a second PDF; checks that it is multi-page; and verifies that the final row identifier can be extracted.
+- Font parity is not yet exact: Chromium uses bundled Fontsource WOFF assets, while the initial Qt CI job registers a system Noto Sans Arabic font. Record actual font file and version before drawing cross-renderer conclusions.
+
+**Evidence boundary:** source and workflow are committed, but Qt CI has not yet been confirmed. No Qt PDF has been visually inspected. A successful compile/PDF export will not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste.
+ 
 ## Comparison gates
 
 1. **Unicode integrity:** source strings retain ZWNJ, Persian code points, combining marks, and punctuation.
