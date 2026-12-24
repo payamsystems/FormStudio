@@ -19,6 +19,11 @@ export function createInvoiceTemplateDefinition(): TemplateDefinition {
       { id: "issueDate", type: "date", required: true, label: { "fa-IR": "تاریخ صدور", "en-US": "Issue date" } },
       { id: "customerName", type: "text", required: true, label: { "fa-IR": "نام مشتری", "en-US": "Customer name" }, constraints: { minLength: 1, maxLength: 160 } },
       { id: "customerIdentifier", type: "text", label: { "fa-IR": "شناسه / کد مشتری", "en-US": "Customer reference" }, constraints: { maxLength: 100 } },
+      { id: "currency", type: "select", required: true, defaultValue: "USD", label: { "fa-IR": "واحد پول", "en-US": "Currency" }, options: [
+        { value: "USD", label: { "fa-IR": "دلار آمریکا", "en-US": "US Dollar" } },
+        { value: "EUR", label: { "fa-IR": "یورو", "en-US": "Euro" } },
+        { value: "GBP", label: { "fa-IR": "پوند بریتانیا", "en-US": "British Pound" } },
+      ] },
       {
         id: "items",
         type: "table",
