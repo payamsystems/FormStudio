@@ -1,7 +1,7 @@
-import type { Clock, IdGenerator } from "../shared/ports";
-import { WorkspaceClockError, WorkspaceNameValidationError } from "./errors";
-import type { Workspace, WorkspaceRepository } from "./types";
-import { asWorkspaceId } from "./workspace-id";
+import type { Clock, IdGenerator } from "../shared/ports.ts";
+import { WorkspaceClockError, WorkspaceNameValidationError } from "./errors.ts";
+import type { Workspace, WorkspaceRepository } from "./types.ts";
+import { asWorkspaceId } from "./workspace-id.ts";
 
 export interface CreateWorkspaceInput {
   name: string;
@@ -13,10 +13,6 @@ export interface CreateWorkspaceDependencies {
   repository: WorkspaceRepository;
 }
 
-/**
- * Creates a local workspace without accounts, network access, or storage-specific APIs.
- * The caller supplies time, IDs, and persistence through explicit ports.
- */
 export async function createWorkspace(
   input: CreateWorkspaceInput,
   dependencies: CreateWorkspaceDependencies,
