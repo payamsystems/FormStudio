@@ -207,13 +207,15 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
       };
       await adapter.records.createWithInitialRevision(record, revision);
       const assetBytes = new Uint8Array([0, 1, 127, 255]);
+      const assetDigest = await crypto.subtle.digest("SHA-256", new Uint8Array(assetBytes));
+      const assetContentSha256 = Array.from(new Uint8Array(assetDigest), (byte) => byte.toString(16).padStart(2, "0")).join("");
       await adapter.assets.put({
         id: "asset-backup",
         workspaceId: workspace.id,
         mediaType: "application/pdf",
         fileName: "invoice-final.pdf",
         sizeBytes: assetBytes.byteLength,
-        contentSha256: "b".repeat(64),
+        contentSha256: assetContentSha256,
         createdAt,
         content: assetBytes,
       });
