@@ -30,8 +30,8 @@
 - [x] Inspect Paged.js and Vivliostyle pagination internals and regression fixtures ([PR #10](https://github.com/payamsystems/FormStudio/pull/10)).
 - [x] Inspect Qt's bidi/shaping pipeline and HarfBuzz Arabic shaping implementation/tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
 - [x] Inspect Chromium Blink's HarfBuzz shaping path and Skia Paragraph/PDF implementation and RTL tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
-- [ ] Complete shared renderer-neutral Persian/English corpus and reproducible comparison harness.
-- [ ] Execute Chromium PDF corpus run; inspect visual artifact and PDF text extraction.
+- [x] Complete shared renderer-neutral Persian/English corpus and reproducible Chromium comparison harness.
+- [ ] Complete Chromium PDF validation (**in progress**): CI and visual review are complete, but Persian text extraction/copy-paste semantics remain unresolved.
 - [ ] Implement Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter consuming the same corpus.
 - [ ] Compare Qt and Chromium visual output, pagination, font behavior, PDF text extraction, and copy/paste in independent viewers.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
@@ -46,7 +46,12 @@ Branch: `poc/shared-rtl-rendering-corpus` (stacked on PR #5).
 - Added `fixtures/rendering-corpus.json` with Persian joining, ZWNJ, Persian code points/marks, LTR, mixed-direction identifiers/email/URLs, numerals, punctuation, long wrapping, font fallback, mixed-direction table cells, and 60-row pagination.
 - Added a Playwright Chromium test that creates a PDF and screenshot, checks direction metadata and row retention, parses the PDF with PDF.js, and asserts page count and selected extractable text.
 - Added `docs/RENDERING_COMPARISON_PLAN.md` defining the Qt adapter contract and comparison gates.
-- **Not yet validated:** CI has not run for this increment and generated artifacts have not been inspected. The Qt adapter is not implemented. Do not mark the renderer comparison passed.
+- CI run #22 succeeded: TypeScript build, all 6 Playwright tests, Chromium PDF generation, and artifact upload passed.
+- The generated corpus PDF is 5 A4 pages. All 5 pages were rasterized and visually inspected: Persian joining/ZWNJ, mixed RTL/LTR fields, long text, table layout, repeated table headers, and all 60 rows appear visually intact in this Chromium run.
+- PDF.js did not recover Persian text as clean logical Unicode in the earlier attempt. Poppler/pdftotext recovered expected character sequences after compatibility normalization, but its raw output inserts spaces between many glyphs. Search/copy-paste semantics remain open and must be tested in independent PDF viewers.
+- Artifact: run #22 (51543097067), artifact 17749808553, SHA-256 d9f32b760f59c052cb07ee6397bfbd722758827e65d4a1c048be1a450a817a85.
+- PDF SHA-256: 2f601ad41f39eaf628e5b8a4a1d946ed31ee091cf9e0db543f0362db50bf6919; screenshot SHA-256: 1db57b01008e74e3b94df948a0d9103ba81c673808ff301d88268035f31c6d50.
+- The Qt adapter is not implemented. Do not mark the cross-renderer comparison or renderer selection complete.
 
 ## Phase 2 — Core foundation
 
