@@ -23,7 +23,7 @@ test("creates, saves, reopens, publishes and fills a bilingual custom template",
 
   await page.locator("#template-studio-back").click();
   await page.locator("#templates-button").click();
-  await expect(page.locator(".template-card")).toContainText("Request form");
+  await expect(page.locator(".template-card")).toContainText("فرم درخواست");
   await page.locator(".template-card [data-edit-draft]").click();
   await expect(page.locator("#template-name-fa")).toHaveValue("فرم درخواست");
   await expect(page.locator(".template-field-row")).toHaveCount(2);
