@@ -185,4 +185,4 @@ The first implementation slice is defined in [WORKSPACE_CORE_CONTRACTS.md](WORKS
 
 ## Workspace-scoped backup snapshots
 
-Published TemplateVersion, RecordRevision and StoredAsset entities are explicitly workspace-scoped. The PWA IndexedDB adapter exposes a consistent snapshot source using one read-only transaction across all workspace stores. See [ADR-0010](adr/ADR-0010-workspace-scoped-data-and-backup-snapshots.md) and [Workspace Backup Snapshot](WORKSPACE_BACKUP_SNAPSHOT.md). This does not implement restore or encryption.
+Published TemplateVersion, RecordRevision and StoredAsset entities are explicitly workspace-scoped. The PWA IndexedDB adapter exposes a consistent snapshot source using one read-only transaction and an atomic restore target using one read-write transaction across all workspace stores. New-workspace restore remaps the workspace ID only; entity-ID collisions fail safely. See [ADR-0010](adr/ADR-0010-workspace-scoped-data-and-backup-snapshots.md) and [Workspace Backup Snapshot](WORKSPACE_BACKUP_SNAPSHOT.md). This does not implement restore or encryption.
