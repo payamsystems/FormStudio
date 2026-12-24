@@ -16,6 +16,8 @@ on:
       - "scripts/record-core.test.mjs"
       - "scripts/storage-contracts.test.mjs"
       - "scripts/storage-contract-suite.mjs"
+      - "scripts/backup-package.test.mjs"
+      - "schemas/backup-manifest/**"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -58,5 +60,7 @@ jobs:
         run: npm run test:record
       - name: Storage adapter contract tests
         run: npm run test:storage
+      - name: Backup package validation tests
+        run: npm run test:backup
       - name: Core dependency boundary check
         run: npm run check:boundaries
