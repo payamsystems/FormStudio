@@ -568,6 +568,44 @@ function collectAssetReferences(fields: readonly TemplateField[], data: unknown,
   return result;
 }
 
+function remapRecordDataAssets(
+  fields: readonly TemplateField[],
+  data: unknown,
+  assetIds: ReadonlyMap<string, string>,
+): unknown {
+  if (!isPlainRecord(data)) return data;
+  const result: Record<string, unknown> = { ...data };
+  for (const field of fields) {
+    const value = result[field.id];
+    if (value === undefined) continue;
+    if (field.type === "image" || field.type === "file" || field.type === "signature") {
+      if (isPlainRecord(value) && typeof value.assetId === "string") {
+        const remapped = assetIds.get(value.assetId);
+        if (!remapped) throw new BackupValidationError([{ path: `/recordData/${field.id}`, message: "Referenced asset could not be remapped." }]);
+        result[field.id] = { ...value, assetId: remapped };
+      }
+      continue;
+    }
+    if (field.type === "group") {
+      if (field.repeatable && Array.isArray(value)) {
+        result[field.id] = value.map((item) => remapRecordDataAssets(field.fields ?? [], item, assetIds));
+      } else {
+        result[field.id] = remapRecordDataAssets(field.fields ?? [], value, assetIds);
+      }
+    }
+  }
+  return result;
+}
+
+function generateRestoreId(idGenerator: IdGenerator, used: Set<string>): string {
+  const id = idGenerator.next();
+  if (!id || id.trim() !== id || id.length > 128 || used.has(id)) {
+    throw new StorageConflictError("The restore ID generator returned an empty, invalid or duplicate ID.");
+  }
+  used.add(id);
+  return id;
+}
+
 interface ParsedBackupEntities {
   readonly workspace: Workspace;
   readonly templates: readonly TemplateVersion[];
@@ -737,19 +775,59 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
     await validateBackupPackage(pkg, this.fingerprint, this.limits);
     const parsed = parseBackupEntities(pkg);
     const sourceWorkspaceId = pkg.manifest.workspaceId;
-    const targetWorkspaceId = asWorkspaceId(mode === "new-workspace" ? this.idGenerator.next() : sourceWorkspaceId);
-    if (!targetWorkspaceId.trim() || targetWorkspaceId.length > 128) {
-      throw new BackupValidationError([{ path: "/workspaceId", message: "Restore target workspace ID is invalid." }]);
-    }
-    if (mode === "new-workspace" && targetWorkspaceId === sourceWorkspaceId) {
-      throw new StorageConflictError("New-workspace restore must generate a different workspace ID.");
-    }
+    const usedIds = new Set<string>([
+      sourceWorkspaceId,
+      ...parsed.templates.map((value) => value.id),
+      ...parsed.records.map((value) => value.id),
+      ...parsed.revisions.map((value) => value.id),
+      ...parsed.assets.map((value) => value.id),
+    ]);
+    const newWorkspace = mode === "new-workspace";
+    const targetWorkspaceId = asWorkspaceId(newWorkspace
+      ? generateRestoreId(this.idGenerator, usedIds)
+      : sourceWorkspaceId);
+    const createMap = (ids: readonly string[]): Map<string, string> => {
+      const result = new Map<string, string>();
+      for (const id of ids) result.set(id, newWorkspace ? generateRestoreId(this.idGenerator, usedIds) : id);
+      return result;
+    };
+    const templateIds = createMap(parsed.templates.map((value) => value.id));
+    const recordIds = createMap(parsed.records.map((value) => value.id));
+    const revisionIds = createMap(parsed.revisions.map((value) => value.id));
+    const assetIds = createMap(parsed.assets.map((value) => value.id));
+    const sourceTemplates = new Map(parsed.templates.map((value) => [value.id, value] as const));
 
     const workspace: Workspace = { ...parsed.workspace, id: targetWorkspaceId };
-    const templates = parsed.templates.map((template) => ({ ...template, workspaceId: targetWorkspaceId }));
-    const records = parsed.records.map((record) => ({ ...record, workspaceId: targetWorkspaceId }));
-    const revisions = parsed.revisions.map((revision) => ({ ...revision, workspaceId: targetWorkspaceId }));
-    const assets = parsed.assets.map((asset) => ({ ...asset, workspaceId: targetWorkspaceId, content: asset.content.slice() }));
+    const templates = parsed.templates.map((template) => ({
+      ...template,
+      id: templateIds.get(template.id)!,
+      workspaceId: targetWorkspaceId,
+    }));
+    const records = parsed.records.map((record) => ({
+      ...record,
+      id: recordIds.get(record.id)!,
+      workspaceId: targetWorkspaceId,
+      templateVersionId: templateIds.get(record.templateVersionId)!,
+      currentRevisionId: revisionIds.get(record.currentRevisionId)!,
+    }));
+    const revisions = parsed.revisions.map((revision) => {
+      const sourceTemplate = sourceTemplates.get(revision.templateVersionId);
+      if (!sourceTemplate) throw new BackupValidationError([{ path: `/revisions/${revision.id}`, message: "Revision template version is missing." }]);
+      return {
+        ...revision,
+        id: revisionIds.get(revision.id)!,
+        workspaceId: targetWorkspaceId,
+        recordId: recordIds.get(revision.recordId)!,
+        templateVersionId: templateIds.get(revision.templateVersionId)!,
+        data: remapRecordDataAssets(sourceTemplate.definition.fields, revision.data, assetIds) as RecordRevision["data"],
+      };
+    });
+    const assets = parsed.assets.map((asset) => ({
+      ...asset,
+      id: assetIds.get(asset.id)!,
+      workspaceId: targetWorkspaceId,
+      content: asset.content.slice(),
+    }));
 
     return runTransaction(this.database, this.isClosed, Object.values(STORE), "readwrite", async (transaction) => {
       const workspaceStore = transaction.objectStore(STORE.workspaces);
