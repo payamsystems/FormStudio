@@ -24,6 +24,7 @@ on:
       - "tests/backup-encryption.spec.ts"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
+      - "vite.config.mjs"
       - ".github/workflows/core-contracts.yml"
   pull_request:
     branches:
