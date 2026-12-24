@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "pdf:samples": "node scripts/export-samples.mjs",
-    "test:model": "node --test scripts/document-model.test.mjs"
+    "test:model": "node --test scripts/document-model.test.mjs",
+    "test:core": "node --experimental-strip-types --test scripts/workspace-core.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
