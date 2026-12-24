@@ -8,6 +8,7 @@ import "./style.css";
 // This prevents a first-use optimizer reload from interrupting other browser tabs/tests.
 if (import.meta.env.DEV) {
   await import("hash-wasm");
+  await import("ajv/dist/2020.js");
 }
 
 type Locale = "fa" | "en";
