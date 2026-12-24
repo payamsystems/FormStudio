@@ -6,7 +6,6 @@ export interface BackupEntryDescriptor {
   readonly path: string;
   readonly mediaType: string;
   readonly fileName?: string;
-  readonly fileName?: string;
   readonly sizeBytes: number;
   readonly sha256: string;
   readonly schemaVersion?: string;
