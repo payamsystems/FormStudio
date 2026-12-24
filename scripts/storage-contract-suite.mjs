@@ -83,8 +83,10 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     const { record, revision } = recordPair();
     await adapter.records.createWithInitialRevision(record, revision);
     assert.deepEqual(await adapter.records.getById(record.id), record);
+    assert.deepEqual(await adapter.records.listByWorkspace(record.workspaceId), [record]);
     assert.deepEqual(await adapter.records.getRevisionById(revision.id), revision);
     assert.deepEqual(await adapter.records.listRevisions(record.id), [revision]);
+    assert.deepEqual(await adapter.records.listByWorkspace(record.workspaceId), [record]);
     await assert.rejects(adapter.records.createWithInitialRevision(record, revision));
   });
 
