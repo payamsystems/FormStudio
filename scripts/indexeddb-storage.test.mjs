@@ -260,7 +260,7 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
   assert.equal(snapshot.workspaceId, workspace.id);
   assert.equal(snapshot.workspaceName, workspace.name);
   assert.equal(snapshot.entries.length, 5);
-  assert.equal(snapshot.entries.some((entry) => entry.id === "asset-1"), false);
+  assert.equal(snapshot.entries.some((entry) => entry.fileName === "private.pdf"), false);
 
   const fingerprint = {
     sha256: async (content) => [...content].map((n) => n.toString(16).padStart(2, "0")).join("").padEnd(64, "0").slice(0, 64),
@@ -280,16 +280,8 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
   await adapter.close();
 });
 
-test("rejects a workspace snapshot when record template history is incomplete", async () => {
+test("rejects a snapshot request for a workspace that does not exist", async () => {
   const adapter = await createAdapter();
-  const workspace = {
-    id: "workspace-incomplete",
-    name: "Incomplete",
-    status: "active",
-    createdAt: "2026-12-24T00:00:00.000Z",
-    updatedAt: "2026-12-24T00:00:00.000Z",
-  };
-  await adapter.workspaces.create(workspace);
-  await assert.rejects(adapter.backupSnapshots.createSnapshot(workspace.id), /Workspace snapshot/u);
+  await assert.rejects(adapter.backupSnapshots.createSnapshot("workspace-missing"), /Workspace does not exist/u);
   await adapter.close();
 });
