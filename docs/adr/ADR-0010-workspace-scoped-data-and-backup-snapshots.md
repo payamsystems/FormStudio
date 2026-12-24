@@ -1,6 +1,6 @@
 # ADR-0010: Workspace-Scoped Entities and Consistent Backup Snapshots
 
-- **Status:** Accepted for the current core model and PWA adapter implementation.
+- **Status:** Accepted for the current core model and PWA adapter implementation. Core Contracts CI #145 and Chromium Browser Validation #5 passed.
 - **Date:** 2026-12-24
 - **Related:** ADR-0004, ADR-0005, ADR-0007, ADR-0009
 
@@ -27,3 +27,6 @@ A workspace backup must include the complete data boundary of exactly one worksp
 - The current schema version 1 is still pre-release and unmerged. These workspace fields/indexes are part of the initial schema baseline, not a migration from a released database.
 - SQLite/Tauri must implement the same workspace ownership and snapshot contract.
 - No user-facing export UI, atomic restore, encryption, key recovery or authenticity signatures are implemented.
+
+
+Implementation evidence: Core Contracts run #145 and IndexedDB Browser Validation run #5 (3/3). The browser test validates workspace-only snapshot and ZIP round-trip, including asset filename and raw bytes. Full browser-process restart, quota/eviction, Firefox/WebKit and restore remain open.
