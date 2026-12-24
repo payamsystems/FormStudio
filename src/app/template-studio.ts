@@ -136,8 +136,8 @@ export async function renderTemplateStudio(
     return { ...selectedDraft, definition, updatedAt: stamp() };
   };
 
-  const saveDraft = async (): Promise<TemplateDraft> => {
-    const draft = readEditorDraft();
+  const saveDraft = async (source?: TemplateDraft): Promise<TemplateDraft> => {
+    const draft = source ? { ...source, updatedAt: stamp() } : readEditorDraft();
     if (!draft.definition.metadata?.name?.["fa-IR"] || !draft.definition.metadata?.name?.["en-US"]) {
       throw new Error(options.locale === "fa" ? "نام قالب را به هر دو زبان وارد کنید." : "Enter the template name in both languages.");
     }
@@ -150,8 +150,8 @@ export async function renderTemplateStudio(
     return draft;
   };
 
-  const publishDraft = async (): Promise<TemplateVersion> => {
-    const draft = await saveDraft();
+  const publishDraft = async (source?: TemplateDraft): Promise<TemplateVersion> => {
+    const draft = await saveDraft(source);
     const latest = await storage.templateVersions.getLatestVersion(workspace.id, draft.templateId);
     const currentFingerprint = await options.fingerprint.sha256(draft.definition);
     if (latest && latest.contentSha256 === currentFingerprint) return latest;
@@ -211,7 +211,7 @@ export async function renderTemplateStudio(
       button.addEventListener("click", async () => {
         selectedDraft = await storage.templateDrafts.getById(button.dataset.fillDraft!) ?? undefined;
         if (!selectedDraft) return;
-        try { activeVersion = await publishDraft(); await renderFill(); }
+        try { activeVersion = await publishDraft(selectedDraft); await renderFill(); }
         catch (error) { notice = error instanceof Error ? error.message : labels.noFields; await renderList(); }
       });
     });
