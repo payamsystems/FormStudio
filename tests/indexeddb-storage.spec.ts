@@ -4,7 +4,7 @@ test("real Chromium IndexedDB data survives page reload and connection close", a
   const databaseName = `formstudio-browser-reload-${testInfo.testId.replace(/[^A-Za-z0-9_-]/gu, "-")}`;
   await page.goto("/");
 
-  await page.evaluate(async ({ databaseName }) => {
+  await page.evaluate(async ({ databaseName, targetDatabaseName }) => {
     const moduleUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
     const { IndexedDbStorageAdapterFactory } = await import(moduleUrl);
     const adapter = await new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName }).open();
@@ -16,7 +16,7 @@ test("real Chromium IndexedDB data survives page reload and connection close", a
       updatedAt: "2026-12-24T00:00:00.000Z",
     });
     await adapter.close();
-  }, { databaseName });
+  }, { databaseName, targetDatabaseName });
 
   await page.reload();
   const result = await page.evaluate(async ({ databaseName }) => {
