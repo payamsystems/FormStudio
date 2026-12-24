@@ -36,8 +36,8 @@ Prepared restore handles are opaque, stored in a WeakMap, and one-use. Commit co
 
 ## Tests
 
-- Core Contracts run #350 passed TypeScript build and all core/storage/backup suites, including prepared restore preview/commit-once/discard tests.
-- IndexedDB Browser Validation run #91 is exercising encrypted export, recovery-key save/download, wrong-passphrase rejection, recovery-key restore, and explicit plaintext export in real Chromium.
+- Core Contracts run #354 passed TypeScript build and all core/storage/backup suites, including prepared restore preview/commit-once/discard tests (7/7).
+- IndexedDB Browser Validation run #94 passed 1/1 in real Chromium: encrypted export, recovery-key save/download acknowledgement, wrong-passphrase rejection, recovery-key restore into a new workspace and explicit plaintext export.
 
 ## Deliberate limitations
 
