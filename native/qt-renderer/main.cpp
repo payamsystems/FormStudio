@@ -31,7 +31,6 @@ static QString directionIsolates(QString html)
     return html;
 }
 
-
 static QString reverseTableColumns(QString html)
 {
     const QRegularExpression rowExpression(
@@ -78,7 +77,7 @@ static QString fixtureBlock(const QJsonObject &fixture)
     QString fontStyle;
     if (fixture.contains("fontFamily")) {
         // Deliberately request a missing family to exercise Qt's fallback path.
-        fontStyle = QStringLiteral(" style=\"font-family:'FormStudio-Missing-Test-Font';\"");
+        fontStyle = QStringLiteral(" style=\\"font-family:'FormStudio-Missing-Test-Font';\\"");
     }
 
     const QString heading = QStringLiteral("&#x2066;")
@@ -86,13 +85,12 @@ static QString fixtureBlock(const QJsonObject &fixture)
         + QStringLiteral("&#x2069;");
 
     return QStringLiteral(
-        "<div class=\"case\" dir=\"%1\"%2>"
+        "<div class=\\"case\\" dir=\\"%1\\"%2>"
         "<h2>%3</h2>"
-        "<div class=\"case-content\">%4</div>"
+        "<div class=\\"case-content\\">%4</div>"
         "</div>")
         .arg(direction, fontStyle, heading, markup);
 }
-
 
 static void setTableDirection(QTextFrame *frame, Qt::LayoutDirection direction)
 {
@@ -120,14 +118,14 @@ static QString repeatedRowsTable()
             "<td>&#x2066;1,250.00&#x2069;</td>"
             "<td>&#x2066;%2&#x2069;</td>"
             "<td>ردیف آزمایشی %1 — خدمات و مستندات</td>"
-            "<td dir=\"ltr\">%1</td>"
+            "<td dir=\\"ltr\\">%1</td>"
             "</tr>").arg(number, rowId);
     }
 
     return QStringLiteral(
-        "<div class=\"case\" dir=\"rtl\">"
+        "<div class=\\"case\\" dir=\\"rtl\\">"
         "<h2>&#x2066;PAGE-01 — جدول چندصفحه‌ای، ۶۰ ردیف&#x2069;</h2>"
-        "<table class=\"long-table\">"
+        "<table class=\\"long-table\\">"
         "<thead><tr><th>مبلغ</th><th>شناسه</th><th>شرح</th><th>#</th></tr></thead>"
         "<tbody>%1</tbody></table></div>").arg(rows);
 }
@@ -160,8 +158,12 @@ int main(int argc, char *argv[])
         return 4;
     }
 
+    const QByteArray sourceBytes = input.readAll();
+    const QString sourceText = QString::fromUtf8(sourceBytes);
+    const int sourceZwnjCount = sourceText.count(QChar(0x200C));
+
     QJsonParseError parseError;
-    const QJsonDocument json = QJsonDocument::fromJson(input.readAll(), &parseError);
+    const QJsonDocument json = QJsonDocument::fromJson(sourceBytes, &parseError);
     if (parseError.error != QJsonParseError::NoError || !json.isObject()) {
         qCritical() << "Invalid corpus JSON:" << parseError.errorString();
         return 5;
@@ -181,7 +183,7 @@ int main(int argc, char *argv[])
     body += repeatedRowsTable();
 
     const QString html = QStringLiteral(
-        "<html><head><meta charset=\"utf-8\"/>"
+        "<html><head><meta charset=\\"utf-8\\"/>"
         "<style>"
         "body { font-family: 'Noto Sans Arabic'; font-size: 10pt; color: #202a35; }"
         "h1 { font-size: 18pt; font-weight: bold; margin-bottom: 12px; }"
@@ -194,11 +196,35 @@ int main(int argc, char *argv[])
         "thead { background-color: #e8eeeb; }"
         ".long-table { font-size: 9pt; }"
         "</style></head><body>"
-        "<h1 dir=\"rtl\">مجموعه آزمون مشترک FormStudio — Qt 6</h1>"
-        "<p dir=\"ltr\">Shared rendering corpus v%1</p>"
+        "<h1 dir=\\"rtl\\">مجموعه آزمون مشترک FormStudio — Qt 6</h1>"
+        "<p dir=\\"ltr\\">Shared rendering corpus v%1</p>"
         "%2"
         "</body></html>")
         .arg(json.object().value("schemaVersion").toString("unknown"), body);
+
+    QTextDocument document;
+    document.setDefaultFont(QFont(QStringLiteral("Noto Sans Arabic"), 10));
+    QTextOption textOption = document.defaultTextOption();
+    textOption.setTextDirection(Qt::RightToLeft);
+    textOption.setWrapMode(QTextOption::WordWrap);
+    document.setDefaultTextOption(textOption);
+    document.setMetaInformation(QTextDocument::DocumentTitle,
+                                QStringLiteral("FormStudio Qt 6 Rendering Corpus"));
+    document.setHtml(html);
+
+    // Instrument the source -> rich-text parser boundary before PDF generation.
+    // These counts are diagnostic evidence; they do not imply correct PDF mappings.
+    const QString rawDocumentText = document.toRawText();
+    const QString plainDocumentText = document.toPlainText();
+    const int rawDocumentZwnjCount = rawDocumentText.count(QChar(0x200C));
+    const int plainDocumentZwnjCount = plainDocumentText.count(QChar(0x200C));
+    qInfo() << "Source JSON U+200C count:" << sourceZwnjCount;
+    qInfo() << "QTextDocument toRawText U+200C count:" << rawDocumentZwnjCount;
+    qInfo() << "QTextDocument toPlainText U+200C count:" << plainDocumentZwnjCount;
+
+    // RTL table rows are reversed before parsing because Qt preserves source cell order.
+    // Also set QTextTable layout direction so cell-level layout follows the RTL corpus.
+    setTableDirection(document.rootFrame(), Qt::RightToLeft);
 
     QPdfWriter writer(outputPath);
     writer.setTitle(QStringLiteral("FormStudio — Qt 6 Rendering Corpus"));
@@ -215,18 +241,6 @@ int main(int argc, char *argv[])
         return 7;
     }
 
-    QTextDocument document;
-    document.setDefaultFont(QFont(QStringLiteral("Noto Sans Arabic"), 10));
-    QTextOption textOption = document.defaultTextOption();
-    textOption.setTextDirection(Qt::RightToLeft);
-    textOption.setWrapMode(QTextOption::WordWrap);
-    document.setDefaultTextOption(textOption);
-    document.setMetaInformation(QTextDocument::DocumentTitle,
-                                QStringLiteral("FormStudio Qt 6 Rendering Corpus"));
-    document.setHtml(html);
-    // RTL table rows are reversed before parsing because Qt preserves source cell order.
-    // Also set QTextTable layout direction so cell-level layout follows the RTL corpus.
-    setTableDirection(document.rootFrame(), Qt::RightToLeft);
     document.print(&writer);
 
     qInfo() << "Qt version:" << qVersion();
