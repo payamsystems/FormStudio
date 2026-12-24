@@ -393,35 +393,45 @@ async function createWorkspaceBackup() {
   return { name, pkg: decoded, workspace, template, record, revision, assetBytes };
 }
 
-test("restores a backup into a new workspace with all entity scopes remapped", async () => {
+test("restores a backup into a second workspace in the same database with full entity ID remapping", async () => {
   const source = await createWorkspaceBackup();
-  const targetName = databaseName();
+  const targetName = source.name;
+  let generatedId = 0;
   const target = await new IndexedDbStorageAdapterFactory({
     factory,
     databaseName: targetName,
     fingerprint: cryptoFingerprint,
-    idGenerator: { next: () => "workspace-restored" },
+    idGenerator: { next: () => `restored-${++generatedId}` },
   }).open();
   try {
     const result = await target.backupRestoreTarget.restoreAtomically(source.pkg, "new-workspace");
-    assert.equal(result.workspaceId, "workspace-restored");
+    assert.equal(result.workspaceId, "restored-1");
     const workspace = await target.workspaces.getById(result.workspaceId);
     const template = await target.templateVersions.getVersion(result.workspaceId, "invoice.standard", "1.0.0");
-    const record = await target.records.getById("record-restore");
-    const revision = await target.records.getRevisionById("revision-restore-1");
-    const asset = await target.assets.getById("asset-restore");
+    const record = await target.records.getById("restored-3");
+    const revision = await target.records.getRevisionById("restored-4");
+    const asset = await target.assets.getById("restored-5");
     assert.equal(workspace.name, source.workspace.name);
+    assert.equal(template.id, "restored-2");
     assert.equal(template.workspaceId, result.workspaceId);
+    assert.equal(record.id, "restored-3");
     assert.equal(record.workspaceId, result.workspaceId);
+    assert.equal(revision.id, "restored-4");
     assert.equal(revision.workspaceId, result.workspaceId);
+    assert.equal(revision.recordId, record.id);
+    assert.equal(revision.templateVersionId, template.id);
+    assert.equal(revision.data.attachment.assetId, asset.id);
+    assert.equal(asset.id, "restored-5");
     assert.equal(asset.workspaceId, result.workspaceId);
     assert.equal(asset.fileName, "restore.pdf");
     assert.deepEqual([...asset.content], [...source.assetBytes]);
     assert.equal(record.currentRevisionId, revision.id);
+    assert.equal((await target.workspaces.getById(source.workspace.id)).name, source.workspace.name);
+    assert.ok(await target.records.getById("record-restore"));
+    assert.ok(await target.assets.getById("asset-restore"));
   } finally {
     await target.close();
     await deleteDatabase(targetName);
-    await deleteDatabase(source.name);
   }
 });
 
