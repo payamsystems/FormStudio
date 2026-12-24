@@ -1,6 +1,6 @@
 # Workspace-Scoped Backup Snapshot
 
-**Status:** Implemented for the PWA IndexedDB adapter in Draft PR #24. Core Contracts CI run #145 passed 66 tests and IndexedDB Browser Validation run #5 passed 3/3 real Chromium tests. User-facing export UI and restore remain pending.
+**Status:** Consistent snapshot export and atomic restore are implemented for the PWA IndexedDB adapter in Draft PR #24. Core Contracts CI run #207 passed 70 tests; IndexedDB Browser Validation run #38 passed 3/3 real Chromium tests. User-facing export/restore UI and full entity-ID remapping remain pending.
 
 ## Workspace ownership
 
@@ -37,19 +37,19 @@ The existing strict ZIP Store codec then encodes and validates the package. SHA-
 
 ## Capability and boundaries
 
-The IndexedDB adapter now reports `consistentBackupExport: true` because it provides a single-transaction snapshot source. This does not mean the PWA has a completed export UI or production recovery flow.
+The IndexedDB adapter now reports `consistentBackupExport: true` and `atomicBackupRestore: true`. These are core storage capabilities; the PWA still has no user-facing export/restore UI.
 
 Still pending:
-- Browser download/save UX and interruption-safe export.
-- Atomic restore target and clean-workspace recovery tests.
-- Encryption, key recovery and optional signatures.
-- Real-browser snapshot validation in Chromium and broader browser/quota testing.
-- SQLite/Tauri snapshot implementation.
+- Browser download/save and restore UX, plus interruption-safe export.
+- Full entity-ID remapping for duplicate imports within the same database. New-workspace restore currently generates a new workspace ID and preserves entity IDs; any global ID collision aborts safely.
+- Encryption, key recovery and optional signatures/trust.
+- Full browser-process restart, quota/eviction and Firefox/WebKit tests.
+- SQLite/Tauri snapshot and restore implementation.
 
 
 ## Real-browser validation
 
-IndexedDB Browser Validation run #5 passed 3/3 Chromium tests. The third test creates a workspace with a published template, record, immutable revision and binary asset; snapshots only that workspace; builds a Backup Manifest; encodes/decodes the ZIP Store package; and verifies asset filename and bytes while excluding another workspace's template and asset. Core Contracts run #145 passed the full build and 66 tests. Browser process restart, quota/eviction and Firefox/WebKit remain open.
+IndexedDB Browser Validation run #38 passed 3/3 Chromium tests. The third test creates a workspace with a published template, record, immutable revision and binary asset; snapshots only that workspace; builds and round-trips the ZIP Store package; then restores it into a new workspace and verifies workspace ID remapping, asset filename and exact bytes while excluding another workspace's template and asset. Core Contracts run #207 passed the full build and 70 tests. Fake-indexeddb tests additionally cover replace-existing restore and rollback after a uniqueness conflict. Browser process restart, quota/eviction and Firefox/WebKit remain open.
 
 - [Core Contracts run #145](https://github.com/payamsystems/FormStudio/actions/runs/51589425579)
 - [IndexedDB Browser Validation run #5](https://github.com/payamsystems/FormStudio/actions/runs/51589425862)
