@@ -370,7 +370,10 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
         kind: descriptor.kind,
         path: descriptor.path,
         mediaType: descriptor.mediaType,
+        ...(descriptor.entityId === undefined ? {} : { entityId: descriptor.entityId }),
         ...(descriptor.fileName === undefined ? {} : { fileName: descriptor.fileName }),
+        ...(descriptor.contentSha256 === undefined ? {} : { contentSha256: descriptor.contentSha256 }),
+        ...(descriptor.createdAt === undefined ? {} : { createdAt: descriptor.createdAt }),
         ...(descriptor.schemaVersion === undefined ? {} : { schemaVersion: descriptor.schemaVersion }),
         content,
       });
