@@ -81,7 +81,7 @@
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
-- PR #18 introduces the first Record/RecordRevision core slice; persistence adapters and a full invoice UI workflow are not yet implemented.\n- No first end-to-end invoice workflow has been completed.
+- PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on head `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.\n- No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
 ## Release principles
