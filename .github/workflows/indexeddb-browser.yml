@@ -1,0 +1,37 @@
+name: IndexedDB Browser Validation
+
+on:
+  pull_request:
+    branches:
+      - "**"
+    paths:
+      - "src/platform/pwa/**"
+      - "tests/indexeddb-storage.spec.ts"
+      - "playwright.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/indexeddb-browser.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  indexeddb-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: TypeScript build
+        run: npm run build
+      - name: Real browser IndexedDB tests
+        run: npm run test:indexeddb:browser
