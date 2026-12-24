@@ -1,0 +1,430 @@
+import type { FormRecord, RecordRepository, RecordRevision } from "../../core/record/types.ts";
+import type { TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
+import type { Workspace, WorkspaceRepository } from "../../core/workspace/types.ts";
+import type {
+  AssetRepository,
+  StorageAdapter,
+  StorageAdapterCapabilities,
+  StorageAdapterDescriptor,
+  StorageAdapterFactory,
+  StorageHealth,
+  StoredAsset,
+} from "../../core/storage/types.ts";
+import {
+  StorageConflictError,
+  StorageCorruptionError,
+  StorageQuotaExceededError,
+  StorageUnavailableError,
+} from "../../core/storage/errors.ts";
+
+const DATABASE_SCHEMA_VERSION = 1;
+
+const STORE = {
+  workspaces: "workspaces",
+  templateVersions: "templateVersions",
+  records: "records",
+  revisions: "revisions",
+  assets: "assets",
+} as const;
+
+export interface IndexedDbStorageOptions {
+  readonly factory: IDBFactory;
+  readonly databaseName: string;
+  readonly now?: () => Date;
+}
+
+function requestResult<T>(request: IDBRequest<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    request.addEventListener("success", () => resolve(request.result), { once: true });
+    request.addEventListener("error", () => reject(request.error ?? new Error("IndexedDB request failed.")), { once: true });
+  });
+}
+
+function transactionCompletion(transaction: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    transaction.addEventListener("complete", () => resolve(), { once: true });
+    transaction.addEventListener("abort", () => reject(transaction.error ?? new Error("IndexedDB transaction aborted.")), { once: true });
+    transaction.addEventListener("error", () => reject(transaction.error ?? new Error("IndexedDB transaction failed.")), { once: true });
+  });
+}
+
+function normalizeStorageError(error: unknown): Error {
+  if (error instanceof StorageConflictError || error instanceof StorageCorruptionError
+    || error instanceof StorageQuotaExceededError || error instanceof StorageUnavailableError) return error;
+  if (error instanceof DOMException) {
+    if (error.name === "ConstraintError") return new StorageConflictError(error.message);
+    if (error.name === "QuotaExceededError") return new StorageQuotaExceededError(error.message);
+    if (error.name === "DataError" || error.name === "DataCloneError") return new StorageCorruptionError(error.message);
+    if (error.name === "InvalidStateError" || error.name === "NotFoundError" || error.name === "UnknownError") {
+      return new StorageUnavailableError(error.message);
+    }
+  }
+  return error instanceof Error ? error : new StorageUnavailableError(String(error));
+}
+
+async function runTransaction<T>(
+  database: IDBDatabase,
+  isClosed: () => boolean,
+  storeNames: string | string[],
+  mode: IDBTransactionMode,
+  action: (transaction: IDBTransaction) => Promise<T>,
+): Promise<T> {
+  if (isClosed()) throw new StorageUnavailableError("IndexedDB adapter is closed.");
+  let transaction: IDBTransaction;
+  try {
+    transaction = database.transaction(storeNames, mode);
+  } catch (error) {
+    throw normalizeStorageError(error);
+  }
+  const completion = transactionCompletion(transaction);
+  try {
+    const result = await action(transaction);
+    await completion;
+    return result;
+  } catch (error) {
+    try {
+      transaction.abort();
+    } catch {
+      // The transaction may already have completed or aborted.
+    }
+    await completion.catch(() => undefined);
+    throw normalizeStorageError(error);
+  }
+}
+
+function parseTemplateVersion(value: string): readonly [number, number, number] {
+  const match = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/u.exec(value);
+  if (!match) throw new StorageConflictError("Template versions must use numeric major.minor.patch.");
+  const parts = [Number(match[1]), Number(match[2]), Number(match[3])] as const;
+  if (!parts.every(Number.isSafeInteger)) throw new StorageConflictError("Template version components must be safe integers.");
+  return parts;
+}
+
+function compareTemplateVersions(left: string, right: string): number {
+  const a = parseTemplateVersion(left);
+  const b = parseTemplateVersion(right);
+  for (let index = 0; index < 3; index += 1) {
+    if (a[index] !== b[index]) return a[index] - b[index];
+  }
+  return 0;
+}
+
+function assertInitialRecordPair(record: FormRecord, revision: RecordRevision): void {
+  if (revision.recordId !== record.id || revision.revisionNumber !== 1 || record.currentRevisionId !== revision.id
+    || revision.templateId !== record.templateId || revision.templateVersionId !== record.templateVersionId
+    || revision.templateVersion !== record.templateVersion) {
+    throw new StorageConflictError("Initial record and revision do not form a valid immutable pair.");
+  }
+}
+
+function assertRevisionAppend(record: FormRecord, current: FormRecord, revision: RecordRevision, expectedId: string, historyLength: number): void {
+  if (current.currentRevisionId !== expectedId) throw new StorageConflictError("Record revision changed; reload before appending.");
+  if (record.id !== current.id || record.currentRevisionId !== revision.id || revision.recordId !== current.id) {
+    throw new StorageConflictError("Record pointer and appended revision do not match.");
+  }
+  if (revision.revisionNumber !== historyLength + 1) throw new StorageConflictError("Revision numbers must be contiguous and append-only.");
+  if (record.templateId !== current.templateId || record.templateVersionId !== current.templateVersionId
+    || record.templateVersion !== current.templateVersion || revision.templateId !== current.templateId
+    || revision.templateVersionId !== current.templateVersionId || revision.templateVersion !== current.templateVersion) {
+    throw new StorageConflictError("A record cannot change its pinned template version.");
+  }
+  if (record.createdAt !== current.createdAt) throw new StorageConflictError("A record's creation timestamp is immutable.");
+}
+
+function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction): void {
+  if (!database.objectStoreNames.contains(STORE.workspaces)) {
+    database.createObjectStore(STORE.workspaces, { keyPath: "id" });
+  }
+
+  let templateVersions: IDBObjectStore;
+  if (!database.objectStoreNames.contains(STORE.templateVersions)) {
+    templateVersions = database.createObjectStore(STORE.templateVersions, { keyPath: "id" });
+  } else {
+    templateVersions = upgradeTransaction.objectStore(STORE.templateVersions);
+  }
+  if (!templateVersions.indexNames.contains("byTemplateVersion")) {
+    templateVersions.createIndex("byTemplateVersion", ["templateId", "version"], { unique: true });
+  }
+  if (!templateVersions.indexNames.contains("byTemplateId")) {
+    templateVersions.createIndex("byTemplateId", "templateId", { unique: false });
+  }
+
+  let records: IDBObjectStore;
+  if (!database.objectStoreNames.contains(STORE.records)) {
+    records = database.createObjectStore(STORE.records, { keyPath: "id" });
+  } else {
+    records = upgradeTransaction.objectStore(STORE.records);
+  }
+  if (!records.indexNames.contains("byWorkspaceId")) records.createIndex("byWorkspaceId", "workspaceId", { unique: false });
+
+  let revisions: IDBObjectStore;
+  if (!database.objectStoreNames.contains(STORE.revisions)) {
+    revisions = database.createObjectStore(STORE.revisions, { keyPath: "id" });
+  } else {
+    revisions = upgradeTransaction.objectStore(STORE.revisions);
+  }
+  if (!revisions.indexNames.contains("byRecordId")) revisions.createIndex("byRecordId", "recordId", { unique: false });
+  if (!revisions.indexNames.contains("byRecordRevision")) {
+    revisions.createIndex("byRecordRevision", ["recordId", "revisionNumber"], { unique: true });
+  }
+
+  if (!database.objectStoreNames.contains(STORE.assets)) {
+    database.createObjectStore(STORE.assets, { keyPath: "id" });
+  }
+}
+
+function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    let request: IDBOpenDBRequest;
+    try {
+      request = factory.open(name, DATABASE_SCHEMA_VERSION);
+    } catch (error) {
+      reject(normalizeStorageError(error));
+      return;
+    }
+    request.addEventListener("upgradeneeded", () => {
+      try {
+        createSchema(request.result, request.transaction!);
+      } catch (error) {
+        try {
+          request.transaction?.abort();
+        } catch {
+          // The upgrade transaction may already have aborted.
+        }
+        reject(normalizeStorageError(error));
+      }
+    });
+    request.addEventListener("error", () => reject(normalizeStorageError(request.error ?? new Error("Could not open IndexedDB."))), { once: true });
+    request.addEventListener("success", () => resolve(request.result), { once: true });
+  });
+}
+
+class IndexedDbWorkspaceRepository implements WorkspaceRepository {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
+
+  async create(workspace: Workspace): Promise<void> {
+    await runTransaction(this.database, this.isClosed, STORE.workspaces, "readwrite", async (transaction) => {
+      await requestResult(transaction.objectStore(STORE.workspaces).add(workspace));
+    });
+  }
+
+  async getById(id: Workspace["id"]): Promise<Workspace | null> {
+    return runTransaction(this.database, this.isClosed, STORE.workspaces, "readonly", async (transaction) =>
+      (await requestResult(transaction.objectStore(STORE.workspaces).get(id))) ?? null);
+  }
+
+  async list(): Promise<readonly Workspace[]> {
+    return runTransaction(this.database, this.isClosed, STORE.workspaces, "readonly", async (transaction) =>
+      await requestResult(transaction.objectStore(STORE.workspaces).getAll()));
+  }
+}
+
+class IndexedDbTemplateVersionRepository implements TemplateVersionRepository {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
+
+  async getVersion(templateId: string, version: string): Promise<TemplateVersion | null> {
+    return runTransaction(this.database, this.isClosed, STORE.templateVersions, "readonly", async (transaction) => {
+      const index = transaction.objectStore(STORE.templateVersions).index("byTemplateVersion");
+      return (await requestResult(index.get([templateId, version]))) ?? null;
+    });
+  }
+
+  async getLatestVersion(templateId: string): Promise<TemplateVersion | null> {
+    return runTransaction(this.database, this.isClosed, STORE.templateVersions, "readonly", async (transaction) => {
+      const index = transaction.objectStore(STORE.templateVersions).index("byTemplateId");
+      const versions = await requestResult(index.getAll(templateId)) as TemplateVersion[];
+      versions.sort((left, right) => compareTemplateVersions(right.version, left.version));
+      return versions[0] ?? null;
+    });
+  }
+
+  async publish(version: TemplateVersion): Promise<void> {
+    if (version.status !== "published" || version.definition.templateId !== version.templateId
+      || version.definition.version !== version.version) {
+      throw new StorageConflictError("Published template metadata must match its immutable definition.");
+    }
+    parseTemplateVersion(version.version);
+    await runTransaction(this.database, this.isClosed, STORE.templateVersions, "readwrite", async (transaction) => {
+      const store = transaction.objectStore(STORE.templateVersions);
+      const index = store.index("byTemplateId");
+      const existing = await requestResult(index.getAll(version.templateId)) as TemplateVersion[];
+      if (existing.some((item) => item.version === version.version)) {
+        throw new StorageConflictError("This template version has already been published.");
+      }
+      existing.sort((left, right) => compareTemplateVersions(right.version, left.version));
+      const latest = existing[0];
+      if (latest && compareTemplateVersions(version.version, latest.version) <= 0) {
+        throw new StorageConflictError("Published template versions must increase monotonically.");
+      }
+      await requestResult(store.add(version));
+    });
+  }
+}
+
+class IndexedDbRecordRepository implements RecordRepository {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
+
+  async getById(recordId: string): Promise<FormRecord | null> {
+    return runTransaction(this.database, this.isClosed, STORE.records, "readonly", async (transaction) =>
+      (await requestResult(transaction.objectStore(STORE.records).get(recordId))) ?? null);
+  }
+
+  async getRevisionById(revisionId: string): Promise<RecordRevision | null> {
+    return runTransaction(this.database, this.isClosed, STORE.revisions, "readonly", async (transaction) =>
+      (await requestResult(transaction.objectStore(STORE.revisions).get(revisionId))) ?? null);
+  }
+
+  async listRevisions(recordId: string): Promise<readonly RecordRevision[]> {
+    return runTransaction(this.database, this.isClosed, STORE.revisions, "readonly", async (transaction) => {
+      const index = transaction.objectStore(STORE.revisions).index("byRecordId");
+      const revisions = await requestResult(index.getAll(recordId)) as RecordRevision[];
+      return revisions.sort((left, right) => left.revisionNumber - right.revisionNumber);
+    });
+  }
+
+  async createWithInitialRevision(record: FormRecord, revision: RecordRevision): Promise<void> {
+    assertInitialRecordPair(record, revision);
+    await runTransaction(this.database, this.isClosed, [STORE.records, STORE.revisions], "readwrite", async (transaction) => {
+      await requestResult(transaction.objectStore(STORE.records).add(record));
+      await requestResult(transaction.objectStore(STORE.revisions).add(revision));
+    });
+  }
+
+  async appendRevision(record: FormRecord, revision: RecordRevision, expectedCurrentRevisionId: string): Promise<void> {
+    await runTransaction(this.database, this.isClosed, [STORE.records, STORE.revisions], "readwrite", async (transaction) => {
+      const recordStore = transaction.objectStore(STORE.records);
+      const revisionStore = transaction.objectStore(STORE.revisions);
+      const current = await requestResult(recordStore.get(record.id)) as FormRecord | undefined;
+      if (!current) throw new StorageConflictError("Cannot append a revision to a missing record.");
+      const history = await requestResult(revisionStore.index("byRecordId").getAll(record.id)) as RecordRevision[];
+      assertRevisionAppend(record, current, revision, expectedCurrentRevisionId, history.length);
+      await requestResult(revisionStore.add(revision));
+      await requestResult(recordStore.put(record));
+    });
+  }
+}
+
+class IndexedDbAssetRepository implements AssetRepository {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
+
+  async put(asset: StoredAsset): Promise<void> {
+    if (!(asset.content instanceof Uint8Array) || asset.sizeBytes !== asset.content.byteLength) {
+      throw new StorageCorruptionError("Asset byte length does not match its stored metadata.");
+    }
+    await runTransaction(this.database, this.isClosed, STORE.assets, "readwrite", async (transaction) => {
+      await requestResult(transaction.objectStore(STORE.assets).add(asset));
+    });
+  }
+
+  async getById(assetId: string): Promise<StoredAsset | null> {
+    return runTransaction(this.database, this.isClosed, STORE.assets, "readonly", async (transaction) => {
+      const asset = (await requestResult(transaction.objectStore(STORE.assets).get(assetId))) as StoredAsset | undefined;
+      if (!asset) return null;
+      if (!(asset.content instanceof Uint8Array) || asset.sizeBytes !== asset.content.byteLength) {
+        throw new StorageCorruptionError("Stored asset bytes do not match their metadata.");
+      }
+      return asset;
+    });
+  }
+
+  async delete(assetId: string): Promise<void> {
+    await runTransaction(this.database, this.isClosed, STORE.assets, "readwrite", async (transaction) => {
+      await requestResult(transaction.objectStore(STORE.assets).delete(assetId));
+    });
+  }
+}
+
+class IndexedDbStorageAdapter implements StorageAdapter {
+  readonly descriptor: StorageAdapterDescriptor;
+  readonly capabilities: StorageAdapterCapabilities = Object.freeze({
+    atomicTransactions: true,
+    durableAcrossRestart: true,
+    binaryAssets: true,
+    consistentBackupExport: false,
+  });
+  readonly workspaces: WorkspaceRepository;
+  readonly templateVersions: TemplateVersionRepository;
+  readonly records: RecordRepository;
+  readonly assets: AssetRepository;
+  private closed = false;
+  private readonly database: IDBDatabase;
+  private readonly now: () => Date;
+
+  constructor(database: IDBDatabase, now: () => Date) {
+    this.database = database;
+    this.now = now;
+    this.descriptor = Object.freeze({
+      id: `indexeddb:${database.name}`,
+      engine: "indexeddb",
+      schemaVersion: database.version,
+    });
+    const isClosed = () => this.closed;
+    this.workspaces = new IndexedDbWorkspaceRepository(database, isClosed);
+    this.templateVersions = new IndexedDbTemplateVersionRepository(database, isClosed);
+    this.records = new IndexedDbRecordRepository(database, isClosed);
+    this.assets = new IndexedDbAssetRepository(database, isClosed);
+    database.onversionchange = () => {
+      this.closed = true;
+      database.close();
+    };
+  }
+
+  async health(): Promise<StorageHealth> {
+    await runTransaction(this.database, () => this.closed, STORE.workspaces, "readonly", async (transaction) => {
+      await requestResult(transaction.objectStore(STORE.workspaces).count());
+    });
+    const checkedAt = this.now();
+    if (!(checkedAt instanceof Date) || Number.isNaN(checkedAt.getTime())) {
+      throw new StorageUnavailableError("Storage health clock returned an invalid date.");
+    }
+    return { status: "available", schemaVersion: this.descriptor.schemaVersion, checkedAt: checkedAt.toISOString() };
+  }
+
+  async close(): Promise<void> {
+    if (this.closed) return;
+    this.closed = true;
+    this.database.close();
+  }
+}
+
+export class IndexedDbStorageAdapterFactory implements StorageAdapterFactory {
+  private readonly factory: IDBFactory;
+  private readonly databaseName: string;
+  private readonly now: () => Date;
+
+  constructor(options: IndexedDbStorageOptions) {
+    if (!options.databaseName.trim()) throw new TypeError("IndexedDB database name cannot be empty.");
+    this.factory = options.factory;
+    this.databaseName = options.databaseName;
+    this.now = options.now ?? (() => new Date());
+  }
+
+  async open(): Promise<StorageAdapter> {
+    const database = await openDatabase(this.factory, this.databaseName);
+    return new IndexedDbStorageAdapter(database, this.now);
+  }
+}
