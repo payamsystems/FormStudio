@@ -1,7 +1,10 @@
 export class RecordDataValidationError extends Error {
-  constructor(readonly issues: readonly { readonly path: string; readonly message: string }[]) {
+  readonly issues: readonly { readonly path: string; readonly message: string }[];
+
+  constructor(issues: readonly { readonly path: string; readonly message: string }[]) {
     super("Record data does not satisfy its published template version.");
     this.name = "RecordDataValidationError";
+    this.issues = issues;
   }
 }
 
