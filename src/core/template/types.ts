@@ -49,6 +49,7 @@ export interface TemplateVersion {
 }
 
 export interface TemplateVersionRepository {
+  getVersion(templateId: string, version: string): Promise<TemplateVersion | null>;
   getLatestVersion(templateId: string): Promise<TemplateVersion | null>;
   publish(version: TemplateVersion): Promise<void>;
 }

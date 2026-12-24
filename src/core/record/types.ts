@@ -28,6 +28,9 @@ export interface RecordRevision {
 }
 
 export interface RecordRepository {
+  getById(recordId: string): Promise<FormRecord | null>;
+  getRevisionById(revisionId: string): Promise<RecordRevision | null>;
+  listRevisions(recordId: string): Promise<readonly RecordRevision[]>;
   createWithInitialRevision(record: FormRecord, revision: RecordRevision): Promise<void>;
   appendRevision(
     record: FormRecord,
