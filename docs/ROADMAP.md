@@ -35,12 +35,12 @@
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
-- [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
+- [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; CI pending).\n- [ ] Prove real-browser persistence/quota/eviction behavior and implement the production SQLite/Tauri adapter; run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
 - [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
 - [ ] Validate localization package and direction contracts.
-- [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
+- [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22); SQLite/Tauri remains pending.
 
 ## Phase 2 — First end-to-end local workflow
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
@@ -82,7 +82,7 @@
 - PR #15 records Architecture Baseline 1.0 on a separate documentation branch; it is open and unmerged.
 - PR #16 contains the Workspace Core Foundation and passed focused Core Contracts CI at code commit c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1.
 - PR #17 introduces Template Schema 0.1.0 and immutable publication. CI run #36 passed TypeScript build, Document Model tests (7/7), Workspace tests (7/7), Template tests (8/8), and core dependency-boundary checks. The strict-mode union-type issue was fixed by expressing the choice default as `anyOf`.
-- Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
+- IndexedDB now has a first PWA adapter candidate in Draft PR #22; it is not production-accepted until real-browser persistence, quota, eviction and backup tests pass. Tauri 2 and SQLite remain candidates without an adapter.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
 - PR #18 introduces the first Record/RecordRevision core slice. Focused Core Contracts CI run #48 passed on code commit `7895e0b33612f4f52b28fb1ea9b5d96dfa1790b7`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, and dependency-boundary check. Persistence adapters and a full invoice UI workflow are not yet implemented.
@@ -94,3 +94,5 @@
 
 ## Release principles
 Public repository releases and user-controlled downloads are compatible with this roadmap. App-store publication is not a prerequisite. Release readiness requires platform-specific installation tests, data persistence checks, verified backup/restore, and transparent known limitations.
+
+- PR #22 adds the first native IndexedDB PWA adapter with version-1 object stores, unique template/revision indexes, atomic record/revision transactions, optimistic concurrency, binary assets, health and close/versionchange handling. The shared storage contract suite plus adapter-specific rollback/reopen/capability tests run against fake-indexeddb 6.2.9. CI pending; fake-indexeddb is in-memory and does not prove real browser durability, quota/eviction behavior or production backup/restore.
