@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.formstudio.dev/template-package/0.1.0-manifest.schema.json",
+  "title": "FormStudio Template Package Manifest 0.1.0",
+  "type": "object",
+  "required": ["packageFormatVersion", "templateId", "templateVersion", "name", "defaultLocale", "supportedLocales", "entrypoints", "assets"],
+  "properties": {
+    "packageFormatVersion": { "const": "0.1.0" },
+    "templateId": { "$ref": "#/$defs/id" },
+    "templateVersion": { "$ref": "#/$defs/semver" },
+    "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "description": { "type": "string", "maxLength": 4096 },
+    "author": { "type": "string", "maxLength": 256 },
+    "defaultLocale": { "$ref": "#/$defs/locale" },
+    "supportedLocales": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "$ref": "#/$defs/locale" } },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "minimumAppVersion": { "$ref": "#/$defs/semver" },
+        "maximumAppVersion": { "$ref": "#/$defs/semver" }
+      },
+      "additionalProperties": false
+    },
+    "entrypoints": {
+      "type": "object", "required": ["schema"],
+      "properties": {
+        "schema": { "$ref": "#/$defs/packagePath" },
+        "formLayout": { "$ref": "#/$defs/packagePath" },
+        "documentLayouts": { "type": "array", "items": { "$ref": "#/$defs/packagePath" } },
+        "translations": { "type": "array", "items": { "$ref": "#/$defs/packagePath" } }
+      },
+      "additionalProperties": false
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object", "required": ["id", "path", "mediaType", "sha256"],
+        "properties": {
+          "id": { "$ref": "#/$defs/id" },
+          "path": { "$ref": "#/$defs/packagePath" },
+          "mediaType": { "type": "string", "pattern": "^[a-z0-9.+-]+/[a-z0-9.+-]+$" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "license": { "type": "string", "maxLength": 256 },
+          "source": { "type": "string", "maxLength": 2048 }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "locale": { "type": "string", "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$" },
+    "packagePath": { "type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\).+$" }
+  }
+}
