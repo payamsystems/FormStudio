@@ -40,6 +40,9 @@ function dependencies() {
     clock: { now: () => new Date("2026-12-24T10:00:00.000Z") },
     idGenerator: { next: () => `id-${++id}` },
     repository: {
+      getById: async () => null,
+      getRevisionById: async () => null,
+      listRevisions: async () => [],
       createWithInitialRevision: async (record, revision) => {
         state.records.push(record);
         state.revisions.push(revision);
