@@ -181,3 +181,8 @@ The first implementation slice is defined in [WORKSPACE_CORE_CONTRACTS.md](WORKS
 - `createWorkspace` validates the name and clock before calling persistence.
 - No SQLite/IndexedDB adapter, transaction manager, workspace switching UI, or encryption behavior is implemented by this slice.
 - The focused core-contract workflow checks TypeScript build, document-model tests, workspace behavior, and module-boundary rules without installing Chromium or Qt.
+
+
+## Workspace-scoped backup snapshots
+
+Published TemplateVersion, RecordRevision and StoredAsset entities are explicitly workspace-scoped. The PWA IndexedDB adapter exposes a consistent snapshot source using one read-only transaction across all workspace stores. See [ADR-0010](adr/ADR-0010-workspace-scoped-data-and-backup-snapshots.md) and [Workspace Backup Snapshot](WORKSPACE_BACKUP_SNAPSHOT.md). This does not implement restore or encryption.
