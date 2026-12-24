@@ -1,5 +1,5 @@
 import type { WorkspaceRepository } from "../workspace/types.ts";
-import type { TemplateVersionRepository } from "../template/types.ts";
+import type { TemplateDraftRepository, TemplateVersionRepository } from "../template/types.ts";
 import type { RecordRepository } from "../record/types.ts";
 import type { BackupRestoreTarget, BackupSnapshotSource } from "../backup/types.ts";
 
@@ -46,6 +46,7 @@ export interface StorageAdapter {
   readonly capabilities: StorageAdapterCapabilities;
   readonly workspaces: WorkspaceRepository;
   readonly templateVersions: TemplateVersionRepository;
+  readonly templateDrafts: TemplateDraftRepository;
   readonly records: RecordRepository;
   readonly assets: AssetRepository;
   readonly backupSnapshots?: BackupSnapshotSource;
