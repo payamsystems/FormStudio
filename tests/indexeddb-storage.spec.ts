@@ -250,16 +250,19 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
       const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
       const decoded = await codec.decode(await codec.encode(pkg));
       const assetEntry = decoded.entries.find((entry: { kind: string; fileName?: string }) => entry.kind === "asset");
+      let restoreId = 0;
       const target = await new IndexedDbStorageAdapterFactory({
         factory: indexedDB,
         databaseName: targetDatabaseName,
+        idGenerator: { next: () => `browser-restored-${++restoreId}` },
       }).open();
       try {
         const restored = await target.backupRestoreTarget.restoreAtomically(decoded, "new-workspace");
         const restoredWorkspace = await target.workspaces.getById(restored.workspaceId);
         const restoredTemplate = await target.templateVersions.getVersion(restored.workspaceId, "invoice.standard", "1.0.0");
-        const restoredRecord = await target.records.getById("record-backup");
-        const restoredAsset = await target.assets.getById("asset-backup");
+        const restoredRecord = await target.records.getById("browser-restored-3");
+        const restoredRevision = await target.records.getRevisionById("browser-restored-4");
+        const restoredAsset = await target.assets.getById("browser-restored-5");
         return {
           snapshotCount: snapshot.entries.length,
           manifestWorkspaceId: decoded.manifest.workspaceId,
@@ -268,6 +271,13 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           assetBytes: [...assetEntry.content],
           includesPrivateAsset: decoded.entries.some((entry: { fileName?: string }) => entry.fileName === "private.pdf"),
           restoredWorkspaceId: restored.workspaceId,
+          restoredTemplateId: restoredTemplate.id,
+          restoredRecordId: restoredRecord.id,
+          restoredRevisionId: restoredRevision.id,
+          restoredRevisionRecordId: restoredRevision.recordId,
+          restoredRevisionTemplateVersionId: restoredRevision.templateVersionId,
+          restoredDataAssetId: restoredRevision.data.attachment.assetId,
+          restoredAssetId: restoredAsset.id,
           restoredWorkspaceName: restoredWorkspace.name,
           restoredTemplateWorkspaceId: restoredTemplate.workspaceId,
           restoredRecordWorkspaceId: restoredRecord.workspaceId,
@@ -299,7 +309,14 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
   expect(result.assetFileName).toBe("invoice-final.pdf");
   expect(result.assetBytes).toEqual([0, 1, 127, 255]);
   expect(result.includesPrivateAsset).toBe(false);
-  expect(result.restoredWorkspaceId).not.toBe("workspace-backup");
+  expect(result.restoredWorkspaceId).toBe("browser-restored-1");
+  expect(result.restoredTemplateId).toBe("browser-restored-2");
+  expect(result.restoredRecordId).toBe("browser-restored-3");
+  expect(result.restoredRevisionId).toBe("browser-restored-4");
+  expect(result.restoredRevisionRecordId).toBe(result.restoredRecordId);
+  expect(result.restoredRevisionTemplateVersionId).toBe(result.restoredTemplateId);
+  expect(result.restoredDataAssetId).toBe(result.restoredAssetId);
+  expect(result.restoredAssetId).toBe("browser-restored-5");
   expect(result.restoredWorkspaceName).toBe("Backup workspace");
   expect(result.restoredTemplateWorkspaceId).toBe(result.restoredWorkspaceId);
   expect(result.restoredRecordWorkspaceId).toBe(result.restoredWorkspaceId);
