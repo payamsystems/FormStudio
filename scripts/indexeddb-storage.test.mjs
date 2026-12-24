@@ -4,6 +4,8 @@ import { IDBFactory } from "fake-indexeddb";
 import { registerStorageAdapterContractSuite } from "./storage-contract-suite.mjs";
 import { IndexedDbStorageAdapterFactory } from "../src/platform/pwa/indexeddb-storage.ts";
 import { StorageConflictError, StorageCorruptionError, StorageUnavailableError } from "../src/core/storage/errors.ts";
+import { createBackupPackage } from "../src/core/backup/create-backup-package.ts";
+import { DEFAULT_BACKUP_ZIP_LIMITS, ZipStoreBackupPackageCodec } from "../src/core/backup/index.ts";
 
 const factory = new IDBFactory();
 let databaseNumber = 0;
@@ -174,5 +176,120 @@ test("serializes concurrent revision appends so only one compare-and-swap wins",
   assert.equal((await adapter.records.listRevisions(record.id)).length, 2);
   const latest = await adapter.records.getById(record.id);
   assert.ok([revisionA.id, revisionB.id].includes(latest.currentRevisionId));
+  await adapter.close();
+});
+
+test("creates a consistent workspace-only backup snapshot and ZIP with asset filenames", async () => {
+  const adapter = await createAdapter();
+  const workspace = {
+    id: "workspace-snapshot",
+    name: "Snapshot workspace",
+    status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    updatedAt: "2026-12-24T00:00:00.000Z",
+  };
+  await adapter.workspaces.create(workspace);
+  await adapter.workspaces.create({
+    id: "workspace-other",
+    name: "Other workspace",
+    status: "active",
+    createdAt: workspace.createdAt,
+    updatedAt: workspace.updatedAt,
+  });
+  const template = {
+    id: "template-version-snapshot",
+    workspaceId: workspace.id,
+    templateId: "invoice.standard",
+    version: "1.0.0",
+    status: "published",
+    contentSha256: "a".repeat(64),
+    publishedAt: workspace.createdAt,
+    definition: {
+      schemaVersion: "0.1.0",
+      templateId: "invoice.standard",
+      version: "1.0.0",
+      defaultLocale: "en-US",
+      supportedLocales: ["en-US"],
+      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+    },
+  };
+  await adapter.templateVersions.publish(template);
+  const record = {
+    id: "record-snapshot",
+    workspaceId: workspace.id,
+    templateId: template.templateId,
+    templateVersionId: template.id,
+    templateVersion: template.version,
+    currentRevisionId: "revision-snapshot-1",
+    status: "active",
+    createdAt: workspace.createdAt,
+    updatedAt: workspace.updatedAt,
+  };
+  const revision = {
+    id: "revision-snapshot-1",
+    workspaceId: workspace.id,
+    recordId: record.id,
+    revisionNumber: 1,
+    templateId: template.templateId,
+    templateVersionId: template.id,
+    templateVersion: template.version,
+    templateContentSha256: template.contentSha256,
+    data: { name: "Snapshot" },
+    createdAt: workspace.createdAt,
+  };
+  await adapter.records.createWithInitialRevision(record, revision);
+  const asset = {
+    id: "asset-snapshot",
+    workspaceId: workspace.id,
+    mediaType: "application/pdf",
+    fileName: "invoice-1405.pdf",
+    sizeBytes: 4,
+    contentSha256: "b".repeat(64),
+    createdAt: workspace.createdAt,
+    content: new Uint8Array([0, 1, 127, 255]),
+  };
+  await adapter.assets.put(asset);
+  await adapter.assets.put({
+    ...asset,
+    id: "asset-other-workspace",
+    workspaceId: "workspace-other",
+    fileName: "private.pdf",
+  });
+
+  const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
+  assert.equal(snapshot.workspaceId, workspace.id);
+  assert.equal(snapshot.workspaceName, workspace.name);
+  assert.equal(snapshot.entries.length, 5);
+  assert.equal(snapshot.entries.some((entry) => entry.id === "asset-1"), false);
+
+  const fingerprint = {
+    sha256: async (content) => [...content].map((n) => n.toString(16).padStart(2, "0")).join("").padEnd(64, "0").slice(0, 64),
+  };
+  const pkg = await createBackupPackage(snapshot, {
+    backupId: "backup-snapshot-1",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    sourceAppVersion: "0.1.0",
+  }, fingerprint);
+  assert.equal(pkg.manifest.entryCount, 5);
+  assert.equal(pkg.manifest.entries.find((entry) => entry.kind === "asset").fileName, "invoice-1405.pdf");
+  const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+  const decoded = await codec.decode(await codec.encode(pkg));
+  const decodedAsset = decoded.entries.find((entry) => entry.kind === "asset");
+  assert.equal(decodedAsset.fileName, "invoice-1405.pdf");
+  assert.deepEqual([...decodedAsset.content], [0, 1, 127, 255]);
+  await adapter.close();
+});
+
+test("rejects a workspace snapshot when record template history is incomplete", async () => {
+  const adapter = await createAdapter();
+  const workspace = {
+    id: "workspace-incomplete",
+    name: "Incomplete",
+    status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    updatedAt: "2026-12-24T00:00:00.000Z",
+  };
+  await adapter.workspaces.create(workspace);
+  await assert.rejects(adapter.backupSnapshots.createSnapshot(workspace.id), /Workspace snapshot/u);
   await adapter.close();
 });
