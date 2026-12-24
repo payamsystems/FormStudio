@@ -16,7 +16,8 @@
     "test:record": "node --experimental-strip-types --test scripts/record-core.test.mjs",
     "test:storage": "node --experimental-strip-types --test scripts/storage-contracts.test.mjs",
     "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs",
-    "test:backup-zip": "node --experimental-strip-types --test scripts/backup-zip-codec.test.mjs"
+    "test:backup-zip": "node --experimental-strip-types --test scripts/backup-zip-codec.test.mjs",
+    "test:indexeddb": "node --experimental-strip-types --test scripts/indexeddb-storage.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
@@ -28,6 +29,7 @@
     "@types/node": "^22.19.1",
     "pdfjs-dist": "^5.4.394",
     "typescript": "^5.9.3",
-    "vite": "^7.1.7"
+    "vite": "^7.1.7",
+    "fake-indexeddb": "6.2.9"
   }
 }
