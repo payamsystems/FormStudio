@@ -6,6 +6,7 @@ import { RecordDataValidationError, RecordRevisionConflictError } from "../src/c
 
 const templateVersion = {
   id: "tpl-ver-1",
+  workspaceId: "workspace-1",
   templateId: "invoice.standard",
   version: "1.0.0",
   status: "published",
