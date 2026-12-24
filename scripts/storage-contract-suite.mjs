@@ -19,12 +19,12 @@ const templateVersion = (version = "1.0.0", id = `template-version-${version}`) 
   },
 });
 
-const recordPair = (suffix = "1", revisionNumber = 1) => {
+const recordPair = (suffix = "1", revisionNumber = 1, workspaceId = "workspace-1") => {
   const recordId = `record-${suffix}`;
   const revisionId = `revision-${suffix}-${revisionNumber}`;
   const version = templateVersion();
   const record = {
-    id: recordId, workspaceId: "workspace-1", templateId: version.templateId,
+    id: recordId, workspaceId, templateId: version.templateId,
     templateVersionId: version.id, templateVersion: version.version,
     currentRevisionId: revisionId, status: "active",
     createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z",
@@ -80,14 +80,16 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
   test(`${suiteName}: record and initial revision persist atomically and remain readable`, async (t) => {
     const adapter = await createAdapter();
     t.after(() => adapter.close());
-    const { record, revision } = recordPair();
-    await adapter.records.createWithInitialRevision(record, revision);
-    assert.deepEqual(await adapter.records.getById(record.id), record);
-    assert.deepEqual(await adapter.records.listByWorkspace(record.workspaceId), [record]);
-    assert.deepEqual(await adapter.records.getRevisionById(revision.id), revision);
-    assert.deepEqual(await adapter.records.listRevisions(record.id), [revision]);
-    assert.deepEqual(await adapter.records.listByWorkspace(record.workspaceId), [record]);
-    await assert.rejects(adapter.records.createWithInitialRevision(record, revision));
+    const first = recordPair("1", 1, "workspace-1");
+    const second = recordPair("2", 1, "workspace-2");
+    await adapter.records.createWithInitialRevision(first.record, first.revision);
+    await adapter.records.createWithInitialRevision(second.record, second.revision);
+    assert.deepEqual(await adapter.records.getById(first.record.id), first.record);
+    assert.deepEqual(await adapter.records.listByWorkspace("workspace-1"), [first.record]);
+    assert.deepEqual(await adapter.records.listByWorkspace("workspace-2"), [second.record]);
+    assert.deepEqual(await adapter.records.getRevisionById(first.revision.id), first.revision);
+    assert.deepEqual(await adapter.records.listRevisions(first.record.id), [first.revision]);
+    await assert.rejects(adapter.records.createWithInitialRevision(first.record, first.revision));
   });
 
   test(`${suiteName}: revision append uses compare-and-swap and preserves history`, async (t) => {
