@@ -81,7 +81,11 @@ function checkDeclaredEntrySize(
 }
 
 export class ZipBackupPackageCodec implements BackupPackageCodec {
-  constructor(private readonly limits: BackupArchiveLimits = DEFAULT_BACKUP_ARCHIVE_LIMITS) {}
+  private readonly limits: BackupArchiveLimits;
+
+  constructor(limits: BackupArchiveLimits = DEFAULT_BACKUP_ARCHIVE_LIMITS) {
+    this.limits = limits;
+  }
 
   async encode(pkg: BackupPackage): Promise<Uint8Array> {
     validateBackupManifest(pkg.manifest);
