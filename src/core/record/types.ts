@@ -30,6 +30,7 @@ export interface RecordRevision {
 
 export interface RecordRepository {
   getById(recordId: string): Promise<FormRecord | null>;
+  listByWorkspace(workspaceId: string): Promise<readonly FormRecord[]>;
   getRevisionById(revisionId: string): Promise<RecordRevision | null>;
   listRevisions(recordId: string): Promise<readonly RecordRevision[]>;
   createWithInitialRevision(record: FormRecord, revision: RecordRevision): Promise<void>;
