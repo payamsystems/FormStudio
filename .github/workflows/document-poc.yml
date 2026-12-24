@@ -10,6 +10,7 @@ on:
       - "src/**"
       - "tests/**"
       - "fixtures/**"
+      - "native/**"
       - "package.json"
       - "package-lock.json"
       - "playwright.config.ts"
@@ -46,8 +47,8 @@ jobs:
         run: npm install
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
-      - name: Install PDF text extraction tools
-        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Install PDF and Qt build tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils qt6-base-dev fonts-noto-core cmake build-essential
       - name: Build
         run: npm run build
       - name: Browser tests
@@ -62,6 +63,20 @@ jobs:
             sleep 1
           done
           npm run pdf:samples
+      - name: Build and render Qt 6 corpus
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          cmake -S native/qt-renderer -B build/qt-renderer -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/qt-renderer --parallel 2
+          FONT_PATH="$(fc-match -f '%{file}' 'Noto Sans Arabic' | head -n 1)"
+          test -n "$FONT_PATH"
+          ./build/qt-renderer/formstudio-qt-corpus fixtures/rendering-corpus.json artifacts/rendering-corpus-qt.pdf "$FONT_PATH"
+          pdfinfo artifacts/rendering-corpus-qt.pdf | tee artifacts/rendering-corpus-qt-pdfinfo.txt
+          PAGE_COUNT="$(pdfinfo artifacts/rendering-corpus-qt.pdf | awk '/^Pages:/ {print $2}')"
+          test "$PAGE_COUNT" -ge 2
+          pdftotext -layout artifacts/rendering-corpus-qt.pdf artifacts/rendering-corpus-qt-poppler.txt
+          grep -q "ROW-060" artifacts/rendering-corpus-qt-poppler.txt
       - name: Upload PDF and visual corpus artifacts
         if: always()
         uses: actions/upload-artifact@v4
