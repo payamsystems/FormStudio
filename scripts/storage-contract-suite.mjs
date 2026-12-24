@@ -80,6 +80,7 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
   test(`${suiteName}: editable template drafts are workspace-scoped and can be saved, reopened and deleted`, async (t) => {
     const adapter = await createAdapter();
     t.after(() => adapter.close());
+    await adapter.workspaces.create({ id: "workspace-1", name: "Local", status: "active", createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z" });
     const definition = templateVersion().definition;
     const draft = {
       id: "template-draft-1",
@@ -89,6 +90,7 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
       createdAt: "2026-12-24T00:00:00.000Z",
       updatedAt: "2026-12-24T00:00:00.000Z",
     };
+    await assert.rejects(adapter.templateDrafts.save({ ...draft, id: "draft-missing-workspace", workspaceId: "workspace-missing" }));
     await adapter.templateDrafts.save(draft);
     assert.deepEqual(await adapter.templateDrafts.getById(draft.id), draft);
     assert.deepEqual(await adapter.templateDrafts.getByTemplateId(draft.workspaceId, draft.templateId), draft);
