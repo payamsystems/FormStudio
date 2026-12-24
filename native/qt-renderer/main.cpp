@@ -77,7 +77,7 @@ static QString fixtureBlock(const QJsonObject &fixture)
     QString fontStyle;
     if (fixture.contains("fontFamily")) {
         // Deliberately request a missing family to exercise Qt's fallback path.
-        fontStyle = QStringLiteral(" style=\\"font-family:'FormStudio-Missing-Test-Font';\\"");
+        fontStyle = QStringLiteral(" style=\"font-family:'FormStudio-Missing-Test-Font';\"");
     }
 
     const QString heading = QStringLiteral("&#x2066;")
@@ -85,9 +85,9 @@ static QString fixtureBlock(const QJsonObject &fixture)
         + QStringLiteral("&#x2069;");
 
     return QStringLiteral(
-        "<div class=\\"case\\" dir=\\"%1\\"%2>"
+        "<div class=\"case\" dir=\"%1\"%2>"
         "<h2>%3</h2>"
-        "<div class=\\"case-content\\">%4</div>"
+        "<div class=\"case-content\">%4</div>"
         "</div>")
         .arg(direction, fontStyle, heading, markup);
 }
@@ -118,14 +118,14 @@ static QString repeatedRowsTable()
             "<td>&#x2066;1,250.00&#x2069;</td>"
             "<td>&#x2066;%2&#x2069;</td>"
             "<td>ردیف آزمایشی %1 — خدمات و مستندات</td>"
-            "<td dir=\\"ltr\\">%1</td>"
+            "<td dir=\"ltr\">%1</td>"
             "</tr>").arg(number, rowId);
     }
 
     return QStringLiteral(
-        "<div class=\\"case\\" dir=\\"rtl\\">"
+        "<div class=\"case\" dir=\"rtl\">"
         "<h2>&#x2066;PAGE-01 — جدول چندصفحه‌ای، ۶۰ ردیف&#x2069;</h2>"
-        "<table class=\\"long-table\\">"
+        "<table class=\"long-table\">"
         "<thead><tr><th>مبلغ</th><th>شناسه</th><th>شرح</th><th>#</th></tr></thead>"
         "<tbody>%1</tbody></table></div>").arg(rows);
 }
@@ -183,7 +183,7 @@ int main(int argc, char *argv[])
     body += repeatedRowsTable();
 
     const QString html = QStringLiteral(
-        "<html><head><meta charset=\\"utf-8\\"/>"
+        "<html><head><meta charset=\"utf-8\"/>"
         "<style>"
         "body { font-family: 'Noto Sans Arabic'; font-size: 10pt; color: #202a35; }"
         "h1 { font-size: 18pt; font-weight: bold; margin-bottom: 12px; }"
@@ -196,8 +196,8 @@ int main(int argc, char *argv[])
         "thead { background-color: #e8eeeb; }"
         ".long-table { font-size: 9pt; }"
         "</style></head><body>"
-        "<h1 dir=\\"rtl\\">مجموعه آزمون مشترک FormStudio — Qt 6</h1>"
-        "<p dir=\\"ltr\\">Shared rendering corpus v%1</p>"
+        "<h1 dir=\"rtl\">مجموعه آزمون مشترک FormStudio — Qt 6</h1>"
+        "<p dir=\"ltr\">Shared rendering corpus v%1</p>"
         "%2"
         "</body></html>")
         .arg(json.object().value("schemaVersion").toString("unknown"), body);
