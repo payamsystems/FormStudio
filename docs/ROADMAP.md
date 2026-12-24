@@ -32,7 +32,8 @@
 - [x] Implement initial template validation and immutable publication use case (PR #17 draft; focused CI run #36 passed after strict-compatible schema correction).
 - [ ] Define draft editing/revision persistence and transaction guarantees.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
-- [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).\n- [x] Add workspace-scoped record listing to the shared repository port, IndexedDB adapter and reusable contract suite (PR #28; Core Contracts #333).
+- [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
+- [x] Add workspace-scoped record listing to the shared repository port, IndexedDB adapter and reusable contract suite (PR #28; Core Contracts #333).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
 - [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; Core Contracts CI #98 passed).
