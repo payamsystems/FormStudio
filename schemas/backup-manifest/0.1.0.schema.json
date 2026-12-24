@@ -140,6 +140,7 @@
         "allOf": [
           {
             "if": {
+              "type": "object",
               "properties": {
                 "kind": {
                   "const": "asset"
@@ -150,6 +151,17 @@
               ]
             },
             "then": {
+              "type": "object",
+              "properties": {
+                "contentSha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$"
+                }
+              },
               "required": [
                 "contentSha256",
                 "createdAt"
