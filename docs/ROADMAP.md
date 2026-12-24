@@ -35,7 +35,8 @@
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
-- [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; CI pending).\n- [ ] Prove real-browser persistence/quota/eviction behavior and implement the production SQLite/Tauri adapter; run the same contract suite against both real platform adapters.
+- [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; CI pending).
+- [ ] Prove real-browser persistence/quota/eviction behavior and implement the production SQLite/Tauri adapter; run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
 - [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
