@@ -12,6 +12,7 @@ on:
       - "tests/**"
       - "fixtures/**"
       - "native/**"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "playwright.config.ts"
@@ -27,6 +28,7 @@ on:
       - "tests/**"
       - "fixtures/**"
       - "native/**"
+      - "scripts/**"
       - "package.json"
       - "package-lock.json"
       - "playwright.config.ts"
@@ -46,8 +48,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Install dependencies
         run: npm install
+      - name: Install Python PDF diagnostics
+        run: python -m pip install PyMuPDF==1.26.7
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Install PDF and Qt build tools
@@ -74,14 +82,23 @@ jobs:
           cmake --build build/qt-renderer --parallel 2
           FONT_PATH="$(fc-match -f '%{file}' 'Noto Sans Arabic' | head -n 1)"
           test -n "$FONT_PATH"
-          ./build/qt-renderer/formstudio-qt-corpus fixtures/rendering-corpus.json artifacts/rendering-corpus-qt.pdf "$FONT_PATH"
+          ./build/qt-renderer/formstudio-qt-corpus fixtures/rendering-corpus.json artifacts/rendering-corpus-qt.pdf "$FONT_PATH" 2>&1 | tee artifacts/rendering-corpus-qt-diagnostics.txt
+          grep -Eq 'Source JSON U\+200C count: [1-9][0-9]*' artifacts/rendering-corpus-qt-diagnostics.txt
+          grep -Eq 'QTextDocument toRawText U\+200C count: [0-9]+' artifacts/rendering-corpus-qt-diagnostics.txt
           pdfinfo artifacts/rendering-corpus-qt.pdf | tee artifacts/rendering-corpus-qt-pdfinfo.txt
           PAGE_COUNT="$(pdfinfo artifacts/rendering-corpus-qt.pdf | awk '/^Pages:/ {print $2}')"
           test "$PAGE_COUNT" -ge 2
           pdftoppm -png -r 120 artifacts/rendering-corpus-qt.pdf artifacts/rendering-corpus-qt-page
           pdftotext -layout artifacts/rendering-corpus-qt.pdf artifacts/rendering-corpus-qt-poppler.txt
           grep -q "ROW-060" artifacts/rendering-corpus-qt-poppler.txt
-      - name: Upload PDF and visual corpus artifacts
+      - name: Collect cross-renderer PDF text diagnostics
+        run: |
+          python scripts/pdf_text_diagnostics.py \
+            --corpus fixtures/rendering-corpus.json \
+            --pdf artifacts/rendering-corpus-chromium.pdf \
+            --pdf artifacts/rendering-corpus-qt.pdf \
+            --output artifacts/pdf-text-diagnostics.json
+      - name: Upload PDF, visual, and text diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
