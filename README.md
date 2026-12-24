@@ -44,7 +44,9 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Template package format](docs/TEMPLATE_FORMAT.md)
 - [Security model](docs/SECURITY_MODEL.md)
 - [Technology evaluation](docs/TECHNOLOGY_EVALUATION.md)
-- [Roadmap](docs/ROADMAP.md)\n- [First invoice workflow](docs/INVOICE_WORKFLOW.md)\n- [Backup workflow](docs/BACKUP_WORKFLOW.md)
+- [Roadmap](docs/ROADMAP.md)
+- [First invoice workflow](docs/INVOICE_WORKFLOW.md)
+- [Backup workflow](docs/BACKUP_WORKFLOW.md)
 
 ## Current decisions | تصمیم‌های فعلی
 
