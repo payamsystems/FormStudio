@@ -1,7 +1,11 @@
 import { expect, test } from "@playwright/test";
 
 test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", async ({ page }) => {
+  const mainNavigations: string[] = [];
+  page.on("framenavigated", (frame) => { if (frame === page.mainFrame()) mainNavigations.push(frame.url()); });
+  page.on("console", (message) => console.log("browser-console:", message.type(), message.text()));
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   const result = await page.evaluate(async () => {
     const coreModuleUrl = new URL("/src/core/backup/encrypted-envelope.ts", location.origin).href;
     const providerModuleUrl = new URL("/src/platform/crypto/webcrypto-backup-provider.ts", location.origin).href;
@@ -28,6 +32,7 @@ test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", 
     };
   });
 
+  console.log("main-frame navigations:", mainNavigations, "current:", page.url());
   expect(result.workerAvailable).toBe(true);
   expect(result.passwordMatches).toBe(true);
   expect(result.recoveryMatches).toBe(true);
