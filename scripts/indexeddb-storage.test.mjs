@@ -215,7 +215,7 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
       fields: [
         { id: "name", type: "text", label: { "en-US": "Name" } },
         { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
-      { id: "attachments", type: "group", label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
+      { id: "attachments", type: "group", repeatable: true, label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
         { id: "attachments", type: "group", label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
       ],
     },
@@ -367,7 +367,7 @@ async function createWorkspaceBackup() {
     templateVersionId: template.id,
     templateVersion: template.version,
     templateContentSha256: template.contentSha256,
-    data: { name: "Restore me", attachment: { assetId: "asset-restore", mediaType: "application/pdf" }, attachments: { document: { assetId: "asset-restore", mediaType: "application/pdf" } } },
+    data: { name: "Restore me", attachment: { assetId: "asset-restore", mediaType: "application/pdf" }, attachments: [{ document: { assetId: "asset-restore", mediaType: "application/pdf" } }] },
     createdAt,
   };
   await adapter.records.createWithInitialRevision(record, revision);
@@ -423,7 +423,7 @@ test("restores a backup into a second workspace in the same database with full e
     assert.equal(revision.recordId, record.id);
     assert.equal(revision.templateVersionId, template.id);
     assert.equal(revision.data.attachment.assetId, asset.id);
-    assert.equal(revision.data.attachments.document.assetId, asset.id);
+    assert.equal(revision.data.attachments[0].document.assetId, asset.id);
     assert.equal(asset.id, "restored-5");
     assert.equal(asset.workspaceId, result.workspaceId);
     assert.equal(asset.fileName, "restore.pdf");
