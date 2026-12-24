@@ -180,7 +180,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           fields: [
             { id: "name", type: "text", label: { "en-US": "Name" } },
             { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
-            { id: "attachments", type: "group", label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
+            { id: "attachments", type: "group", repeatable: true, label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
           ],
         },
       };
@@ -207,7 +207,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
         templateVersionId: template.id,
         templateVersion: template.version,
         templateContentSha256: template.contentSha256,
-        data: { name: "Backup record", attachment: { assetId: "asset-backup", mediaType: "application/pdf" }, attachments: { document: { assetId: "asset-backup", mediaType: "application/pdf" } } },
+        data: { name: "Backup record", attachment: { assetId: "asset-backup", mediaType: "application/pdf" }, attachments: [{ document: { assetId: "asset-backup", mediaType: "application/pdf" } }] },
         createdAt,
       };
       await adapter.records.createWithInitialRevision(record, revision);
@@ -278,7 +278,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           restoredRevisionRecordId: restoredRevision.recordId,
           restoredRevisionTemplateVersionId: restoredRevision.templateVersionId,
           restoredDataAssetId: restoredRevision.data.attachment.assetId,
-          restoredNestedDataAssetId: restoredRevision.data.attachments.document.assetId,
+          restoredNestedDataAssetId: restoredRevision.data.attachments[0].document.assetId,
           restoredAssetId: restoredAsset.id,
           restoredWorkspaceName: restoredWorkspace.name,
           restoredTemplateWorkspaceId: restoredTemplate.workspaceId,
