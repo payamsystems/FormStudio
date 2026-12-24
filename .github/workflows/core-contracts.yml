@@ -3,7 +3,7 @@ name: Core Contracts
 on:
   push:
     branches:
-      - architecture/workspace-core-foundation
+      - "**"
     paths:
       - "src/core/**"
       - "schemas/**"
