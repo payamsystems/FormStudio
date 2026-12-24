@@ -271,9 +271,9 @@
               }
             },
             "defaultValue": {
-              "type": [
-                "string",
-                "array"
+              "anyOf": [
+                { "type": "string" },
+                { "type": "array" }
               ]
             }
           },
