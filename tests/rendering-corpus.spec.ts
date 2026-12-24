@@ -17,7 +17,7 @@ const corpus = JSON.parse(
 ) as { schemaVersion: string; fixtures: Fixture[] };
 
 const normalize = (value: string) =>
-  value.normalize("NFC").replace(/[\\s\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]/g, "");
+  value.normalize("NFC").replace(/[\s\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069]/g, "")
 
 test("shared Persian/English corpus renders and remains extractable in Chromium PDF", async ({ page }) => {
   await mkdir("artifacts", { recursive: true });
