@@ -153,7 +153,7 @@ function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction)
   if (!database.objectStoreNames.contains(STORE.records)) {
     records = database.createObjectStore(STORE.records, { keyPath: "id" });
   } else {
-    records = database.transaction!.objectStore(STORE.records);
+    records = upgradeTransaction.objectStore(STORE.records);
   }
   if (!records.indexNames.contains("byWorkspaceId")) records.createIndex("byWorkspaceId", "workspaceId", { unique: false });
 
@@ -161,7 +161,7 @@ function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction)
   if (!database.objectStoreNames.contains(STORE.revisions)) {
     revisions = database.createObjectStore(STORE.revisions, { keyPath: "id" });
   } else {
-    revisions = database.transaction!.objectStore(STORE.revisions);
+    revisions = upgradeTransaction.objectStore(STORE.revisions);
   }
   if (!revisions.indexNames.contains("byRecordId")) revisions.createIndex("byRecordId", "recordId", { unique: false });
   if (!revisions.indexNames.contains("byRecordRevision")) {
