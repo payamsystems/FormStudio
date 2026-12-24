@@ -43,6 +43,9 @@ export async function validateBackupPackage(
     if (descriptorIds.has(descriptor.id)) issues.push({ path: `/entries/${descriptor.id}/id`, message: "Duplicate entry ID." });
     descriptorPaths.add(path);
     descriptorIds.add(descriptor.id);
+    if (descriptor.kind === "asset" && descriptor.contentSha256 !== undefined && descriptor.contentSha256 !== descriptor.sha256) {
+      issues.push({ path: `/entries/${descriptor.id}/contentSha256`, message: "Asset content digest metadata must match the manifest SHA-256." });
+    }
     if (descriptor.sizeBytes > limits.maxEntryBytes) throw new BackupLimitExceededError(`Entry ${descriptor.id} exceeds the configured size limit.`);
     totalSize += descriptor.sizeBytes;
   }
@@ -66,7 +69,8 @@ export async function validateBackupPackage(
       continue;
     }
     if (payload.id !== descriptor.id || payload.kind !== descriptor.kind || payload.mediaType !== descriptor.mediaType
-      || payload.fileName !== descriptor.fileName) {
+      || payload.entityId !== descriptor.entityId || payload.fileName !== descriptor.fileName
+      || payload.contentSha256 !== descriptor.contentSha256 || payload.createdAt !== descriptor.createdAt) {
       issues.push({ path: `/entries/${descriptor.id}`, message: "Payload metadata does not match the manifest." });
     }
     if (!(payload.content instanceof Uint8Array)) {
