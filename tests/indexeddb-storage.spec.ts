@@ -148,7 +148,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
   const databaseName = `formstudio-browser-backup-${testInfo.testId.replace(/[^A-Za-z0-9_-]/gu, "-")}`;
   const targetDatabaseName = `${databaseName}-restore`;
   await page.goto("/");
-  const result = await page.evaluate(async ({ databaseName }) => {
+  const result = await page.evaluate(async ({ databaseName, targetDatabaseName }) => {
     const adapterUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
     const packageUrl = new URL("/src/core/backup/create-backup-package.ts", location.origin).href;
     const zipUrl = new URL("/src/core/backup/zip-store-codec.ts", location.origin).href;
@@ -291,7 +291,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
         request.addEventListener("error", () => reject(request.error), { once: true });
       });
     }
-  }, { databaseName });
+  }, { databaseName, targetDatabaseName });
 
   expect(result.snapshotCount).toBe(5);
   expect(result.manifestWorkspaceId).toBe("workspace-backup");
