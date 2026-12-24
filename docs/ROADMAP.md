@@ -29,11 +29,11 @@
 - [x] Implement the first accountless createWorkspace use case.
 - [x] Add focused workspace behavior tests and a core-boundary check.
 - [x] Define Template Schema 0.1.0 and package manifest schema 0.1.0 (PR #17 draft).
-- [x] Implement initial template validation and immutable publication use case (PR #17 draft; CI pending).
+- [x] Implement initial template validation and immutable publication use case (PR #17 draft; focused CI run #36 passed after strict-compatible schema correction).
 - [ ] Define draft editing/revision persistence and transaction guarantees.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
-- [ ] Define Record and RecordRevision contracts.
-- [ ] Define repository contract suite shared by all persistence adapters.
+- [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
+- [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).\n- [ ] Define repository contract suite shared by all persistence adapters.
 - [ ] Define portable workspace backup manifest, package and restore validation.
 - [ ] Validate localization package and direction contracts.
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
@@ -77,11 +77,11 @@
 - PR #14 contains the renderer-neutral Document Model 0.1.0 proposal; it is open and unmerged.
 - PR #15 records Architecture Baseline 1.0 on a separate documentation branch; it is open and unmerged.
 - PR #16 contains the Workspace Core Foundation and passed focused Core Contracts CI at code commit c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1.
-- PR #17 introduces the first Template Schema and immutable publication slice. CI run #22 passed the TypeScript build, Document Model tests (7/7), and Workspace tests (7/7), then failed during Template Schema compilation because Ajv strict mode required explicit object types for unevaluatedProperties. The schema was corrected in commit 4b97f9523a45d86d1ee3f71ea6f309f3999bb296; a rerun against that latest commit is not yet available, so template tests and boundary checks are not yet reported as passing.
+- PR #17 introduces Template Schema 0.1.0 and immutable publication. CI run #36 passed TypeScript build, Document Model tests (7/7), Workspace tests (7/7), Template tests (8/8), and core dependency-boundary checks. The strict-mode union-type issue was fixed by expressing the choice default as `anyOf`.
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
-- No first end-to-end invoice workflow has been completed.
+- PR #18 introduces the first Record/RecordRevision core slice; persistence adapters and a full invoice UI workflow are not yet implemented.\n- No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
 ## Release principles
