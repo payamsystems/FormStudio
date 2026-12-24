@@ -6,6 +6,17 @@ import { publishTemplateVersion } from "../core/template/publish-template-versio
 import type { TemplateVersion } from "../core/template/types.ts";
 import type { StorageAdapter } from "../core/storage/types.ts";
 import { IndexedDbStorageAdapterFactory } from "../platform/pwa/indexeddb-storage.ts";
+import { DEFAULT_BACKUP_ZIP_LIMITS, ZipStoreBackupPackageCodec } from "../core/backup/zip-store-codec.ts";
+import { EncryptedBackupEnvelopeCodec, isEncryptedBackupEnvelope } from "../core/backup/encrypted-envelope.ts";
+import {
+  commitPreparedWorkspaceBackupRestore,
+  discardPreparedWorkspaceBackupRestore,
+  exportWorkspaceBackup,
+  prepareWorkspaceBackupRestore,
+} from "../core/backup/workspace-backup-workflow.ts";
+import type { BackupExportResult, PreparedWorkspaceBackupRestore } from "../core/backup/workspace-backup-workflow.ts";
+import type { BackupUnlockCredential } from "../core/backup/encryption-types.ts";
+import { WebCryptoBackupEncryptionProvider } from "../platform/crypto/webcrypto-backup-provider.ts";
 import { createInvoiceTemplateDefinition, INVOICE_TEMPLATE_ID } from "./invoice-template.ts";
 
 type Locale = "fa" | "en";
@@ -78,6 +89,11 @@ let currentWorkspaceId = localStorage.getItem("formstudio.workspaceId") ?? "";
 let currentRecordId = "";
 let locale: Locale = localStorage.getItem("formstudio.locale") === "en" ? "en" : "fa";
 let notice = "";
+let zipCodec: ZipStoreBackupPackageCodec | undefined;
+let encryptedEnvelope: EncryptedBackupEnvelopeCodec | undefined;
+let pendingBackupExport: BackupExportResult | undefined;
+let pendingRestoreBytes: Uint8Array | undefined;
+let preparedRestore: PreparedWorkspaceBackupRestore | undefined;
 
 function t(key: keyof typeof copy.fa): string {
   return copy[locale][key];
@@ -134,6 +150,71 @@ async function ensureInvoiceTemplate(workspaceId: string): Promise<TemplateVersi
     repository: storage.templateVersions,
     fingerprint,
   });
+}
+
+const backupFingerprint = {
+  async sha256(content: Uint8Array): Promise<string> {
+    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(content));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  },
+};
+
+function backupDependencies() {
+  if (!storage.backupSnapshots || !storage.backupRestoreTarget || !zipCodec || !encryptedEnvelope) {
+    throw new Error(locale === "fa" ? "قابلیت پشتیبان‌گیری در این فضای ذخیره‌سازی در دسترس نیست." : "Backup is unavailable for this storage adapter.");
+  }
+  return {
+    snapshotSource: storage.backupSnapshots,
+    restoreTarget: storage.backupRestoreTarget,
+    fingerprint: backupFingerprint,
+    packageCodec: zipCodec,
+    encryptedEnvelope,
+    packageLimits: DEFAULT_BACKUP_ZIP_LIMITS,
+  };
+}
+
+function downloadBytes(bytes: Uint8Array, fileName: string, mediaType: string): void {
+  const blob = new Blob([bytes], { type: mediaType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function backupFileName(workspaceName: string, extension: string): string {
+  const base = workspaceName.normalize("NFC").replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 48) || "workspace";
+  return `formstudio-${base}-${new Date().toISOString().slice(0, 10)}.${extension}`;
+}
+
+function setBackupStatus(message: string, isError = false): void {
+  const element = root!.querySelector<HTMLDivElement>("#backup-status");
+  if (!element) return;
+  element.textContent = message;
+  element.dataset.state = isError ? "error" : "success";
+  element.hidden = false;
+}
+
+function discardBackupDialogState(): void {
+  if (pendingBackupExport) {
+    pendingBackupExport.bytes.fill(0);
+    pendingBackupExport = undefined;
+  }
+  if (preparedRestore) {
+    discardPreparedWorkspaceBackupRestore(preparedRestore);
+    preparedRestore = undefined;
+  }
+  pendingRestoreBytes?.fill(0);
+  pendingRestoreBytes = undefined;
 }
 
 function renderLineItem(item: InvoiceItem, index: number): string {
