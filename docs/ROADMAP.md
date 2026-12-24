@@ -20,7 +20,7 @@
 - [x] Define data-only templates and prohibit arbitrary template code.
 - [x] Define localization boundaries and Persian/English first-class requirements.
 - [x] Record desktop/PWA storage candidates and backup direction.
-- [ ] Complete threat model, encryption and backup key-recovery ADR.
+- [ ] Complete product-wide threat model and security review; backup encryption/key-recovery design is recorded in ADR-0011.
 - [ ] Complete licensing, ownership and bundled-font review.
 
 ## Phase 1 — Core contracts and local foundation
@@ -39,12 +39,12 @@
 - [ ] Prove full browser-process restart, quota/eviction and Firefox/WebKit behavior; implement the production SQLite/Tauri adapter and run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
-- [ ] Define encryption/key recovery and signature/trust policy; complete entity-ID remapping, cross-browser and cross-adapter restore verification.
+- [x] Define encrypted backup envelope 1.0.0, Argon2id password slot, optional recovery-key slot and re-wrapping semantics (ADR-0011; PR #26 draft).\n- [ ] Add worker-based KDF execution, real-browser/mobile performance validation, user-facing encrypted backup UX and signature/trust policy; complete entity-ID remapping and cross-adapter restore verification.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).
 - [x] Implement core atomic restore with new-workspace and replace-existing modes; test rollback on transaction conflict (PR #24; Core #207 and Chromium #38). New-workspace mode remaps workspaceId only; entity-ID remapping remains open.
-- [ ] Implement user-facing backup export/restore UI, full entity-ID remapping, encryption/key recovery, signatures/trust and cross-browser/cross-adapter recovery verification.
+- [ ] Implement user-facing backup export/restore UI, Worker-based KDF, recovery-key confirmation, full entity-ID remapping, signatures/trust and cross-browser/cross-adapter recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
