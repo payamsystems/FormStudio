@@ -391,6 +391,15 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
       return;
     }
     try {
+      const existingRecords = await storage.records.listByWorkspace(workspace!.id);
+      for (const existingRecord of existingRecords) {
+        if (existingRecord.id === currentRecordId) continue;
+        const existingRevision = await storage.records.getRevisionById(existingRecord.currentRevisionId);
+        const existingData = existingRevision?.data as InvoiceData | undefined;
+        if (existingData?.invoiceNumber === invoiceData.invoiceNumber) {
+          throw new Error(locale === "fa" ? "این شماره فاکتور قبلاً استفاده شده است." : "This invoice number is already in use.");
+        }
+      }
       if (currentRecordId) {
         const record = await storage.records.getById(currentRecordId);
         if (!record) throw new Error("The selected invoice no longer exists.");
