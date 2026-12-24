@@ -76,3 +76,17 @@ Reviewed the exact Qt v6.10.2 source file [src/gui/painting/qpdf.cpp](https://gi
 ## Revised bounded next experiment
 
 Test one per-text-run ActualText strategy, preferably using the Qt cluster-to-source-text information identified in the disabled Qt source path, or a PDF post-processing equivalent. Acceptance requires exact ZWNJ and logical Persian token recovery, intact LTR identifiers/email, correct page/paragraph selection granularity, and search/copy-paste in two independent viewers. The page-level probe is only feasibility evidence. If a per-run strategy cannot be validated in this one cycle, stop renderer micro-tuning and record the architecture decision plus explicit text-accessibility strategy.
+
+
+## Per-run ActualText overlay feasibility — local experiment
+
+- A local, uncommitted pypdf prototype wrapped the original Qt page content in an empty ActualText replacement, then added one invisible placeholder glyph per logical fixture block and table row, each with a UTF-16BE ActualText string. The placeholders are in text rendering mode 3; the visible page content remains unchanged.
+- Output: five-page PDF, SHA-256 `5ab3ae480bc66ae23db15dca2f0086a5992dde7f6953afa23d98b7deffb28eba`.
+- PyMuPDF 1.26.7 extracted all 33/33 corrected corpus required tokens exactly, preserved all 7 U+200C characters in the actual rendered Qt content, and `search_for` found the tested Persian, Latin-ID, email, and final-row tokens.
+- Raster comparison at 1.5× found zero differing pixels on all five pages: the visible PDF is pixel-identical to the original Qt output.
+- **Not accepted:** PyMuPDF reports degenerate zero-width search rectangles for the invisible ActualText placeholders, so mouse-selection geometry is not established. Poppler's pdftotext output also applies bidi presentation ordering. pdffonts reports an xref reconstruction warning in this experimental output. No desktop PDF viewer test has been performed. This is a promising extraction/search feasibility proof, not a production-ready solution.
+- Corrected two corpus expectation mismatches: RTL-03 now expects the exact combining-mark sequence `کِتابخانهٔ`; PAGE-01 expects Latin `60`, matching the generator's QString::number output. This fixture correction is committed separately and its new CI run is pending.
+
+## Remaining bounded acceptance
+
+The only remaining renderer-text experiment is to attach ActualText to the original shaped text runs (rather than synthetic invisible placeholders), following the cluster-to-source mapping pattern found in Qt's disabled source branch. Require exact extraction, non-degenerate selection geometry, intact visual output, valid PDF structure, and two independent viewer search/copy-paste checks. If this cannot be validated in one focused cycle, record the architecture decision and move to product-core work with an explicit text-accessibility requirement.
