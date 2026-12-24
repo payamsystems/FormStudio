@@ -352,7 +352,9 @@ class IndexedDbTemplateDraftRepository implements TemplateDraftRepository {
       || draft.updatedAt < draft.createdAt) {
       throw new StorageCorruptionError("Template draft metadata or definition is invalid.");
     }
-    await runTransaction(this.database, this.isClosed, STORE.templateDrafts, "readwrite", async (transaction) => {
+    await runTransaction(this.database, this.isClosed, [STORE.templateDrafts, STORE.workspaces], "readwrite", async (transaction) => {
+      const workspace = await requestResult(transaction.objectStore(STORE.workspaces).get(draft.workspaceId));
+      if (!workspace) throw new StorageConflictError("Template draft workspace does not exist.");
       const store = transaction.objectStore(STORE.templateDrafts);
       const existing = await requestResult(store.get(draft.id)) as TemplateDraft | undefined;
       const byTemplate = await requestResult(store.index("byWorkspaceTemplate").get([draft.workspaceId, draft.templateId])) as TemplateDraft | undefined;
