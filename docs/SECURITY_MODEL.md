@@ -36,7 +36,7 @@ If Tauri is selected, expose only narrowly scoped commands and capabilities. App
 
 ## 5. Local data protection
 
-The exported backup has a separate encrypted-envelope design (ADR-0011): AES-256-GCM chunk authentication, Argon2id password wrapping, and an optional independent recovery-key slot. This does not encrypt the live IndexedDB/SQLite workspace or attachments at rest. The encrypted-backup core implementation is Draft PR #26; Core Contracts run #281 and real Chromium Worker/WebCrypto run #61 passed. Device performance review, cryptographic review, and user-facing recovery confirmation remain release gates. Do not claim the whole application or local database is encrypted. If both passphrase and recovery key are lost, the backup is unrecoverable; there is no server escrow.
+The exported backup has a separate encrypted-envelope design (ADR-0011): AES-256-GCM chunk authentication, Argon2id password wrapping, and an optional independent recovery-key slot. This does not encrypt the live IndexedDB/SQLite workspace or attachments at rest. The encrypted-backup core implementation is Draft PR #26; Core Contracts run #284 and real Chromium Worker/WebCrypto run #63 passed. Device performance review, cryptographic review, and user-facing recovery confirmation remain release gates. Do not claim the whole application or local database is encrypted. If both passphrase and recovery key are lost, the backup is unrecoverable; there is no server escrow.
 
 ## 6. Document integrity and certificates
 
