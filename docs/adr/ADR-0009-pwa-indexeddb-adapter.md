@@ -1,6 +1,6 @@
 # ADR-0009: First PWA IndexedDB Storage Adapter
 
-- **Status:** Accepted for the first PWA adapter implementation slice; IndexedDB remains a platform candidate, not a final cross-platform storage decision.
+- **Status:** Accepted for the first PWA adapter implementation slice; CI run #98 passed. IndexedDB remains a platform candidate, not a final cross-platform storage decision.
 - **Date:** 2026-12-24
 - **Related:** ADR-0004, ADR-0005, ADR-0007, ADR-0008
 
@@ -18,6 +18,8 @@ The shared core now defines Workspace, TemplateVersion, Record/Revision and Asse
 6. Close old database connections on `versionchange`; future schema changes must use explicit versioned migrations.
 7. Run the same reusable storage contract suite against this adapter using fake-indexeddb in Node tests, then add real-browser persistence/quota tests before claiming PWA production readiness.
 8. Do not claim consistent backup export until a point-in-time snapshot implementation exists; do not claim atomic restore until a real restore target is implemented.
+
+Core Contracts CI run #98 passed on code commit `dd2b6ec72ccaed5272666ac05203e6ad11942432`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5, ZIP 9/9, IndexedDB 13/13 and dependency-boundary check.
 
 ## Consequences
 
