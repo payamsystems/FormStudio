@@ -401,8 +401,8 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
 
       if (!workspace) throw new BackupValidationError([{ path: "/workspaceId", message: "Workspace does not exist." }]);
 
-      const templateById = new Map(templates.map((template) => [template.id, template]));
-      const recordsById = new Map(records.map((record) => [record.id, record]));
+      const templateById = new Map(templates.map((template) => [template.id, template] as const));
+      const recordsById = new Map(records.map((record) => [record.id, record] as const));
       const revisionsByRecord = new Map<string, RecordRevision[]>();
       for (const revision of revisions) {
         if (revision.workspaceId !== workspaceId || !recordsById.has(revision.recordId)) {
