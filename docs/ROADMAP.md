@@ -32,12 +32,21 @@
 - [x] Inspect Chromium Blink's HarfBuzz shaping path and Skia Paragraph/PDF implementation and RTL tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
 - [x] Complete shared renderer-neutral Persian/English corpus and reproducible Chromium comparison harness.
 - [ ] Complete Chromium PDF validation (**in progress**): CI and visual review are complete, but Persian text extraction/copy-paste semantics remain unresolved.
-- [ ] Implement Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter consuming the same corpus.
+- [ ] Implement and validate Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter consuming the same corpus (**source added in PR #13; CI/runtime evidence pending**).
 - [ ] Compare Qt and Chromium visual output, pagination, font behavior, PDF text extraction, and copy/paste in independent viewers.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
 - [ ] Demonstrate local persistence, backup, and restore.
 - [ ] Record evidence and make an explicit technology decision.
+
+### Current active increment — Qt adapter added
+
+Branch: `poc/qt-rendering-corpus-adapter` (stacked on PR #12).
+
+- Added `native/qt-renderer/main.cpp` and CMake target. The adapter reads the same JSON corpus, converts inline `bdi` runs to Unicode directional isolates, and writes an A4 PDF through Qt 6 QTextDocument/QPdfWriter.
+- Added a README describing the HTML-subset constraints, font fallback, build instructions, and evidence boundaries.
+- Extended focused CI to install Qt 6 and Noto fonts, compile the adapter, generate a second PDF, check multi-page output, and verify the final row text.
+- **Pending:** CI has not yet confirmed the Qt build or output. Do not claim Qt runtime parity or select a renderer before reviewing the Qt PDF and its extracted text.
 
 ### Current active increment
 
