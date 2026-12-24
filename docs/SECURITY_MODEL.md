@@ -57,7 +57,8 @@ Collect only data needed for the user's workflow. Make export, backup, retention
 - Invalid schemas and rule-evaluation resource exhaustion.
 - File type spoofing and unsafe attachment handling.
 - Privilege-boundary tests for desktop commands.
-- Backup/restore integrity and access control.\n- Encrypted backup: independent Argon2id vector, wrong-passphrase/recovery-key handling, AES-GCM chunk tampering/reordering/truncation, KDF parameter allowlist, recovery-key rotation, Worker behavior, and lower-memory device performance.
+- Backup/restore integrity and access control.
+- Encrypted backup: independent Argon2id vector, wrong-passphrase/recovery-key handling, AES-GCM chunk tampering/reordering/truncation, KDF parameter allowlist, recovery-key rotation, Worker behavior, and lower-memory device performance.
 - Dependency and build artifact scanning.
 - Verification and revocation behavior if certificate validation is implemented.
 
