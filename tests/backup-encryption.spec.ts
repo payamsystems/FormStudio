@@ -31,5 +31,4 @@ test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", 
   expect(result.recoveryMatches).toBe(true);
   expect(result.hasRecoveryKey).toBe(true);
   expect(result.elapsedMs).toBeLessThan(15_000);
-  test.info().annotations.push({ type: "argon2id-worker-round-trip-ms", description: String(result.elapsedMs) });
 });
