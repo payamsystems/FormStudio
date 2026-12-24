@@ -77,6 +77,32 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     assert.deepEqual(await adapter.templateVersions.getLatestVersion(second.workspaceId, second.templateId), second);
   });
 
+  test(`${suiteName}: editable template drafts are workspace-scoped and can be saved, reopened and deleted`, async (t) => {
+    const adapter = await createAdapter();
+    t.after(() => adapter.close());
+    const definition = templateVersion().definition;
+    const draft = {
+      id: "template-draft-1",
+      workspaceId: "workspace-1",
+      templateId: definition.templateId,
+      definition,
+      createdAt: "2026-12-24T00:00:00.000Z",
+      updatedAt: "2026-12-24T00:00:00.000Z",
+    };
+    await adapter.templateDrafts.save(draft);
+    assert.deepEqual(await adapter.templateDrafts.getById(draft.id), draft);
+    assert.deepEqual(await adapter.templateDrafts.getByTemplateId(draft.workspaceId, draft.templateId), draft);
+    assert.deepEqual(await adapter.templateDrafts.listByWorkspace(draft.workspaceId), [draft]);
+    const updated = { ...draft, updatedAt: "2026-12-24T00:01:00.000Z", definition: {
+      ...definition, fields: [...definition.fields, { id: "email", type: "text", label: { "en-US": "Email" } }],
+    } };
+    await adapter.templateDrafts.save(updated);
+    assert.deepEqual(await adapter.templateDrafts.getById(draft.id), updated);
+    await assert.rejects(adapter.templateDrafts.save({ ...updated, id: "other-draft" }));
+    await adapter.templateDrafts.delete(draft.id);
+    assert.equal(await adapter.templateDrafts.getById(draft.id), null);
+  });
+
   test(`${suiteName}: record and initial revision persist atomically and remain readable`, async (t) => {
     const adapter = await createAdapter();
     t.after(() => adapter.close());
