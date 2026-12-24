@@ -456,7 +456,8 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
         const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
         if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1
           || revision.workspaceId !== workspaceId || revision.templateId !== record.templateId
-          || revision.templateVersionId !== record.templateVersionId || revision.templateVersion !== record.templateVersion)
+          || revision.templateVersionId !== record.templateVersionId || revision.templateVersion !== record.templateVersion
+          || revision.templateContentSha256 !== template.contentSha256)
           || history[history.length - 1].id !== record.currentRevisionId) {
           throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or does not match its current pointer." }]);
         }
