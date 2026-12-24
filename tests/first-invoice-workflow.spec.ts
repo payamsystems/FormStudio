@@ -47,5 +47,5 @@ test("creates, persists, revises and isolates invoices in local workspaces", asy
 
   await page.locator("#workspace-select").selectOption({ label: "My FormStudio workspace" });
   await expect(page.locator("#record-list")).toContainText("INV-2026-0001");
-  await expect(page.locator("#record-list")).toContainText("Aftab Technology Group");
+  await expect(page.locator("#record-list")).toContainText("گروه فناوری آفتاب");
 });
