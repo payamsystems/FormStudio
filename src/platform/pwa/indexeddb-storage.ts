@@ -489,13 +489,15 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       const recordRequest = requestResult(transaction.objectStore(STORE.records).index("byWorkspaceId").getAll(workspaceId));
       const revisionRequest = requestResult(transaction.objectStore(STORE.revisions).index("byWorkspaceId").getAll(workspaceId));
       const assetRequest = requestResult(transaction.objectStore(STORE.assets).index("byWorkspaceId").getAll(workspaceId));
-      const [workspace, templates, records, revisions, assets] = await Promise.all([
+      const draftRequest = requestResult(transaction.objectStore(STORE.templateDrafts).index("byWorkspaceId").getAll(workspaceId));
+      const [workspace, templates, records, revisions, assets, drafts] = await Promise.all([
         workspaceRequest,
         templateRequest,
         recordRequest,
         revisionRequest,
         assetRequest,
-      ]) as [Workspace | undefined, TemplateVersion[], FormRecord[], RecordRevision[], StoredAsset[]];
+        draftRequest,
+      ]) as [Workspace | undefined, TemplateVersion[], FormRecord[], RecordRevision[], StoredAsset[], TemplateDraft[]];
 
       if (!workspace) throw new BackupValidationError([{ path: "/workspaceId", message: "Workspace does not exist." }]);
 
@@ -507,6 +509,12 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
         }
       }
       const recordsById = new Map(records.map((record) => [record.id, record] as const));
+      for (const draft of drafts) {
+        const validation = validateTemplateDefinition(draft.definition);
+        if (draft.workspaceId !== workspaceId || draft.templateId !== draft.definition.templateId || !validation.valid) {
+          throw new BackupValidationError([{ path: "/templateDrafts/" + draft.id, message: "Snapshot contains an invalid or cross-workspace template draft." }, ...validation.issues]);
+        }
+      }
       const revisionsByRecord = new Map<string, RecordRevision[]>();
       for (const revision of revisions) {
         if (revision.workspaceId !== workspaceId || !recordsById.has(revision.recordId)) {
@@ -574,6 +582,17 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
           `templates/${hex(template.templateId)}/${hex(template.version)}.json`,
           "template-version/0.1.0",
           template,
+        ));
+      });
+      drafts.sort((left, right) => left.templateId.localeCompare(right.templateId));
+      drafts.forEach((draft, index) => {
+        entries.push(jsonEntry(
+          `template-draft-${index}`,
+          draft.id,
+          "template-draft",
+          `drafts/${hex(draft.templateId)}.json`,
+          "template-draft/0.1.0",
+          draft,
         ));
       });
       records.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
@@ -687,6 +706,7 @@ function generateRestoreId(idGenerator: IdGenerator, used: Set<string>): string 
 interface ParsedBackupEntities {
   readonly workspace: Workspace;
   readonly templates: readonly TemplateVersion[];
+  readonly drafts: readonly TemplateDraft[];
   readonly records: readonly FormRecord[];
   readonly revisions: readonly RecordRevision[];
   readonly assets: readonly StoredAsset[];
@@ -706,6 +726,7 @@ function decodeBackupJson<T>(entry: BackupPayloadEntry, expectedSchemaVersion: s
 function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
   let workspace: Workspace | undefined;
   const templates: TemplateVersion[] = [];
+  const drafts: TemplateDraft[] = [];
   const records: FormRecord[] = [];
   const revisions: RecordRevision[] = [];
   const assets: StoredAsset[] = [];
@@ -733,6 +754,18 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
         registerEntity(entry.kind, entry.entityId, entry.id);
         if (value.id !== entry.entityId) throw new BackupValidationError([{ path: `/entries/${entry.id}/entityId`, message: "Template version entity ID does not match its payload." }]);
         templates.push(value);
+        break;
+      }
+      case "template-draft": {
+        const value = decodeBackupJson<TemplateDraft>(entry, "template-draft/0.1.0");
+        const validation = validateTemplateDefinition(value.definition);
+        registerEntity(entry.kind, entry.entityId, entry.id);
+        if (value.id !== entry.entityId || value.workspaceId !== pkg.manifest.workspaceId
+          || value.templateId !== value.definition.templateId || !validation.valid
+          || !Number.isFinite(Date.parse(value.createdAt)) || !Number.isFinite(Date.parse(value.updatedAt))) {
+          throw new BackupValidationError([{ path: "/entries/" + entry.id, message: "Template draft is invalid or belongs to another workspace." }, ...validation.issues]);
+        }
+        drafts.push(value);
         break;
       }
       case "record": {
@@ -825,7 +858,7 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
     }
   }
 
-  return { workspace, templates, records, revisions, assets };
+  return { workspace, templates, drafts, records, revisions, assets };
 }
 
 class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
@@ -873,6 +906,7 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
     const recordIds = createMap(parsed.records.map((value) => value.id));
     const revisionIds = createMap(parsed.revisions.map((value) => value.id));
     const assetIds = createMap(parsed.assets.map((value) => value.id));
+    const draftIds = createMap(parsed.drafts.map((value) => value.id));
     const sourceTemplates = new Map(parsed.templates.map((value) => [value.id, value] as const));
 
     const workspace: Workspace = { ...parsed.workspace, id: targetWorkspaceId };
@@ -914,6 +948,7 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
       if (mode === "replace-existing") {
         if (!existing) throw new BackupValidationError([{ path: "/workspaceId", message: "Replace-existing restore requires the target workspace to exist." }]);
         await this.deleteWorkspaceEntries(transaction, STORE.templateVersions, targetWorkspaceId);
+        await this.deleteWorkspaceEntries(transaction, STORE.templateDrafts, targetWorkspaceId);
         await this.deleteWorkspaceEntries(transaction, STORE.records, targetWorkspaceId);
         await this.deleteWorkspaceEntries(transaction, STORE.revisions, targetWorkspaceId);
         await this.deleteWorkspaceEntries(transaction, STORE.assets, targetWorkspaceId);
@@ -924,10 +959,12 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
       }
 
       const templateStore = transaction.objectStore(STORE.templateVersions);
+      const draftStore = transaction.objectStore(STORE.templateDrafts);
       const recordStore = transaction.objectStore(STORE.records);
       const revisionStore = transaction.objectStore(STORE.revisions);
       const assetStore = transaction.objectStore(STORE.assets);
       for (const template of templates) await requestResult(templateStore.add(template));
+      for (const draft of parsed.drafts) await requestResult(draftStore.add({ ...draft, id: draftIds.get(draft.id)!, workspaceId: targetWorkspaceId }));
       for (const record of records) await requestResult(recordStore.add(record));
       for (const revision of revisions) await requestResult(revisionStore.add(revision));
       for (const asset of assets) await requestResult(assetStore.add(asset));
