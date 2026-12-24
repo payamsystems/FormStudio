@@ -422,6 +422,12 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       if (!workspace) throw new BackupValidationError([{ path: "/workspaceId", message: "Workspace does not exist." }]);
 
       const templateById = new Map(templates.map((template) => [template.id, template] as const));
+      for (const template of templates) {
+        const validation = validateTemplateDefinition(template.definition);
+        if (template.workspaceId !== workspaceId || template.status !== "published" || !validation.valid) {
+          throw new BackupValidationError([{ path: `/templates/${template.id}`, message: "Snapshot contains an invalid or cross-workspace template version." }, ...validation.issues]);
+        }
+      }
       const recordsById = new Map(records.map((record) => [record.id, record] as const));
       const revisionsByRecord = new Map<string, RecordRevision[]>();
       for (const revision of revisions) {
@@ -431,6 +437,14 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
         const history = revisionsByRecord.get(revision.recordId) ?? [];
         history.push(revision);
         revisionsByRecord.set(revision.recordId, history);
+      }
+
+      const assetIds = new Set(assets.map((asset) => asset.id));
+      for (const asset of assets) {
+        if (asset.workspaceId !== workspaceId || asset.sizeBytes !== asset.content.byteLength
+          || !/^[a-f0-9]{64}$/u.test(asset.contentSha256) || !Number.isFinite(Date.parse(asset.createdAt))) {
+          throw new BackupValidationError([{ path: `/assets/${asset.id}`, message: "Snapshot contains invalid or cross-workspace asset metadata." }]);
+        }
       }
 
       for (const record of records) {
@@ -445,6 +459,14 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
           || revision.templateVersionId !== record.templateVersionId || revision.templateVersion !== record.templateVersion)
           || history[history.length - 1].id !== record.currentRevisionId) {
           throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or does not match its current pointer." }]);
+        }
+        for (const revision of history) {
+          validateRecordData(template, revision.data);
+          for (const assetId of collectAssetReferences(template.definition.fields, revision.data)) {
+            if (!assetIds.has(assetId)) {
+              throw new BackupValidationError([{ path: `/revisions/${revision.id}`, message: `Referenced asset ${assetId} is missing from the workspace snapshot.` }]);
+            }
+          }
         }
       }
 
