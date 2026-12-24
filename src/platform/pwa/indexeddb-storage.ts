@@ -415,12 +415,14 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
 
       for (const record of records) {
         const template = templateById.get(record.templateVersionId);
-        if (!template || template.workspaceId !== workspaceId || template.templateId !== record.templateId
+        if (record.workspaceId !== workspaceId || !template || template.workspaceId !== workspaceId || template.templateId !== record.templateId
           || template.version !== record.templateVersion) {
           throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record does not reference an exact template version in this workspace." }]);
         }
         const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
-        if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1)
+        if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1
+          || revision.workspaceId !== workspaceId || revision.templateId !== record.templateId
+          || revision.templateVersionId !== record.templateVersionId || revision.templateVersion !== record.templateVersion)
           || history[history.length - 1].id !== record.currentRevisionId) {
           throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or does not match its current pointer." }]);
         }
@@ -438,7 +440,10 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       const hex = (value: string): string => Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
       entries.push(jsonEntry("workspace-0", "workspace", "workspace/workspace.json", "workspace/0.1.0", workspace));
-      templates.sort((left, right) => left.templateId < right.templateId ? -1 : left.templateId > right.templateId ? 1 : left.version < right.version ? -1 : 1);
+      templates.sort((left, right) => {
+        if (left.templateId !== right.templateId) return left.templateId < right.templateId ? -1 : 1;
+        return compareTemplateVersions(left.version, right.version);
+      });
       templates.forEach((template, index) => {
         entries.push(jsonEntry(
           `template-version-${index}`,
