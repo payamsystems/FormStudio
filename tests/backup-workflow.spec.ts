@@ -25,7 +25,7 @@ test("real Chromium exports an encrypted IndexedDB workspace and atomically rest
       databaseName,
       fingerprint,
     }).open();
-    let target: Awaited<ReturnType<InstanceType<typeof IndexedDbStorageAdapterFactory>["open"]>> | undefined;
+    let targetForCleanup: { close(): Promise<void> } | undefined;
 
     try {
       const workspace = { id: "workspace-backup", name: "Backup workspace", status: "active", createdAt, updatedAt: createdAt };
@@ -125,12 +125,13 @@ test("real Chromium exports an encrypted IndexedDB workspace and atomically rest
       });
 
       let restoreSequence = 0;
-      target = await new IndexedDbStorageAdapterFactory({
+      const target = await new IndexedDbStorageAdapterFactory({
         factory: indexedDB,
         databaseName: targetDatabaseName,
         fingerprint,
         idGenerator: { next: () => `browser-restored-${++restoreSequence}` },
       }).open();
+      targetForCleanup = target;
       const targetDependencies = {
         snapshotSource: target.backupSnapshots,
         restoreTarget: target.backupRestoreTarget,
@@ -185,7 +186,7 @@ test("real Chromium exports an encrypted IndexedDB workspace and atomically rest
         restoredSnapshotIncludesPrivate: restoredSnapshot.entries.some((entry: { fileName?: string }) => entry.fileName === "private.pdf"),
       };
     } finally {
-      await target?.close();
+      await targetForCleanup?.close();
       await source.close();
       for (const name of [databaseName, targetDatabaseName]) {
         await new Promise<void>((resolve, reject) => {
