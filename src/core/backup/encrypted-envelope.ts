@@ -16,7 +16,7 @@ const MAGIC_TEXT = "FSBENC01";
 const MAGIC = new TextEncoder().encode(MAGIC_TEXT);
 const FORMAT_VERSION = "1.0.0";
 const CIPHER = "AES-256-GCM";
-const CHUNK_SIZE = 1024 * 1024;
+const CHUNK_SIZE = 1024 * 1024 as const;
 const TAG_BYTES = 16;
 const DEK_BYTES = 32;
 const SALT_BYTES = 16;
@@ -43,9 +43,9 @@ export const DEFAULT_BACKUP_ENCRYPTION_LIMITS: BackupEncryptionLimits = Object.f
 interface PasswordKeySlot {
   readonly kind: "password";
   readonly kdf: "Argon2id-v1.3";
-  readonly memoryKiB: 19_456;
-  readonly iterations: 2;
-  readonly parallelism: 1;
+  readonly memoryKiB: number;
+  readonly iterations: number;
+  readonly parallelism: number;
   readonly salt: string;
   readonly nonce: string;
   readonly wrappedKey: string;
