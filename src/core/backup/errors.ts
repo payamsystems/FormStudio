@@ -1,7 +1,10 @@
 export class BackupValidationError extends Error {
-  constructor(readonly issues: readonly { readonly path: string; readonly message: string }[]) {
+  readonly issues: readonly { readonly path: string; readonly message: string }[];
+
+  constructor(issues: readonly { readonly path: string; readonly message: string }[]) {
     super("Backup package failed validation.");
     this.name = "BackupValidationError";
+    this.issues = issues;
   }
 }
 
