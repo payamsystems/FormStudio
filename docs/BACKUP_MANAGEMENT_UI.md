@@ -1,6 +1,6 @@
 # Backup Management UI | رابط پشتیبان‌گیری و بازیابی
 
-**Status:** Implemented in Draft PR #29. Core Contracts run #350 passed, including prepared-restore lifecycle tests. Real Chromium browser validation of the UI is pending in IndexedDB Browser Validation run #91.
+**Status:** Implemented in Draft PR #29. Core Contracts run #350 passed, including prepared-restore lifecycle tests. Real Chromium browser validation of the UI is pending in IndexedDB Browser Validation run #94.
 
 ## Encrypted export
 
