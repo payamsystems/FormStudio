@@ -94,6 +94,7 @@ test("reports IndexedDB capabilities and schema version", async () => {
   assert.equal(adapter.capabilities.atomicTransactions, true);
   assert.equal(adapter.capabilities.binaryAssets, true);
   assert.equal(adapter.capabilities.consistentBackupExport, true);
+  assert.equal(adapter.capabilities.atomicBackupRestore, true);
   await adapter.close();
 });
 
