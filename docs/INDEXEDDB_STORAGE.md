@@ -30,7 +30,7 @@ Published template versions are append-only and exact historical versions remain
 
 The adapter reports atomic transactions, binary assets and normal persistence across browser restarts. It now provides a consistent point-in-time workspace backup snapshot through one read-only transaction across all relevant stores. IndexedDB data remains subject to browser profile deletion, user-cleared site data, quota pressure and browser eviction. A successful fake-indexeddb test does not prove real-browser durability or quota behavior.
 
-The adapter reports `consistentBackupExport: true` because the snapshot source is implemented. The PWA must still expose backup/export before users rely on the browser database for irreplaceable records. A future host-level integration may request persistent storage through the browser Storage API, but that is not implemented here.
+The adapter reports `consistentBackupExport: true` because the snapshot source is implemented. Core Contracts run #145 passed the workspace-scoped snapshot/ZIP tests, and Chromium Browser run #5 passed the real browser snapshot-to-ZIP test (3/3 total). The PWA must still expose backup/export before users rely on the browser database for irreplaceable records. A future host-level integration may request persistent storage through the browser Storage API, but that is not implemented here.
 
 ## Test evidence and limitations
 
