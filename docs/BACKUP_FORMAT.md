@@ -43,7 +43,7 @@ Optional encrypted export wraps the entire ZIP Store archive in a versioned `FSB
 
 If both passphrase and recovery key are lost, the backup cannot be recovered. The application does not provide server escrow or a hidden master key. Key-slot rotation authenticates the existing chunks and re-wraps the DEK without re-encrypting the ZIP payload.
 
-The current implementation is a core capability only. The browser KDF Worker and Vite pre-bundling are implemented in PR #26. Real Chromium Worker/WebCrypto run #61 passed 1/1; lower-memory/mobile benchmarking, user-facing export/restore UX and cross-browser validation remain release gates. Plaintext export remains explicit and must never be used as a silent fallback.
+The current implementation is a core capability only. The browser KDF Worker and Vite pre-bundling are implemented in PR #26. Real Chromium Worker/WebCrypto run #63 passed 1/1; lower-memory/mobile benchmarking, user-facing export/restore UX and cross-browser validation remain release gates. Plaintext export remains explicit and must never be used as a silent fallback.
 
 ## Security and integrity limits
 
