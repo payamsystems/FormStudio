@@ -53,7 +53,17 @@ Branch: `poc/qt-rendering-corpus-adapter`.
 - The Qt CI job installs Qt 6, Noto fonts, CMake, and Poppler; builds the C++ adapter; generates a second PDF; checks that it is multi-page; and verifies that the final row identifier can be extracted.
 - Font parity is not yet exact: Chromium uses bundled Fontsource WOFF assets, while the initial Qt CI job registers a system Noto Sans Arabic font. Record actual font file and version before drawing cross-renderer conclusions.
 
-**Evidence boundary:** source and workflow are committed, but Qt CI has not yet been confirmed. No Qt PDF has been visually inspected. A successful compile/PDF export will not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste.
+**Initial runtime evidence — CI run #29 (before the table-direction fix):**
+
+- Qt 6.10.2 compiled successfully and generated a 5-page A4 PDF from the shared corpus.
+- The 60-row table spans pages 3–5; repeated table headers are present, and rows 1–60 are present.
+- All five pages were rasterized locally and visually inspected. Persian text, joining, long wrapping, mixed RTL/LTR runs, and numeric fields are readable in this first Qt output.
+- Visual inspection found a real layout defect: Qt placed the RTL table columns in left-to-right order, unlike the Chromium output. The adapter now explicitly applies `QTextTableFormat::setLayoutDirection(Qt::RightToLeft)`; CI run #35 is pending to verify this correction and produce uploaded page images.
+- Poppler extraction of the first Qt PDF yielded normalized Persian presentation forms, but the extracted text contained **zero U+200C ZWNJ characters** even though the source corpus includes ZWNJ. This is a material semantic limitation to investigate. The CI smoke test currently checks the final row identifier, not ZWNJ preservation.
+- Qt PDF SHA-256: `151200bc232bf0ca3763daa4ccca2e71696293ba053a53af734fec15ac8da8d2`. Artifact #17751290445, digest `sha256:40c6bf92238b4b06b68152485b39d5f154278e3551cbd869ef850c1421523e76`.
+- Font parity is not exact: Chromium uses bundled Fontsource WOFF assets; Qt registers the runner's system Noto Sans Arabic font.
+
+A successful compile/PDF export does not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste. The corrected RTL table output and ZWNJ preservation still require review.
  
 ## Comparison gates
 
