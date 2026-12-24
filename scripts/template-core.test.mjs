@@ -28,6 +28,7 @@ function deps(overrides = {}) {
     idGenerator: { next: () => `template-version:${state.versions.length + 1}` },
     fingerprint: { sha256: async () => "a".repeat(64) },
     repository: {
+      getVersion: async (templateId, version) => state.versions.find((v) => v.templateId === templateId && v.version === version) ?? null,
       getLatestVersion: async (templateId) => state.versions.filter((v) => v.templateId === templateId).sort((a,b) => b.version.localeCompare(a.version))[0] ?? null,
       publish: async (version) => { state.versions.push(version); },
     },
