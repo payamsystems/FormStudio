@@ -1,6 +1,5 @@
 import { createRecord } from "../core/record/create-record.ts";
 import { reviseRecord } from "../core/record/revise-record.ts";
-import type { RecordData, FormRecord, RecordRevision } from "../core/record/types.ts";
 import { createWorkspace } from "../core/workspace/create-workspace.ts";
 import type { Workspace } from "../core/workspace/types.ts";
 import { publishTemplateVersion } from "../core/template/publish-template-version.ts";
@@ -167,7 +166,7 @@ function renderPreview(data: InvoiceData, workspace: Workspace, revisionNumber?:
     </tr>`).join("");
 
   return `
-    <article class="invoice-paper" data-testid="invoice-preview" lang="${locale === "fa" ? "fa-IR" : "en-US}" dir="${locale === "fa" ? "rtl" : "ltr"}">
+    <article class="invoice-paper" data-testid="invoice-preview" lang="${locale === "fa" ? "fa-IR" : "en-US"}" dir="${locale === "fa" ? "rtl" : "ltr"}">
       <header class="paper-header">
         <div class="paper-brand"><div class="paper-mark">FS</div><div><strong>FormStudio</strong><small>PAYAM SYSTEM</small></div></div>
         <div class="paper-title"><h2>${locale === "fa" ? "فاکتور" : "Invoice"}</h2><p>${t("draft")}</p></div>
@@ -195,7 +194,8 @@ function renderPreview(data: InvoiceData, workspace: Workspace, revisionNumber?:
 }
 
 function renderEditor(data: InvoiceData, workspace: Workspace, revisionNumber?: number): string {
-  const rows = (data.items.length ? data.items : [{ description: "", quantity: 1, unitPrice: 0 }])
+  const itemRows = Array.isArray(data.items) ? data.items : [];
+  const rows = (itemRows.length ? itemRows : [{ description: "", quantity: 1, unitPrice: 0 }])
     .map(renderLineItem).join("");
   return `
     <section class="editor-layout">
