@@ -27,6 +27,8 @@ on:
       - "**"
     paths:
       - "src/core/**"
+      - "src/platform/pwa/**"
+      - "scripts/indexeddb-storage.test.mjs"
       - "schemas/**"
       - "fixtures/document-model/**"
       - "scripts/document-model.test.mjs"
