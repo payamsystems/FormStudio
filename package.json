@@ -20,7 +20,8 @@
     "test:indexeddb": "node --experimental-strip-types --test scripts/indexeddb-storage.test.mjs",
     "test:indexeddb:browser": "playwright test tests/indexeddb-storage.spec.ts",
     "test:backup-encryption": "node --experimental-strip-types --test scripts/backup-encryption.test.mjs",
-    "test:backup-encryption:browser": "playwright test tests/backup-encryption.spec.ts"
+    "test:backup-encryption:browser": "playwright test tests/backup-encryption.spec.ts",
+    "test:backup-workflow": "node --experimental-strip-types --test scripts/backup-workflow.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
