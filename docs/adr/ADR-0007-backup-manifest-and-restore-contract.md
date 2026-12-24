@@ -1,6 +1,6 @@
 # ADR-0007: Versioned Backup Manifest and Atomic Restore Contract
 
-- **Status:** Accepted for the logical 0.1.0 contract; archive/container and encryption decisions deferred.
+- **Status:** Accepted for the logical 0.1.0 contract; strict ZIP profile accepted in ADR-0008; encryption deferred to ADR-0009.
 - **Date:** 2026-12-24
 
 ## Context
@@ -15,7 +15,7 @@ FormStudio is local-first and accountless. User workspaces must be portable and 
 4. Require a consistent point-in-time snapshot from the source adapter.
 5. Validate the entire manifest and every payload (limits, paths, duplicates, metadata, sizes and digests) before restore.
 6. Require the restore target to commit atomically. New-workspace restore is the preferred/default product mode; replacing an existing workspace must be explicit and all-or-nothing.
-7. Keep the logical package independent from its archive/container codec. ZIP remains a candidate, not an accepted decision.
+7. Keep the logical package independent from its archive/container codec. The strict ZIP 0.1.0 profile is accepted separately in ADR-0008.
 8. Defer encryption, key recovery, signatures and publisher trust to a separate security ADR.
 
 ## Consequences
