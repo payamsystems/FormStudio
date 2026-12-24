@@ -409,9 +409,14 @@ export class EncryptedBackupEnvelopeCodec {
   ): Promise<EncryptedBackupResult> {
     const parsed = parseEnvelope(bytes, this.limits);
     const dataKey = await this.unwrapDataKey(parsed.header, credential);
-    const passwordBytes = normalizePassphrase(newPassphrase);
+    let passwordBytes: Uint8Array | undefined;
     try {
-      await this.verifyCiphertext(parsed, bytes, dataKey);
+      passwordBytes = normalizePassphrase(newPassphrase);
+      try {
+        await this.verifyCiphertext(parsed, bytes, dataKey);
+      } catch {
+        throw new BackupDecryptionError();
+      }
       let recoveryBytes: Uint8Array | undefined;
       const keySlots = await this.createKeySlots(dataKey, passwordBytes, options.includeRecoveryKey !== false, (value) => {
         recoveryBytes = value;
@@ -425,7 +430,7 @@ export class EncryptedBackupEnvelopeCodec {
       };
     } finally {
       dataKey.fill(0);
-      passwordBytes.fill(0);
+      passwordBytes?.fill(0);
     }
   }
 
@@ -438,58 +443,66 @@ export class EncryptedBackupEnvelopeCodec {
     const salt = randomBytes(this.crypto, SALT_BYTES);
     const nonce = randomBytes(this.crypto, NONCE_BYTES);
     const parameters = BACKUP_ARGON2ID_PARAMETERS;
-    const passwordKey = await this.crypto.deriveArgon2id(passwordBytes, salt, parameters);
-    if (passwordKey.byteLength !== DEK_BYTES) {
-      passwordKey.fill(0);
-      throw new BackupEncryptionFormatError("Argon2id provider returned an invalid key length.");
-    }
-    const passwordSlot: PasswordKeySlot = {
-      kind: "password",
-      kdf: "Argon2id-v1.3",
-      memoryKiB: parameters.memoryKiB,
-      iterations: parameters.iterations,
-      parallelism: parameters.parallelism,
-      salt: encodeBase64Url(salt),
-      nonce: encodeBase64Url(nonce),
-      wrappedKey: encodeBase64Url(await this.crypto.encryptAesGcm(
+    let passwordKey: Uint8Array | undefined;
+    let wrappedPasswordKey: Uint8Array | undefined;
+    try {
+      passwordKey = await this.crypto.deriveArgon2id(passwordBytes, salt, parameters);
+      if (passwordKey.byteLength !== DEK_BYTES) {
+        throw new BackupEncryptionFormatError("Argon2id provider returned an invalid key length.");
+      }
+      const passwordSlotBase = {
+        kind: "password" as const,
+        kdf: "Argon2id-v1.3" as const,
+        memoryKiB: parameters.memoryKiB,
+        iterations: parameters.iterations,
+        parallelism: parameters.parallelism,
+        salt: encodeBase64Url(salt),
+        nonce: encodeBase64Url(nonce),
+        wrappedKey: "",
+      };
+      wrappedPasswordKey = await this.crypto.encryptAesGcm(
         passwordKey,
         nonce,
         dataKey,
-        slotAdditionalData({
-          kind: "password",
-          kdf: "Argon2id-v1.3",
-          memoryKiB: parameters.memoryKiB,
-          iterations: parameters.iterations,
-          parallelism: parameters.parallelism,
-          salt: encodeBase64Url(salt),
-          nonce: encodeBase64Url(nonce),
-          wrappedKey: "",
-        }),
-      )),
-    };
-    passwordKey.fill(0);
-    salt.fill(0);
-    nonce.fill(0);
-
-    const slots: BackupKeySlot[] = [passwordSlot];
+        slotAdditionalData(passwordSlotBase),
+      );
+      if (wrappedPasswordKey.byteLength !== DEK_BYTES + TAG_BYTES) {
+        throw new BackupEncryptionFormatError("AES-GCM provider returned an invalid wrapped-key length.");
+      }
+      const passwordSlot: PasswordKeySlot = {
+        ...passwordSlotBase,
+        wrappedKey: encodeBase64Url(wrappedPasswordKey),
+      };
+      const slots: BackupKeySlot[] = [passwordSlot];
     if (includeRecoveryKey) {
       const recoveryKey = randomBytes(this.crypto, DEK_BYTES);
       const recoveryNonce = randomBytes(this.crypto, NONCE_BYTES);
-      const recoverySlot: RecoveryKeySlot = {
-        kind: "recovery-key",
-        nonce: encodeBase64Url(recoveryNonce),
-        wrappedKey: encodeBase64Url(await this.crypto.encryptAesGcm(
+      try {
+        const recoveryNonceText = encodeBase64Url(recoveryNonce);
+        const wrappedRecoveryKey = await this.crypto.encryptAesGcm(
           recoveryKey,
           recoveryNonce,
           dataKey,
-          slotAdditionalData({ kind: "recovery-key", nonce: encodeBase64Url(recoveryNonce), wrappedKey: "" }),
-        )),
-      };
-      slots.push(recoverySlot);
-      onRecoveryKey(recoveryKey);
-      recoveryNonce.fill(0);
+          slotAdditionalData({ kind: "recovery-key", nonce: recoveryNonceText, wrappedKey: "" }),
+        );
+        if (wrappedRecoveryKey.byteLength !== DEK_BYTES + TAG_BYTES) {
+          throw new BackupEncryptionFormatError("AES-GCM provider returned an invalid recovery-key slot length.");
+        }
+        slots.push({ kind: "recovery-key", nonce: recoveryNonceText, wrappedKey: encodeBase64Url(wrappedRecoveryKey) });
+        wrappedRecoveryKey.fill(0);
+        onRecoveryKey(recoveryKey);
+      } finally {
+        recoveryKey.fill(0);
+        recoveryNonce.fill(0);
+      }
     }
     return slots;
+    } finally {
+      passwordKey?.fill(0);
+      wrappedPasswordKey?.fill(0);
+      salt.fill(0);
+      nonce.fill(0);
+    }
   }
 
   private async unwrapDataKey(header: EnvelopeHeader, credential: BackupUnlockCredential): Promise<Uint8Array> {
@@ -497,27 +510,31 @@ export class EncryptedBackupEnvelopeCodec {
     if (!slot) throw new BackupDecryptionError();
 
     let wrappingKey: Uint8Array;
-    if (credential.type === "passphrase" && slot.kind === "password") {
-      const passwordBytes = normalizePassphrase(credential.value);
-      const salt = decodeBase64Url(slot.salt, SALT_BYTES, "Password salt");
-      try {
-        wrappingKey = await this.crypto.deriveArgon2id(passwordBytes, salt, BACKUP_ARGON2ID_PARAMETERS);
-      } finally {
-        passwordBytes.fill(0);
-        salt.fill(0);
+    try {
+      if (credential.type === "passphrase" && slot.kind === "password") {
+        const passwordBytes = normalizePassphrase(credential.value);
+        const salt = decodeBase64Url(slot.salt, SALT_BYTES, "Password salt");
+        try {
+          wrappingKey = await this.crypto.deriveArgon2id(passwordBytes, salt, BACKUP_ARGON2ID_PARAMETERS);
+        } finally {
+          passwordBytes.fill(0);
+          salt.fill(0);
+        }
+      } else if (credential.type === "recovery-key" && slot.kind === "recovery-key") {
+        wrappingKey = decodeBackupRecoveryKey(credential.value);
+      } else {
+        throw new BackupDecryptionError();
       }
-    } else if (credential.type === "recovery-key" && slot.kind === "recovery-key") {
-      wrappingKey = decodeBackupRecoveryKey(credential.value);
-    } else {
+    } catch {
       throw new BackupDecryptionError();
     }
 
+    let nonce: Uint8Array | undefined;
+    let wrapped: Uint8Array | undefined;
     try {
-      const nonce = decodeBase64Url(slot.nonce, NONCE_BYTES, "Key-slot nonce");
-      const wrapped = decodeBase64Url(slot.wrappedKey, DEK_BYTES + TAG_BYTES, "Wrapped data key");
+      nonce = decodeBase64Url(slot.nonce, NONCE_BYTES, "Key-slot nonce");
+      wrapped = decodeBase64Url(slot.wrappedKey, DEK_BYTES + TAG_BYTES, "Wrapped data key");
       const dataKey = await this.crypto.decryptAesGcm(wrappingKey, nonce, wrapped, slotAdditionalData(slot));
-      nonce.fill(0);
-      wrapped.fill(0);
       if (dataKey.byteLength !== DEK_BYTES) {
         dataKey.fill(0);
         throw new BackupDecryptionError();
@@ -526,31 +543,36 @@ export class EncryptedBackupEnvelopeCodec {
     } catch {
       throw new BackupDecryptionError();
     } finally {
+      nonce?.fill(0);
+      wrapped?.fill(0);
       wrappingKey.fill(0);
     }
   }
 
   private async verifyCiphertext(parsed: ParsedEnvelope, bytes: Uint8Array, dataKey: Uint8Array): Promise<void> {
     const noncePrefix = decodeBase64Url(parsed.header.noncePrefix, NONCE_PREFIX_BYTES, "Content nonce prefix");
-    const aadHeader = parsed.header;
-    let sourceOffset = parsed.ciphertextOffset;
-    let plainOffset = 0;
-    for (let index = 0; index < parsed.header.chunkCount; index += 1) {
-      const chunkLength = Math.min(CHUNK_SIZE, parsed.header.plaintextSizeBytes - plainOffset);
-      const cipherLength = chunkLength + TAG_BYTES;
-      const chunk = await this.crypto.decryptAesGcm(
-        dataKey,
-        chunkNonce(noncePrefix, index),
-        bytes.subarray(sourceOffset, sourceOffset + cipherLength),
-        chunkAdditionalData(aadHeader, index, chunkLength),
-      );
-      if (chunk.byteLength !== chunkLength) {
+    try {
+      let sourceOffset = parsed.ciphertextOffset;
+      let plainOffset = 0;
+      for (let index = 0; index < parsed.header.chunkCount; index += 1) {
+        const chunkLength = Math.min(CHUNK_SIZE, parsed.header.plaintextSizeBytes - plainOffset);
+        const cipherLength = chunkLength + TAG_BYTES;
+        const chunk = await this.crypto.decryptAesGcm(
+          dataKey,
+          chunkNonce(noncePrefix, index),
+          bytes.subarray(sourceOffset, sourceOffset + cipherLength),
+          chunkAdditionalData(parsed.header, index, chunkLength),
+        );
+        if (chunk.byteLength !== chunkLength) {
+          chunk.fill(0);
+          throw new BackupDecryptionError();
+        }
         chunk.fill(0);
-        throw new BackupDecryptionError();
+        sourceOffset += cipherLength;
+        plainOffset += chunkLength;
       }
-      chunk.fill(0);
-      sourceOffset += cipherLength;
-      plainOffset += chunkLength;
+    } finally {
+      noncePrefix.fill(0);
     }
   }
 }
