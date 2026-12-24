@@ -28,6 +28,7 @@ on:
       - "tests/backup-encryption.spec.ts"
       - "tests/backup-workflow.spec.ts"
       - "tests/first-invoice-workflow.spec.ts"
+      - "tests/backup-management-ui.spec.ts"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - "vite.config.mjs"
