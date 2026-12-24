@@ -192,7 +192,9 @@ function backupDependencies() {
 }
 
 function downloadBytes(bytes: Uint8Array, fileName: string, mediaType: string): void {
-  const blob = new Blob([bytes], { type: mediaType });
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  const blob = new Blob([buffer], { type: mediaType });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
