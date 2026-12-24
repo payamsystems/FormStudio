@@ -1,6 +1,6 @@
 # Backup Package and Restore Contract | قالب پشتیبان‌گیری و بازیابی
 
-**Status:** Logical manifest and validation contract 0.1.0 implemented in Draft PR #20. No archive/container codec or production restore adapter is selected.
+**Status:** Logical manifest 0.1.0 and strict ZIP container profile are implemented in Draft PRs #20 and #21. Production storage adapters and end-to-end restore remain unimplemented.
 
 ## Scope of a workspace backup
 
@@ -23,7 +23,7 @@ Entry kinds are workspace, template-version, record, record-revision and asset. 
 
 The validator checks manifest schema and supported format version, entry count and total-size consistency, configured entry/count/total limits, unique IDs and paths, normalized relative paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
 
-Path checks reject absolute paths, backslashes, empty path segments, `.` and `..` segments. The eventual archive codec must additionally reject symlinks, duplicate archive entries, path normalization collisions, unsupported compression/encryption features and decompression bombs before exposing payloads to the core.
+Path checks reject absolute paths, backslashes, empty path segments, `.` and `..` segments. The ZIP 0.1.0 codec in PR #21 rejects symlinks, executable and encrypted entries, unsupported compression methods, duplicate/case-colliding paths, unsafe path segments, ambiguous ZIP structures, local/central header mismatches and overlapping entries. CRC-32 is checked on every extracted entry; SHA-256 is checked separately by the manifest validator. Extraction is sequential and bounded by compressed archive, manifest, per-entry, total uncompressed, entry-count and compression-ratio limits. No archive path is written directly to disk.
 
 ## Restore semantics
 
@@ -35,7 +35,7 @@ No partial restore is acceptable. Failed validation, unsupported features, integ
 
 ## Deliberately unresolved
 
-- Archive/container format and exact ZIP profile.
+- Optional encryption, KDF, key management and recovery UX.
 - Optional encryption, KDF, key management and recovery UX.
 - Signing/trust and authenticity verification.
 - Incremental/deduplicated backups and compression policy.
@@ -43,4 +43,4 @@ No partial restore is acceptable. Failed validation, unsupported features, integ
 - Atomic filesystem export and crash-safe temporary-file handling.
 - End-to-end restore tests against SQLite and IndexedDB.
 
-The logical manifest is intentionally independent of the container format. No claim of production-ready backup/restore or cryptographic authenticity is made.
+The logical manifest remains independent of the ZIP codec. The current ZIP codec is bounded in-memory; it is not a streaming-to-disk solution. SHA-256/CRC-32 do not provide authenticity or confidentiality. No production storage restore or cryptographic authenticity is claimed.
