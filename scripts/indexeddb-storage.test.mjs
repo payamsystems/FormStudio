@@ -215,6 +215,7 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
     },
   };
   await adapter.templateVersions.publish(template);
+  await adapter.templateVersions.publish({ ...template, id: "template-version-other", workspaceId: "workspace-other" });
   const record = {
     id: "record-snapshot",
     workspaceId: workspace.id,
