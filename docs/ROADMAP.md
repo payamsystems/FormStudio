@@ -77,7 +77,7 @@
 - PR #14 contains the renderer-neutral Document Model 0.1.0 proposal; it is open and unmerged.
 - PR #15 records Architecture Baseline 1.0 on a separate documentation branch; it is open and unmerged.
 - PR #16 contains the Workspace Core Foundation and passed focused Core Contracts CI at code commit c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1.
-- PR #17 introduces the first Template Schema and immutable publication slice; validation CI is pending.
+- PR #17 introduces the first Template Schema and immutable publication slice. CI run #22 passed the TypeScript build, Document Model tests (7/7), and Workspace tests (7/7), then failed during Template Schema compilation because Ajv strict mode required explicit object types for unevaluatedProperties. The schema was corrected in commit 4b97f9523a45d86d1ee3f71ea6f309f3999bb296; a rerun against that latest commit is not yet available, so template tests and boundary checks are not yet reported as passing.
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
 - Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
