@@ -180,6 +180,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           fields: [
             { id: "name", type: "text", label: { "en-US": "Name" } },
             { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
+            { id: "attachments", type: "group", label: { "en-US": "Attachments" }, fields: [{ id: "document", type: "file", label: { "en-US": "Document" } }] },
           ],
         },
       };
@@ -206,7 +207,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
         templateVersionId: template.id,
         templateVersion: template.version,
         templateContentSha256: template.contentSha256,
-        data: { name: "Backup record", attachment: { assetId: "asset-backup", mediaType: "application/pdf" } },
+        data: { name: "Backup record", attachment: { assetId: "asset-backup", mediaType: "application/pdf" }, attachments: { document: { assetId: "asset-backup", mediaType: "application/pdf" } } },
         createdAt,
       };
       await adapter.records.createWithInitialRevision(record, revision);
@@ -277,6 +278,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           restoredRevisionRecordId: restoredRevision.recordId,
           restoredRevisionTemplateVersionId: restoredRevision.templateVersionId,
           restoredDataAssetId: restoredRevision.data.attachment.assetId,
+          restoredNestedDataAssetId: restoredRevision.data.attachments.document.assetId,
           restoredAssetId: restoredAsset.id,
           restoredWorkspaceName: restoredWorkspace.name,
           restoredTemplateWorkspaceId: restoredTemplate.workspaceId,
@@ -316,6 +318,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
   expect(result.restoredRevisionRecordId).toBe(result.restoredRecordId);
   expect(result.restoredRevisionTemplateVersionId).toBe(result.restoredTemplateId);
   expect(result.restoredDataAssetId).toBe(result.restoredAssetId);
+  expect(result.restoredNestedDataAssetId).toBe(result.restoredAssetId);
   expect(result.restoredAssetId).toBe("browser-restored-5");
   expect(result.restoredWorkspaceName).toBe("Backup workspace");
   expect(result.restoredTemplateWorkspaceId).toBe(result.restoredWorkspaceId);
