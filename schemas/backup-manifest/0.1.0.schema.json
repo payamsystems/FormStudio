@@ -115,6 +115,11 @@
           "schemaVersion": {
             "type": "string",
             "maxLength": 32
+          },
+          "fileName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
           }
         },
         "additionalProperties": false
