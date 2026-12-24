@@ -47,7 +47,7 @@
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).
 - [x] Implement core atomic restore with new-workspace and replace-existing modes; test rollback on transaction conflict (PR #24; Core #207 and Chromium #38). New-workspace mode remaps workspaceId only; entity-ID remapping remains open.
-- [ ] Implement user-facing backup export/restore UI, recovery-key save/verify confirmation, full entity-ID remapping, signatures/trust and cross-browser/cross-adapter recovery verification.
+- [x] Integrate consistent snapshots, strict ZIP, optional encryption and atomic restore in one core workflow (PR #27; five unit tests passed in Core Contracts run #296).\n- [ ] Pass real Chromium + IndexedDB end-to-end workflow test; then implement user-facing file export/restore UI, recovery-key save/verify confirmation, quota-aware handling, signatures/trust and cross-adapter recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
