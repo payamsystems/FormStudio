@@ -21,7 +21,7 @@ test("creates, persists, revises and isolates invoices in local workspaces", asy
   await expect(page.locator("#record-list")).toContainText("INV-2026-0001");
   await expect(page.locator("#record-list")).toContainText("Aftab Technology");
   await expect(page.locator(".revision-pill")).toContainText("1");
-  await expect(page.getByTestId("invoice-total")).toContainText("275");
+  await expect(page.getByTestId("invoice-total")).toHaveAttribute("data-total-value", "275.00");
 
   await page.reload();
   await expect(page.locator("#record-list")).toContainText("INV-2026-0001");
