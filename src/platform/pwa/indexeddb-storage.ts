@@ -641,6 +641,84 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
   return { workspace, templates, records, revisions, assets };
 }
 
+class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+  private readonly idGenerator: IdGenerator;
+  private readonly fingerprint: BackupFingerprint;
+  private readonly limits: BackupPackageLimits;
+
+  constructor(
+    database: IDBDatabase,
+    isClosed: () => boolean,
+    idGenerator: IdGenerator,
+    fingerprint: BackupFingerprint,
+    limits: BackupPackageLimits,
+  ) {
+    this.database = database;
+    this.isClosed = isClosed;
+    this.idGenerator = idGenerator;
+    this.fingerprint = fingerprint;
+    this.limits = limits;
+  }
+
+  async restoreAtomically(pkg: BackupPackage, mode: RestoreMode): Promise<{ readonly workspaceId: string }> {
+    await validateBackupPackage(pkg, this.fingerprint, this.limits);
+    const parsed = parseBackupEntities(pkg);
+    const sourceWorkspaceId = pkg.manifest.workspaceId;
+    const targetWorkspaceId = mode === "new-workspace" ? this.idGenerator.next() : sourceWorkspaceId;
+    if (!targetWorkspaceId.trim() || targetWorkspaceId.length > 128) {
+      throw new BackupValidationError([{ path: "/workspaceId", message: "Restore target workspace ID is invalid." }]);
+    }
+    if (mode === "new-workspace" && targetWorkspaceId === sourceWorkspaceId) {
+      throw new StorageConflictError("New-workspace restore must generate a different workspace ID.");
+    }
+
+    const workspace: Workspace = { ...parsed.workspace, id: targetWorkspaceId };
+    const templates = parsed.templates.map((template) => ({ ...template, workspaceId: targetWorkspaceId }));
+    const records = parsed.records.map((record) => ({ ...record, workspaceId: targetWorkspaceId }));
+    const revisions = parsed.revisions.map((revision) => ({ ...revision, workspaceId: targetWorkspaceId }));
+    const assets = parsed.assets.map((asset) => ({ ...asset, workspaceId: targetWorkspaceId, content: asset.content.slice() }));
+
+    return runTransaction(this.database, this.isClosed, Object.values(STORE), "readwrite", async (transaction) => {
+      const workspaceStore = transaction.objectStore(STORE.workspaces);
+      const existing = await requestResult(workspaceStore.get(targetWorkspaceId)) as Workspace | undefined;
+
+      if (mode === "replace-existing") {
+        if (!existing) throw new BackupValidationError([{ path: "/workspaceId", message: "Replace-existing restore requires the target workspace to exist." }]);
+        await this.deleteWorkspaceEntries(transaction, STORE.templateVersions, targetWorkspaceId);
+        await this.deleteWorkspaceEntries(transaction, STORE.records, targetWorkspaceId);
+        await this.deleteWorkspaceEntries(transaction, STORE.revisions, targetWorkspaceId);
+        await this.deleteWorkspaceEntries(transaction, STORE.assets, targetWorkspaceId);
+        await requestResult(workspaceStore.put(workspace));
+      } else {
+        if (existing) throw new StorageConflictError("The generated workspace ID already exists.");
+        await requestResult(workspaceStore.add(workspace));
+      }
+
+      const templateStore = transaction.objectStore(STORE.templateVersions);
+      const recordStore = transaction.objectStore(STORE.records);
+      const revisionStore = transaction.objectStore(STORE.revisions);
+      const assetStore = transaction.objectStore(STORE.assets);
+      for (const template of templates) await requestResult(templateStore.add(template));
+      for (const record of records) await requestResult(recordStore.add(record));
+      for (const revision of revisions) await requestResult(revisionStore.add(revision));
+      for (const asset of assets) await requestResult(assetStore.add(asset));
+      return { workspaceId: targetWorkspaceId };
+    });
+  }
+
+  private async deleteWorkspaceEntries(
+    transaction: IDBTransaction,
+    storeName: string,
+    workspaceId: string,
+  ): Promise<void> {
+    const store = transaction.objectStore(storeName);
+    const keys = await requestResult(store.index("byWorkspaceId").getAllKeys(workspaceId));
+    for (const key of keys) await requestResult(store.delete(key));
+  }
+}
+
 class IndexedDbStorageAdapter implements StorageAdapter {
   readonly descriptor: StorageAdapterDescriptor;
   readonly capabilities: StorageAdapterCapabilities = Object.freeze({
@@ -648,17 +726,25 @@ class IndexedDbStorageAdapter implements StorageAdapter {
     durableAcrossRestart: true,
     binaryAssets: true,
     consistentBackupExport: true,
+    atomicBackupRestore: true,
   });
   readonly workspaces: WorkspaceRepository;
   readonly templateVersions: TemplateVersionRepository;
   readonly records: RecordRepository;
   readonly assets: AssetRepository;
   readonly backupSnapshots: BackupSnapshotSource;
+  readonly backupRestoreTarget: BackupRestoreTarget;
   private closed = false;
   private readonly database: IDBDatabase;
   private readonly now: () => Date;
 
-  constructor(database: IDBDatabase, now: () => Date) {
+  constructor(
+    database: IDBDatabase,
+    now: () => Date,
+    idGenerator: IdGenerator,
+    fingerprint: BackupFingerprint,
+    backupLimits: BackupPackageLimits,
+  ) {
     this.database = database;
     this.now = now;
     this.descriptor = Object.freeze({
@@ -672,6 +758,7 @@ class IndexedDbStorageAdapter implements StorageAdapter {
     this.records = new IndexedDbRecordRepository(database, isClosed);
     this.assets = new IndexedDbAssetRepository(database, isClosed);
     this.backupSnapshots = new IndexedDbBackupSnapshotSource(database, isClosed);
+    this.backupRestoreTarget = new IndexedDbBackupRestoreTarget(database, isClosed, idGenerator, fingerprint, backupLimits);
     database.onversionchange = () => {
       this.closed = true;
       database.close();
@@ -700,16 +787,22 @@ export class IndexedDbStorageAdapterFactory implements StorageAdapterFactory {
   private readonly factory: IDBFactory;
   private readonly databaseName: string;
   private readonly now: () => Date;
+  private readonly idGenerator: IdGenerator;
+  private readonly fingerprint: BackupFingerprint;
+  private readonly backupLimits: BackupPackageLimits;
 
   constructor(options: IndexedDbStorageOptions) {
     if (!options.databaseName.trim()) throw new TypeError("IndexedDB database name cannot be empty.");
     this.factory = options.factory;
     this.databaseName = options.databaseName;
     this.now = options.now ?? (() => new Date());
+    this.idGenerator = options.idGenerator ?? defaultIdGenerator;
+    this.fingerprint = options.fingerprint ?? webCryptoFingerprint;
+    this.backupLimits = options.backupLimits ?? DEFAULT_BACKUP_ZIP_LIMITS;
   }
 
   async open(): Promise<StorageAdapter> {
     const database = await openDatabase(this.factory, this.databaseName);
-    return new IndexedDbStorageAdapter(database, this.now);
+    return new IndexedDbStorageAdapter(database, this.now, this.idGenerator, this.fingerprint, this.backupLimits);
   }
 }
