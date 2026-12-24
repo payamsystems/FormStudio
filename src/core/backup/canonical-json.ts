@@ -9,7 +9,16 @@ export function canonicalJsonStringify(value: unknown): string {
       if (!Number.isFinite(input)) issues.push({ path, message: "JSON numbers must be finite." });
       return input;
     }
-    if (Array.isArray(input)) return input.map((item, index) => normalize(item, `${path}/${index}`));
+    if (Array.isArray(input)) {
+      if (active.has(input)) {
+        issues.push({ path, message: "Circular references cannot be serialized as JSON." });
+        return null;
+      }
+      active.add(input);
+      const result = Array.from(input, (item, index) => normalize(item, `${path}/${index}`));
+      active.delete(input);
+      return result;
+    }
     if (typeof input === "object") {
       if (active.has(input)) {
         issues.push({ path, message: "Circular references cannot be serialized as JSON." });
