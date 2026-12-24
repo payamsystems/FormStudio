@@ -167,6 +167,7 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
       const byCanonicalPath = new Map<string, (typeof archiveEntries)[number]>();
       let declaredTotal = 0;
       for (const entry of archiveEntries) {
+        if (entry.diskNumberStart !== 0) fail(`/archive/${entry.filename}`, "Multi-volume ZIP archives are not accepted.");
         if (entry.directory || entry.symlink || entry.executable || entry.encrypted) {
           fail(`/archive/${entry.filename}`, "Directories, symlinks, executable and encrypted ZIP entries are not accepted.");
         }
@@ -258,6 +259,9 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
         fail("/totalSizeBytes", "Manifest total size does not match ZIP payload sizes.");
       }
       return { manifest, entries: payloads };
+    } catch (error) {
+      if (error instanceof BackupValidationError || error instanceof BackupLimitExceededError) throw error;
+      throw new BackupValidationError([{ path: "/archive", message: "ZIP archive is malformed, ambiguous or failed an integrity check." }]);
     } finally {
       await reader.close();
     }
