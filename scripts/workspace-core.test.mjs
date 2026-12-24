@@ -73,3 +73,17 @@ test("validates workspace IDs without binding the core to a UUID implementation"
   assert.equal(asWorkspaceId("workspace:local-001"), "workspace:local-001");
   assert.throws(() => asWorkspaceId("../outside"), TypeError);
 });
+
+test("propagates repository failures without reporting a successful workspace creation", async () => {
+  const deps = dependencies({
+    repository: {
+      create: async () => { throw new Error("storage unavailable"); },
+      getById: async () => null,
+      list: async () => [],
+    },
+  });
+  await assert.rejects(
+    createWorkspace({ name: "Personal" }, deps),
+    /storage unavailable/u,
+  );
+});
