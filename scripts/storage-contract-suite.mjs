@@ -22,7 +22,7 @@ const templateVersion = (version = "1.0.0", id = `template-version-${version}`) 
 const recordPair = (suffix = "1", revisionNumber = 1, workspaceId = "workspace-1") => {
   const recordId = `record-${suffix}`;
   const revisionId = `revision-${suffix}-${revisionNumber}`;
-  const version = templateVersion();
+  const version = { ...templateVersion(), workspaceId };
   const record = {
     id: recordId, workspaceId, templateId: version.templateId,
     templateVersionId: version.id, templateVersion: version.version,
