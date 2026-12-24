@@ -89,6 +89,7 @@
             "enum": [
               "workspace",
               "template-version",
+              "template-draft",
               "record",
               "record-revision",
               "asset"

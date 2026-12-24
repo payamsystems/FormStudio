@@ -180,6 +180,7 @@ export async function prepareWorkspaceBackupRestore(
     const entriesByKind: Record<BackupEntryKind, number> = {
       workspace: 0,
       "template-version": 0,
+      "template-draft": 0,
       record: 0,
       "record-revision": 0,
       asset: 0,

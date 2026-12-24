@@ -6,6 +6,13 @@ on:
       - "**"
     paths:
       - "src/platform/pwa/**"
+      - "src/app/**"
+      - "src/core/template/**"
+      - "src/core/storage/**"
+      - "scripts/indexeddb-storage.test.mjs"
+      - "scripts/storage-contract-suite.mjs"
+      - "tests/template-designer.spec.ts"
+      - "src/style.css"
       - "src/platform/crypto/**"
       - "src/main.ts"
       - "src/vite-env.d.ts"
@@ -52,3 +59,5 @@ jobs:
         run: npm run test:first-invoice:browser
       - name: Backup management UI workflow
         run: npm run test:backup-ui:browser
+      - name: Template designer and runtime workflow
+        run: npm run test:template-studio:browser

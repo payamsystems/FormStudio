@@ -1,4 +1,4 @@
-export type BackupEntryKind = "workspace" | "template-version" | "record" | "record-revision" | "asset";
+export type BackupEntryKind = "workspace" | "template-version" | "template-draft" | "record" | "record-revision" | "asset";
 
 export interface BackupEntryDescriptor {
   readonly id: string;

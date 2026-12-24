@@ -18,6 +18,7 @@ import type { BackupExportResult, PreparedWorkspaceBackupRestore } from "../core
 import type { BackupUnlockCredential } from "../core/backup/encryption-types.ts";
 import { WebCryptoBackupEncryptionProvider } from "../platform/crypto/webcrypto-backup-provider.ts";
 import { createInvoiceTemplateDefinition, INVOICE_TEMPLATE_ID } from "./invoice-template.ts";
+import { renderTemplateStudio } from "./template-studio.ts";
 
 type Locale = "fa" | "en";
 type InvoiceItem = { description: string; quantity: number; unitPrice: number };
@@ -35,7 +36,7 @@ type InvoiceData = {
 const copy = {
   fa: {
     app: "فرم‌استودیو", subtitle: "مدیریت و چاپ اسناد", workspace: "فضای کاری",
-    invoices: "فاکتورها", newInvoice: "فاکتور جدید", newWorkspace: "فضای کاری جدید",
+    invoices: "فاکتورها", templates: "قالب‌ها", newInvoice: "فاکتور جدید", newWorkspace: "فضای کاری جدید",
     savedInvoices: "فاکتورهای ذخیره‌شده", empty: "هنوز فاکتوری ثبت نشده است.",
     invoiceNumber: "شماره فاکتور", issueDate: "تاریخ صدور", customerName: "نام مشتری",
     customerIdentifier: "شناسه / کد مشتری", currency: "واحد پول", items: "اقلام فاکتور",
@@ -62,7 +63,7 @@ const copy = {
   },
   en: {
     app: "FormStudio", subtitle: "Create and print documents", workspace: "Workspace",
-    invoices: "Invoices", newInvoice: "New invoice", newWorkspace: "New workspace",
+    invoices: "Invoices", templates: "Templates", newInvoice: "New invoice", newWorkspace: "New workspace",
     savedInvoices: "Saved invoices", empty: "No invoices have been saved yet.",
     invoiceNumber: "Invoice number", issueDate: "Issue date", customerName: "Customer name",
     customerIdentifier: "Customer reference", currency: "Currency", items: "Invoice items",
@@ -414,7 +415,7 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <select id="workspace-select">${workspaces.map((item) => `<option value="${safe(item.id)}" ${item.id === workspace!.id ? "selected" : ""}>${safe(item.name)}</option>`).join("")}</select>
           <button id="new-workspace" class="button button-quiet" type="button">＋</button>
         </div>
-        <div class="topbar-actions"><button id="backup-button" class="button button-secondary" type="button">▣ ${t("backup")}</button><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
+        <div class="topbar-actions"><button id="backup-button" class="button button-secondary" type="button">▣ ${t("backup")}</button><button id="templates-button" class="button button-quiet" type="button">${t("templates")}</button><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
       </header>
       <div id="app-notice" class="app-notice" hidden></div>
       <main class="dashboard">
@@ -515,6 +516,12 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
     locale = locale === "fa" ? "en" : "fa";
     localStorage.setItem("formstudio.locale", locale);
     await renderDashboard(currentData);
+  });
+  root!.querySelector("#templates-button")!.addEventListener("click", async () => {
+    await renderTemplateStudio(root!, storage, workspace!, {
+      locale, clock, idGenerator, fingerprint,
+      onBack: async () => { await renderDashboard(); },
+    });
   });
   root!.querySelector("#new-invoice")!.addEventListener("click", async () => {
     currentRecordId = "";
@@ -795,7 +802,8 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <div><span>${locale === "fa" ? "نسخه برنامه" : "Source app version"}</span><strong>${safe(summary.sourceAppVersion)}</strong></div>
           <div><span>${locale === "fa" ? "تعداد اجزا" : "Entries"}</span><strong>${summary.entryCount}</strong></div>
           <div><span>${locale === "fa" ? "حجم داده‌ها" : "Payload size"}</span><strong>${formatBytes(summary.totalSizeBytes)}</strong></div>
-          <div><span>${locale === "fa" ? "قالب‌ها" : "Templates"}</span><strong>${kinds["template-version"]}</strong></div>
+          <div><span>${locale === "fa" ? "قالب‌های منتشرشده" : "Published templates"}</span><strong>${kinds["template-version"]}</strong></div>
+          <div><span>${locale === "fa" ? "پیش‌نویس قالب‌ها" : "Template drafts"}</span><strong>${kinds["template-draft"]}</strong></div>
           <div><span>${locale === "fa" ? "فاکتورها / اسناد" : "Records"}</span><strong>${kinds.record}</strong></div>
           <div><span>${locale === "fa" ? "نسخه‌های سوابق" : "Record revisions"}</span><strong>${kinds["record-revision"]}</strong></div>
           <div><span>${locale === "fa" ? "فایل‌های پیوست" : "Assets"}</span><strong>${kinds.asset}</strong></div>

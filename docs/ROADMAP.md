@@ -1,6 +1,6 @@
 # Roadmap | نقشه راه
 
-**Status:** Architecture Baseline 1.0, first local invoice workflow and PWA backup management UI are implemented in an open Draft PR stack with real Chromium validation. The general no-code designer, desktop adapter and production release remain incomplete.
+**Status:** Architecture Baseline 1.0, first local invoice workflow, PWA encrypted backup/restore UI and first bilingual no-code template designer/runtime are implemented in an open Draft PR stack with real Chromium validation. The general page-layout designer, desktop adapter and production release remain incomplete.
 
 ## Delivery rules
 - Local work must remain offline-first and accountless.
@@ -30,7 +30,7 @@
 - [x] Add focused workspace behavior tests and a core-boundary check.
 - [x] Define Template Schema 0.1.0 and package manifest schema 0.1.0 (PR #17 draft).
 - [x] Implement initial template validation and immutable publication use case (PR #17 draft; focused CI run #36 passed after strict-compatible schema correction).
-- [ ] Define draft editing/revision persistence and transaction guarantees.
+- [x] Persist one workspace-scoped editable template draft per template with immutable identity and monotonic update time (PR #31; IndexedDB schema v2).\n- [ ] Add draft revision history/branching and cross-tab conflict UX.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
 - [x] Add workspace-scoped record listing to the shared repository port, IndexedDB adapter and reusable contract suite (PR #28; Core Contracts #333).
@@ -45,7 +45,7 @@
 - [x] Validate browser Worker/WebCrypto encryption and recovery round-trip in real Chromium (IndexedDB Browser Validation #63 passed 1/1).
 - [x] Implement PWA encrypted export/restore UI with one-time recovery-key display, separate-key acknowledgement and restore preview (PR #29; Core #360; Browser #100).
 - [ ] Benchmark KDF on lower-memory/mobile devices; define signature/trust policy and verify cross-adapter recovery.
-- [ ] Validate localization package and direction contracts.
+- [x] Deliver first bilingual no-code template editor and data-entry runtime for text, textarea, integer, decimal, date and boolean fields; publish immutable versions and save records/revisions (PR #31; browser validation pending).\n- [ ] Expand designer to groups, repeating tables, select options, declarative rules, calculations and page layouts.\n- [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).
 - [x] Implement core atomic restore with new-workspace and replace-existing modes; test rollback on transaction conflict (PR #24; Core #207 and Chromium #38). New-workspace mode remaps workspace, template-version, record, revision and asset IDs, and updates nested asset references; this is covered by real Chromium restore tests.
@@ -103,7 +103,7 @@
 - PR #26 adds encrypted backup envelope 1.0.0 with AES-256-GCM chunking, Argon2id password slot, optional 256-bit recovery key and key-slot re-wrap. Core Contracts CI run #284 passed on code commit `daef64d76c8f0d65abeb455615edc4f6ff633faf`: TypeScript build, all core/storage/backup suites, encrypted envelope 8/8 and dependency-boundary check. IndexedDB Browser Validation run #63 passed 1/1: Chromium Worker/WebCrypto password and recovery-key round-trip in 941 ms on the CI runner. This does not prove performance on low-memory/mobile devices or encrypt the live workspace database.
 - [x] Validate encrypted export, wrong-passphrase no-write behavior, recovery-key restore, full entity-ID remapping, nested asset references and workspace isolation in real Chromium + IndexedDB (Browser Validation run #67 passed 1/1; 586 ms on CI runner).
 - PR #27 integrates snapshot, package creation/validation, strict ZIP, optional encryption and atomic restore in one platform-neutral workflow. Core Contracts run #298 passed five workflow tests; Browser Validation #67 passed the full encrypted IndexedDB export/restore path 1/1.
-- PR #29 adds PWA backup management UI and one-use prepared restore handles. Core Contracts run #360 passed all suites, including backup workflow 7/7; IndexedDB Browser Validation #94 passed the backup UI test 1/1, covering recovery-key acknowledgement/download, encrypted export, wrong-passphrase rejection, recovery-key restore into a new workspace and explicit plaintext export. This does not encrypt the live database.
+- PR #29 adds PWA backup management UI and one-use prepared restore handles. Core Contracts run #360 passed all suites, including backup workflow 7/7; IndexedDB Browser Validation #100 passed the backup UI test 1/1, covering recovery-key acknowledgement/download, encrypted export, wrong-passphrase rejection, recovery-key restore into a new workspace and explicit plaintext export. This does not encrypt the live database.\n- PR #31 adds a separate workspace-scoped TemplateDraft repository, additive IndexedDB schema v2 migration, backup/restore inclusion for drafts, and the first bilingual no-code editor/runtime. Core Contracts run #401 passed 88 tests and the dependency-boundary check, including explicit workspace-existence enforcement on draft save. Real Chromium Browser Validation run #107 passed all six workflows, including the new template designer journey (1/1: create, save, reload, reopen, publish and fill). The general document layout designer remains out of scope.
 - PR #28 implements the first accountless local invoice workflow: built-in localized invoice template, IndexedDB workspace/record persistence, immutable revisions, workspace switching, USD/EUR/GBP selection, line items, tax calculation, A4 print/PDF and UI-level duplicate invoice-number check. Core Contracts run #333 and IndexedDB Browser Validation run #85 passed on code commit `9821d2ad05d21913198fb259fe26d7b601dc1ceb`. The browser test verifies create/reload/revise, Persian invoice data with English UI, PDF generation, duplicate-number rejection and isolation across two workspaces. This is one built-in template, not the general no-code designer.
 - No Jira Sprint has been started. No PR has been merged.
 

@@ -24,7 +24,8 @@
     "test:backup-workflow": "node --experimental-strip-types --test scripts/backup-workflow.test.mjs",
     "test:backup-workflow:browser": "playwright test tests/backup-workflow.spec.ts",
     "test:first-invoice:browser": "playwright test tests/first-invoice-workflow.spec.ts",
-    "test:backup-ui:browser": "playwright test tests/backup-management-ui.spec.ts"
+    "test:backup-ui:browser": "playwright test tests/backup-management-ui.spec.ts",
+    "test:template-studio:browser": "playwright test tests/template-designer.spec.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
