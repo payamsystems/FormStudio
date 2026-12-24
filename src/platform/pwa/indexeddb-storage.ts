@@ -693,7 +693,8 @@ function parseBackupEntities(pkg: BackupPackage): ParsedBackupEntities {
     const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
     if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1
       || revision.templateId !== record.templateId || revision.templateVersionId !== record.templateVersionId
-      || revision.templateVersion !== record.templateVersion || !Number.isFinite(Date.parse(revision.createdAt)))
+      || revision.templateVersion !== record.templateVersion || revision.templateContentSha256 !== template.contentSha256
+      || !Number.isFinite(Date.parse(revision.createdAt)))
       || history[history.length - 1].id !== record.currentRevisionId) {
       throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or its current pointer is invalid." }]);
     }
