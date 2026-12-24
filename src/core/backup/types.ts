@@ -5,6 +5,7 @@ export interface BackupEntryDescriptor {
   readonly kind: BackupEntryKind;
   readonly path: string;
   readonly mediaType: string;
+  readonly fileName?: string;
   readonly sizeBytes: number;
   readonly sha256: string;
   readonly schemaVersion?: string;
@@ -29,6 +30,7 @@ export interface BackupPayloadEntry {
   readonly kind: BackupEntryKind;
   readonly path: string;
   readonly mediaType: string;
+  readonly fileName?: string;
   readonly schemaVersion?: string;
   readonly content: Uint8Array;
 }
