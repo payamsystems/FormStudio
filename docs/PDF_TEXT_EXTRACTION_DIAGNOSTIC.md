@@ -54,3 +54,25 @@ One focused remediation cycle only:
 ## Current decision
 
 No production renderer is selected. The existing Chromium and Qt paths remain isolated evaluation adapters. Do not start broad product implementation on top of either PDF text path until the bounded acceptance decision is recorded; unrelated core/domain/storage design can proceed independently.
+
+
+## CI run #58 — source-to-PDF boundary instrumentation (2026-12-24)
+
+- GitHub Actions [run #58](https://github.com/payamsystems/FormStudio/actions/runs/51548470485) succeeded at head 74bca8d33830eb6a057f19baf3ebcd444dedb87d. Artifact ID 17752670977; ZIP SHA-256 ca5dc8bcb421583a75af32ca1fa4fe17d17c4129615f8ba76903d3a48943c9c3.
+- The Qt adapter now logs ZWNJ counts at source JSON, QTextDocument::toRawText(), and toPlainText(). It reported 11 U+200C code points in the complete JSON file and 7 in the rendered document. The JSON count includes expected-token copies and the PAGE-01 fixture markup, which this adapter deliberately replaces with its own repeated-row table; the 7 document count is the actual generated content passed to Qt.
+- The same run's PyMuPDF 1.26.7 report: Chromium PDF 5 pages / 7 U+200C; Qt PDF 5 pages / 0 U+200C. Both retain Latin identifiers, email, and ROW-060. Neither yields clean exact Persian fixture phrases in raw extraction. PDF hashes: Chromium b6d3ec3c9ef712d91e7432d08998dc09d38e15c518da1e09711468b3d9ca2804; Qt 95fd416d5df8b117c89ba17fac13ea93d25901f5a5a56f1264fe2727d626cd1d.
+
+## Qt 6.10.2 source-level finding
+
+Reviewed the exact Qt v6.10.2 source file [src/gui/painting/qpdf.cpp](https://github.com/qt/qtbase/blob/v6.10.2/src/gui/painting/qpdf.cpp#L3491). In QPdfEnginePrivate::drawTextItem, the code under #if 0 is explicitly commented “implement actual text for complex languages”. That disabled path emits marked content with /ActualText derived from the original ti.chars[i].unicode() and logClusters; the active #else path writes shaped glyph IDs. This is strong source evidence for why the PDF can look correct while the extracted logical Unicode and ZWNJ are missing. It is a likely explanation, not proof that simply enabling the block is safe or sufficient.
+
+## ActualText feasibility probe
+
+- Created a local, non-repository probe PDF by wrapping page 1 of the Qt output in one page-level /Span << /ActualText <FEFF...> >> BDC ... EMC marked-content sequence using pypdf.
+- Poppler extraction returned the supplied logical Persian text and ZWNJ; PyMuPDF reported three ZWNJ characters and could find the ZWNJ-bearing token.
+- The page-level wrapper is not an acceptable solution yet: text segmentation still follows underlying geometry, and the LTR email was split at a line boundary. It demonstrates that ActualText can restore a logical-text alternative, but not that page-level ActualText gives correct selection granularity or viewer behavior.
+- Probe PDF SHA-256: 817fe87d5f683dbd92ccb79c7bcf22c6493433af728004666c21b309be0e54fb.
+
+## Revised bounded next experiment
+
+Test one per-text-run ActualText strategy, preferably using the Qt cluster-to-source-text information identified in the disabled Qt source path, or a PDF post-processing equivalent. Acceptance requires exact ZWNJ and logical Persian token recovery, intact LTR identifiers/email, correct page/paragraph selection granularity, and search/copy-paste in two independent viewers. The page-level probe is only feasibility evidence. If a per-run strategy cannot be validated in this one cycle, stop renderer micro-tuning and record the architecture decision plus explicit text-accessibility strategy.
