@@ -46,3 +46,13 @@ Run `npm run test:core` with Node.js 22 and `npm run build`. The focused core-co
 - Core Contracts workflow [run #11](https://github.com/payamsystems/FormStudio/actions/runs/51556806028) passed at commit `c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1`.
 - Passed: TypeScript build, Document Model tests, Workspace core tests, and core dependency-boundary check.
 - The run also validates the strict JSON Schema corrections for positioned blocks and custom page dimensions.
+
+## Later implementation status — 2026-12-24
+
+The initial Workspace Core Foundation described above remains the technology-independent contract baseline. Subsequent Draft PRs add the PWA IndexedDB adapter, multi-workspace local UI and the first invoice workflow:
+
+- Workspace switching and multiple local workspaces are now present in the first invoice UI (PR #28).
+- The PWA IndexedDB adapter candidate is implemented behind the shared ports (PR #22); it has real Chromium reload-persistence and transaction tests, but quota/eviction and Firefox/WebKit remain open.
+- The backup manifest, strict ZIP, encrypted envelope and atomic restore workflow are implemented in core (PRs #20–27); no backup UI is wired into the invoice application yet.
+- Workspace records are now listable through `RecordRepository.listByWorkspace(workspaceId)`, implemented by the IndexedDB adapter and covered by the shared contract suite (PR #28).
+- No account, username, password or mandatory online login is required.
