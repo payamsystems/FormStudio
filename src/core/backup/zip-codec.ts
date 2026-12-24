@@ -139,7 +139,7 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
       }
 
       const manifestEntry = byName.get(MANIFEST_PATH);
-      if (!manifestEntry) {
+      if (!manifestEntry || !("getData" in manifestEntry)) {
         throw new BackupValidationError([{ path: "/manifest.json", message: "Archive manifest is missing." }]);
       }
       const manifestBytes = await manifestEntry.getData(new Uint8ArrayWriter(), {
@@ -160,7 +160,7 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
       const payloadEntries: BackupPackage["entries"][number][] = [];
       for (const descriptor of manifest.entries) {
         const archiveEntry = byName.get(descriptor.path);
-        if (!archiveEntry) continue;
+        if (!archiveEntry || !("getData" in archiveEntry)) continue;
         const content = await archiveEntry.getData(new Uint8ArrayWriter(), {
           checkCrc32: true,
           checkOverlappingEntry: true,
