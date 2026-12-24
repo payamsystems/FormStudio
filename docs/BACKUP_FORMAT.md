@@ -1,6 +1,6 @@
 # Backup Package and Restore Contract | قالب پشتیبان‌گیری و بازیابی
 
-**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented in Draft PR #21. The codec is a bounded, platform-neutral byte container; production storage adapters and end-to-end restore are still pending.
+**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented in Draft PR #21. Core Contracts CI run #89 passed at code commit `64fca79af8bb2fb3128ad1766e44ba81cf52a804`; production storage adapters and end-to-end restore are still pending.
 
 ## Complete workspace backup
 
@@ -12,7 +12,7 @@ The JSON Schema is `schemas/backup-manifest/0.1.0.schema.json` (Draft 2020-12). 
 
 ## ZIP Store profile 0.1.0
 
-The codec is `ZipStoreBackupPackageCodec` in `src/core/backup/zip-store-codec.ts`. It intentionally supports a strict subset of ZIP:
+The codec is `ZipStoreBackupPackageCodec` in `src/core/backup/zip-store-codec.ts`. It intentionally supports a strict subset of ZIP. Manifest object keys and entry ordering are canonicalized for stable output:
 
 - `manifest.json` is the first entry; payload entries follow in deterministic path order.
 - Store method only (compression method 0); no DEFLATE, compression, encryption or data descriptors.
@@ -28,7 +28,7 @@ Store-only ZIP avoids decompression bombs by eliminating decompression entirely.
 
 The codec validates ZIP structure and CRC-32. The package validator then checks manifest schema and supported version, count/size consistency, configured limits, unique IDs/paths, normalized paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
 
-The codec returns bytes only; it never extracts paths to the filesystem. The restore target must validate and stage the entire package before mutation, then commit atomically.
+The codec returns bytes only; it never extracts paths to the filesystem. Core Contracts CI run #89 passed TypeScript build and all 49 tests: Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5 and ZIP codec 9/9, plus the core dependency-boundary check. The restore target must validate and stage the entire package before mutation, then commit atomically.
 
 ## Restore semantics
 
