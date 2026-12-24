@@ -176,7 +176,10 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
           version: "1.0.0",
           defaultLocale: "en-US",
           supportedLocales: ["en-US"],
-          fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+          fields: [
+            { id: "name", type: "text", label: { "en-US": "Name" } },
+            { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
+          ],
         },
       };
       await adapter.templateVersions.publish(template);
@@ -202,7 +205,7 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
         templateVersionId: template.id,
         templateVersion: template.version,
         templateContentSha256: template.contentSha256,
-        data: { name: "Backup record", attachment: { assetId: "asset-backup" } },
+        data: { name: "Backup record", attachment: { assetId: "asset-backup", mediaType: "application/pdf" } },
         createdAt,
       };
       await adapter.records.createWithInitialRevision(record, revision);
