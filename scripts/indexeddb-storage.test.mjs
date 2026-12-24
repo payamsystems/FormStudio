@@ -338,7 +338,10 @@ async function createWorkspaceBackup() {
       version: "1.0.0",
       defaultLocale: "en-US",
       supportedLocales: ["en-US"],
-      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+      fields: [
+      { id: "name", type: "text", label: { "en-US": "Name" } },
+      { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
+    ],
     },
   };
   await adapter.templateVersions.publish(template);
