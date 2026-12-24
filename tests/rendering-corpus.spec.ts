@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { execFileSync } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 type Fixture = {
@@ -95,8 +96,16 @@ test("shared Persian/English corpus renders and remains extractable in Chromium 
       .join(" ");
   }
   const normalizedPdfText = normalize(extracted);
-  for (const token of ["FormStudio", "FS-2026-0042", "buyer@example.com", "می‌تواند", "ROW-060"]) {
+  for (const token of ["FormStudio", "FS-2026-0042", "buyer@example.com", "ROW-060"]) {
     expect(normalizedPdfText).toContain(normalize(token));
+  }
+
+  // Cross-check Persian Unicode extraction with Poppler; PDF.js may expose
+  // font-glyph mappings differently for complex RTL scripts.
+  const popplerText = execFileSync("pdftotext", ["-layout", "artifacts/rendering-corpus-chromium.pdf", "-"], { encoding: "utf8" });
+  const normalizedPopplerText = normalizeArabicText(popplerText);
+  for (const token of ["می‌تواند", "چندصفحه‌ای", "فاکتور فروش", "FS-2026-0042"]) {
+    expect(normalizedPopplerText).toContain(normalizeArabicText(token));
   }
   await pdf.destroy();
 });
