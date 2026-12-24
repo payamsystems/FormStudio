@@ -429,8 +429,9 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       }
 
       const entries: BackupPayloadEntry[] = [];
-      const jsonEntry = (id: string, kind: BackupPayloadEntry["kind"], path: string, schemaVersion: string, value: unknown): BackupPayloadEntry => ({
+      const jsonEntry = (id: string, entityId: string, kind: BackupPayloadEntry["kind"], path: string, schemaVersion: string, value: unknown): BackupPayloadEntry => ({
         id,
+        entityId,
         kind,
         path,
         mediaType: "application/json",
@@ -439,7 +440,7 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       });
       const hex = (value: string): string => Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
-      entries.push(jsonEntry("workspace-0", "workspace", "workspace/workspace.json", "workspace/0.1.0", workspace));
+      entries.push(jsonEntry("workspace-0", workspace.id, "workspace", "workspace/workspace.json", "workspace/0.1.0", workspace));
       templates.sort((left, right) => {
         if (left.templateId !== right.templateId) return left.templateId < right.templateId ? -1 : 1;
         return compareTemplateVersions(left.version, right.version);
@@ -447,6 +448,7 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       templates.forEach((template, index) => {
         entries.push(jsonEntry(
           `template-version-${index}`,
+          template.id,
           "template-version",
           `templates/${hex(template.templateId)}/${hex(template.version)}.json`,
           "template-version/0.1.0",
@@ -455,12 +457,13 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
       });
       records.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
       records.forEach((record, index) => {
-        entries.push(jsonEntry(`record-${index}`, "record", `records/${hex(record.id)}.json`, "record/0.1.0", record));
+        entries.push(jsonEntry(`record-${index}`, record.id, "record", `records/${hex(record.id)}.json`, "record/0.1.0", record));
       });
       revisions.sort((left, right) => left.recordId < right.recordId ? -1 : left.recordId > right.recordId ? 1 : left.revisionNumber - right.revisionNumber);
       revisions.forEach((revision, index) => {
         entries.push(jsonEntry(
           `record-revision-${index}`,
+          revision.id,
           "record-revision",
           `revisions/${hex(revision.recordId)}/${String(revision.revisionNumber).padStart(10, "0")}.json`,
           "record-revision/0.1.0",
@@ -474,10 +477,13 @@ class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
         }
         entries.push({
           id: `asset-${index}`,
+          entityId: asset.id,
           kind: "asset",
           path: `assets/${hex(asset.id)}.bin`,
           mediaType: asset.mediaType,
           ...(asset.fileName === undefined ? {} : { fileName: asset.fileName }),
+          contentSha256: asset.contentSha256,
+          createdAt: asset.createdAt,
           content: asset.content.slice(),
         });
       });
