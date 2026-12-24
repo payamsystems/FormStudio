@@ -28,8 +28,8 @@ function deps(overrides = {}) {
     idGenerator: { next: () => `template-version:${state.versions.length + 1}` },
     fingerprint: { sha256: async () => "a".repeat(64) },
     repository: {
-      getVersion: async (templateId, version) => state.versions.find((v) => v.templateId === templateId && v.version === version) ?? null,
-      getLatestVersion: async (templateId) => state.versions.filter((v) => v.templateId === templateId).sort((a,b) => b.version.localeCompare(a.version))[0] ?? null,
+      getVersion: async (workspaceId, templateId, version) => state.versions.find((v) => v.workspaceId === workspaceId && v.templateId === templateId && v.version === version) ?? null,
+      getLatestVersion: async (workspaceId, templateId) => state.versions.filter((v) => v.workspaceId === workspaceId && v.templateId === templateId).sort((a,b) => b.version.localeCompare(a.version))[0] ?? null,
       publish: async (version) => { state.versions.push(version); },
     },
     ...overrides,
@@ -65,7 +65,7 @@ test("rejects executable or unknown template properties", () => {
 
 test("publishes an immutable first version with a content fingerprint", async () => {
   const dependencies = deps();
-  const published = await publishTemplateVersion({ definition: definition() }, dependencies);
+  const published = await publishTemplateVersion({ workspaceId: "workspace-1", definition: definition() }, dependencies);
   assert.equal(published.version, "1.0.0");
   assert.equal(published.status, "published");
   assert.equal(published.contentSha256, "a".repeat(64));
@@ -77,9 +77,9 @@ test("publishes an immutable first version with a content fingerprint", async ()
 
 test("rejects republishing the same version", async () => {
   const dependencies = deps();
-  await publishTemplateVersion({ definition: definition("1.0.0") }, dependencies);
+  await publishTemplateVersion({ workspaceId: "workspace-1", definition: definition("1.0.0") }, dependencies);
   await assert.rejects(
-    publishTemplateVersion({ definition: definition("1.0.0") }, dependencies),
+    publishTemplateVersion({ workspaceId: "workspace-1", definition: definition("1.0.0") }, dependencies),
     TemplateVersionConflictError,
   );
   assert.equal(dependencies.state.versions.length, 1);
@@ -87,9 +87,9 @@ test("rejects republishing the same version", async () => {
 
 test("rejects a version older than the latest published version", async () => {
   const dependencies = deps();
-  await publishTemplateVersion({ definition: definition("2.0.0") }, dependencies);
+  await publishTemplateVersion({ workspaceId: "workspace-1", definition: definition("2.0.0") }, dependencies);
   await assert.rejects(
-    publishTemplateVersion({ definition: definition("1.9.9") }, dependencies),
+    publishTemplateVersion({ workspaceId: "workspace-1", definition: definition("1.9.9") }, dependencies),
     TemplateVersionConflictError,
   );
 });
@@ -99,7 +99,7 @@ test("rejects invalid definitions before repository writes", async () => {
   const value = definition();
   value.fields = [];
   await assert.rejects(
-    publishTemplateVersion({ definition: value }, dependencies),
+    publishTemplateVersion({ workspaceId: "workspace-1", definition: value }, dependencies),
     TemplateDefinitionValidationError,
   );
   assert.equal(dependencies.state.versions.length, 0);
@@ -108,7 +108,7 @@ test("rejects invalid definitions before repository writes", async () => {
 test("propagates repository uniqueness/transaction conflicts", async () => {
   const dependencies = deps({ repository: { getLatestVersion: async () => null, publish: async () => { throw new Error("unique version conflict"); } } });
   await assert.rejects(
-    publishTemplateVersion({ definition: definition() }, dependencies),
+    publishTemplateVersion({ workspaceId: "workspace-1", definition: definition() }, dependencies),
     /unique version conflict/u,
   );
 });
