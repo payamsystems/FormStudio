@@ -1,4 +1,7 @@
 import type { FormRecord, RecordRepository, RecordRevision } from "../../core/record/types.ts";
+import type { BackupPayloadEntry, BackupSnapshotSource } from "../../core/backup/types.ts";
+import { BackupValidationError } from "../../core/backup/errors.ts";
+import { canonicalJsonStringify } from "../../core/backup/canonical-json.ts";
 import type { TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
 import type { Workspace, WorkspaceRepository } from "../../core/workspace/types.ts";
 import type {
@@ -112,7 +115,7 @@ function compareTemplateVersions(left: string, right: string): number {
 function assertInitialRecordPair(record: FormRecord, revision: RecordRevision): void {
   if (revision.recordId !== record.id || revision.revisionNumber !== 1 || record.currentRevisionId !== revision.id
     || revision.templateId !== record.templateId || revision.templateVersionId !== record.templateVersionId
-    || revision.templateVersion !== record.templateVersion) {
+    || revision.templateVersion !== record.templateVersion || revision.workspaceId !== record.workspaceId) {
     throw new StorageConflictError("Initial record and revision do not form a valid immutable pair.");
   }
 }
@@ -123,6 +126,7 @@ function assertRevisionAppend(record: FormRecord, current: FormRecord, revision:
     throw new StorageConflictError("Record pointer and appended revision do not match.");
   }
   if (revision.revisionNumber !== historyLength + 1) throw new StorageConflictError("Revision numbers must be contiguous and append-only.");
+  if (record.workspaceId !== current.workspaceId || revision.workspaceId !== current.workspaceId) throw new StorageConflictError("A revision cannot cross workspace boundaries.");
   if (record.templateId !== current.templateId || record.templateVersionId !== current.templateVersionId
     || record.templateVersion !== current.templateVersion || revision.templateId !== current.templateId
     || revision.templateVersionId !== current.templateVersionId || revision.templateVersion !== current.templateVersion) {
@@ -142,11 +146,14 @@ function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction)
   } else {
     templateVersions = upgradeTransaction.objectStore(STORE.templateVersions);
   }
-  if (!templateVersions.indexNames.contains("byTemplateVersion")) {
-    templateVersions.createIndex("byTemplateVersion", ["templateId", "version"], { unique: true });
+  if (!templateVersions.indexNames.contains("byWorkspaceId")) {
+    templateVersions.createIndex("byWorkspaceId", "workspaceId", { unique: false });
   }
-  if (!templateVersions.indexNames.contains("byTemplateId")) {
-    templateVersions.createIndex("byTemplateId", "templateId", { unique: false });
+  if (!templateVersions.indexNames.contains("byWorkspaceTemplate")) {
+    templateVersions.createIndex("byWorkspaceTemplate", ["workspaceId", "templateId"], { unique: false });
+  }
+  if (!templateVersions.indexNames.contains("byWorkspaceTemplateVersion")) {
+    templateVersions.createIndex("byWorkspaceTemplateVersion", ["workspaceId", "templateId", "version"], { unique: true });
   }
 
   let records: IDBObjectStore;
@@ -163,14 +170,19 @@ function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction)
   } else {
     revisions = upgradeTransaction.objectStore(STORE.revisions);
   }
+  if (!revisions.indexNames.contains("byWorkspaceId")) revisions.createIndex("byWorkspaceId", "workspaceId", { unique: false });
   if (!revisions.indexNames.contains("byRecordId")) revisions.createIndex("byRecordId", "recordId", { unique: false });
   if (!revisions.indexNames.contains("byRecordRevision")) {
     revisions.createIndex("byRecordRevision", ["recordId", "revisionNumber"], { unique: true });
   }
 
+  let assets: IDBObjectStore;
   if (!database.objectStoreNames.contains(STORE.assets)) {
-    database.createObjectStore(STORE.assets, { keyPath: "id" });
+    assets = database.createObjectStore(STORE.assets, { keyPath: "id" });
+  } else {
+    assets = upgradeTransaction.objectStore(STORE.assets);
   }
+  if (!assets.indexNames.contains("byWorkspaceId")) assets.createIndex("byWorkspaceId", "workspaceId", { unique: false });
 }
 
 function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
@@ -234,32 +246,32 @@ class IndexedDbTemplateVersionRepository implements TemplateVersionRepository {
     this.isClosed = isClosed;
   }
 
-  async getVersion(templateId: string, version: string): Promise<TemplateVersion | null> {
+  async getVersion(workspaceId: string, templateId: string, version: string): Promise<TemplateVersion | null> {
     return runTransaction(this.database, this.isClosed, STORE.templateVersions, "readonly", async (transaction) => {
-      const index = transaction.objectStore(STORE.templateVersions).index("byTemplateVersion");
-      return (await requestResult(index.get([templateId, version]))) ?? null;
+      const index = transaction.objectStore(STORE.templateVersions).index("byWorkspaceTemplateVersion");
+      return (await requestResult(index.get([workspaceId, templateId, version]))) ?? null;
     });
   }
 
-  async getLatestVersion(templateId: string): Promise<TemplateVersion | null> {
+  async getLatestVersion(workspaceId: string, templateId: string): Promise<TemplateVersion | null> {
     return runTransaction(this.database, this.isClosed, STORE.templateVersions, "readonly", async (transaction) => {
-      const index = transaction.objectStore(STORE.templateVersions).index("byTemplateId");
-      const versions = await requestResult(index.getAll(templateId)) as TemplateVersion[];
+      const index = transaction.objectStore(STORE.templateVersions).index("byWorkspaceTemplate");
+      const versions = await requestResult(index.getAll([workspaceId, templateId])) as TemplateVersion[];
       versions.sort((left, right) => compareTemplateVersions(right.version, left.version));
       return versions[0] ?? null;
     });
   }
 
   async publish(version: TemplateVersion): Promise<void> {
-    if (version.status !== "published" || version.definition.templateId !== version.templateId
+    if (!version.workspaceId || version.status !== "published" || version.definition.templateId !== version.templateId
       || version.definition.version !== version.version) {
       throw new StorageConflictError("Published template metadata must match its immutable definition.");
     }
     parseTemplateVersion(version.version);
     await runTransaction(this.database, this.isClosed, STORE.templateVersions, "readwrite", async (transaction) => {
       const store = transaction.objectStore(STORE.templateVersions);
-      const index = store.index("byTemplateId");
-      const existing = await requestResult(index.getAll(version.templateId)) as TemplateVersion[];
+      const index = store.index("byWorkspaceTemplate");
+      const existing = await requestResult(index.getAll([version.workspaceId, version.templateId])) as TemplateVersion[];
       if (existing.some((item) => item.version === version.version)) {
         throw new StorageConflictError("This template version has already been published.");
       }
@@ -358,18 +370,136 @@ class IndexedDbAssetRepository implements AssetRepository {
   }
 }
 
+class IndexedDbBackupSnapshotSource implements BackupSnapshotSource {
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
+
+  async createSnapshot(workspaceId: string): Promise<{
+    readonly workspaceId: string;
+    readonly workspaceName: string;
+    readonly sourceStorageSchemaVersion: number;
+    readonly entries: readonly BackupPayloadEntry[];
+  }> {
+    return runTransaction(this.database, this.isClosed, Object.values(STORE), "readonly", async (transaction) => {
+      const workspaceRequest = requestResult(transaction.objectStore(STORE.workspaces).get(workspaceId));
+      const templateRequest = requestResult(transaction.objectStore(STORE.templateVersions).index("byWorkspaceId").getAll(workspaceId));
+      const recordRequest = requestResult(transaction.objectStore(STORE.records).index("byWorkspaceId").getAll(workspaceId));
+      const revisionRequest = requestResult(transaction.objectStore(STORE.revisions).index("byWorkspaceId").getAll(workspaceId));
+      const assetRequest = requestResult(transaction.objectStore(STORE.assets).index("byWorkspaceId").getAll(workspaceId));
+      const [workspace, templates, records, revisions, assets] = await Promise.all([
+        workspaceRequest,
+        templateRequest,
+        recordRequest,
+        revisionRequest,
+        assetRequest,
+      ]) as [Workspace | undefined, TemplateVersion[], FormRecord[], RecordRevision[], StoredAsset[]];
+
+      if (!workspace) throw new BackupValidationError([{ path: "/workspaceId", message: "Workspace does not exist." }]);
+
+      const templateById = new Map(templates.map((template) => [template.id, template]));
+      const recordsById = new Map(records.map((record) => [record.id, record]));
+      const revisionsByRecord = new Map<string, RecordRevision[]>();
+      for (const revision of revisions) {
+        if (revision.workspaceId !== workspaceId || !recordsById.has(revision.recordId)) {
+          throw new BackupValidationError([{ path: "/revisions", message: "Snapshot contains an orphaned or cross-workspace revision." }]);
+        }
+        const history = revisionsByRecord.get(revision.recordId) ?? [];
+        history.push(revision);
+        revisionsByRecord.set(revision.recordId, history);
+      }
+
+      for (const record of records) {
+        const template = templateById.get(record.templateVersionId);
+        if (!template || template.workspaceId !== workspaceId || template.templateId !== record.templateId
+          || template.version !== record.templateVersion) {
+          throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record does not reference an exact template version in this workspace." }]);
+        }
+        const history = (revisionsByRecord.get(record.id) ?? []).sort((left, right) => left.revisionNumber - right.revisionNumber);
+        if (history.length === 0 || history.some((revision, index) => revision.revisionNumber !== index + 1)
+          || history[history.length - 1].id !== record.currentRevisionId) {
+          throw new BackupValidationError([{ path: `/records/${record.id}`, message: "Record revision history is incomplete or does not match its current pointer." }]);
+        }
+      }
+
+      const entries: BackupPayloadEntry[] = [];
+      const jsonEntry = (id: string, kind: BackupPayloadEntry["kind"], path: string, schemaVersion: string, value: unknown): BackupPayloadEntry => ({
+        id,
+        kind,
+        path,
+        mediaType: "application/json",
+        schemaVersion,
+        content: new TextEncoder().encode(canonicalJsonStringify(value)),
+      });
+      const hex = (value: string): string => Array.from(new TextEncoder().encode(value), (byte) => byte.toString(16).padStart(2, "0")).join("");
+
+      entries.push(jsonEntry("workspace-0", "workspace", "workspace/workspace.json", "workspace/0.1.0", workspace));
+      templates.sort((left, right) => left.templateId < right.templateId ? -1 : left.templateId > right.templateId ? 1 : left.version < right.version ? -1 : 1);
+      templates.forEach((template, index) => {
+        entries.push(jsonEntry(
+          `template-version-${index}`,
+          "template-version",
+          `templates/${hex(template.templateId)}/${hex(template.version)}.json`,
+          "template-version/0.1.0",
+          template,
+        ));
+      });
+      records.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+      records.forEach((record, index) => {
+        entries.push(jsonEntry(`record-${index}`, "record", `records/${hex(record.id)}.json`, "record/0.1.0", record));
+      });
+      revisions.sort((left, right) => left.recordId < right.recordId ? -1 : left.recordId > right.recordId ? 1 : left.revisionNumber - right.revisionNumber);
+      revisions.forEach((revision, index) => {
+        entries.push(jsonEntry(
+          `record-revision-${index}`,
+          "record-revision",
+          `revisions/${hex(revision.recordId)}/${String(revision.revisionNumber).padStart(10, "0")}.json`,
+          "record-revision/0.1.0",
+          revision,
+        ));
+      });
+      assets.sort((left, right) => left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+      assets.forEach((asset, index) => {
+        if (!(asset.content instanceof Uint8Array) || asset.sizeBytes !== asset.content.byteLength) {
+          throw new BackupValidationError([{ path: `/assets/${asset.id}`, message: "Asset bytes do not match stored metadata." }]);
+        }
+        entries.push({
+          id: `asset-${index}`,
+          kind: "asset",
+          path: `assets/${hex(asset.id)}.bin`,
+          mediaType: asset.mediaType,
+          ...(asset.fileName === undefined ? {} : { fileName: asset.fileName }),
+          content: asset.content.slice(),
+        });
+      });
+      entries.sort((left, right) => left.path < right.path ? -1 : left.path > right.path ? 1 : 0);
+      return {
+        workspaceId,
+        workspaceName: workspace.name,
+        sourceStorageSchemaVersion: this.database.version,
+        entries,
+      };
+    });
+  }
+}
+
 class IndexedDbStorageAdapter implements StorageAdapter {
   readonly descriptor: StorageAdapterDescriptor;
   readonly capabilities: StorageAdapterCapabilities = Object.freeze({
     atomicTransactions: true,
     durableAcrossRestart: true,
     binaryAssets: true,
-    consistentBackupExport: false,
+    consistentBackupExport: true,
   });
   readonly workspaces: WorkspaceRepository;
   readonly templateVersions: TemplateVersionRepository;
   readonly records: RecordRepository;
   readonly assets: AssetRepository;
+  readonly backupSnapshots: BackupSnapshotSource;
   private closed = false;
   private readonly database: IDBDatabase;
   private readonly now: () => Date;
@@ -387,6 +517,7 @@ class IndexedDbStorageAdapter implements StorageAdapter {
     this.templateVersions = new IndexedDbTemplateVersionRepository(database, isClosed);
     this.records = new IndexedDbRecordRepository(database, isClosed);
     this.assets = new IndexedDbAssetRepository(database, isClosed);
+    this.backupSnapshots = new IndexedDbBackupSnapshotSource(database, isClosed);
     database.onversionchange = () => {
       this.closed = true;
       database.close();
