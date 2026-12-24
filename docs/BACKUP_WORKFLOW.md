@@ -27,7 +27,9 @@ The protection choice is required by the API. Encryption errors are returned to 
 5. Calls `BackupRestoreTarget.restoreAtomically` only after all preceding validation succeeds.
 6. Returns the restored workspace ID and source summary.
 
-The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. The PWA UI exposes only `new-workspace`, which is the safe default; it does not expose a destructive replace-existing action.\n\nFor preview-first restore, `prepareWorkspaceBackupRestore` decrypts (if needed), decodes and validates without mutating storage, then returns an opaque one-use handle. `commitPreparedWorkspaceBackupRestore` consumes that handle exactly once and invokes the atomic restore target. `discardPreparedWorkspaceBackupRestore` clears the prepared package when the user cancels or closes the dialog. The convenience `restoreWorkspaceBackup` API composes prepare and commit.
+The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. The PWA UI exposes only `new-workspace`, which is the safe default; it does not expose a destructive replace-existing action.
+
+For preview-first restore, `prepareWorkspaceBackupRestore` decrypts (if needed), decodes and validates without mutating storage, then returns an opaque one-use handle. `commitPreparedWorkspaceBackupRestore` consumes that handle exactly once and invokes the atomic restore target. `discardPreparedWorkspaceBackupRestore` clears the prepared package when the user cancels or closes the dialog. The convenience `restoreWorkspaceBackup` API composes prepare and commit.
 
 ## Atomicity and identity remapping
 
