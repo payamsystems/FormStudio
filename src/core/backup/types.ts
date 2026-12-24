@@ -31,7 +31,6 @@ export interface BackupPayloadEntry {
   readonly path: string;
   readonly mediaType: string;
   readonly fileName?: string;
-  readonly fileName?: string;
   readonly schemaVersion?: string;
   readonly content: Uint8Array;
 }
