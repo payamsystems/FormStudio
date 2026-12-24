@@ -186,7 +186,7 @@ function renderPreview(data: InvoiceData, workspace: Workspace, revisionNumber?:
       <div class="paper-totals">
         <div><span>${t("subtotal")}</span><strong>${formatMoney(subtotal, data.currency || "USD")}</strong></div>
         <div><span>${t("tax")} (${formatNumber(Number(data.taxRate) || 0)}%)</span><strong>${formatMoney(tax, data.currency || "USD")}</strong></div>
-        <div class="paper-grand"><span>${t("grand")}</span><strong data-testid="invoice-total">${formatMoney(subtotal + tax, data.currency || "USD")}</strong></div>
+        <div class="paper-grand"><span>${t("grand")}</span><strong data-testid="invoice-total" data-total-value="${(subtotal + tax).toFixed(2)}">${formatMoney(subtotal + tax, data.currency || "USD")}</strong></div>
       </div>
       ${data.notes ? `<div class="paper-notes"><span>${t("notes")}</span><p>${safe(data.notes)}</p></div>` : ""}
       <footer class="paper-footer"><span>${safe(workspace.name)} · ${t("documentFooter")}</span><strong>${revisionNumber ? `${t("revision")} ${revisionNumber}` : "FormStudio"}</strong></footer>
