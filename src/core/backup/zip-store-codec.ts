@@ -1,5 +1,6 @@
 import type { BackupFingerprint, BackupPackage, BackupPackageCodec, BackupPackageLimits, BackupPayloadEntry, BackupManifest } from "./types.ts";
 import { BackupArchiveFormatError, BackupLimitExceededError, BackupValidationError } from "./errors.ts";
+import { canonicalJsonStringify } from "./canonical-json.ts";
 import { validateBackupPackage } from "./validate-package.ts";
 
 export interface BackupZipLimits extends BackupPackageLimits {
