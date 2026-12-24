@@ -131,11 +131,3 @@ Test one per-text-run ActualText strategy, preferably using the Qt cluster-to-so
 ## Remaining bounded acceptance
 
 The only remaining renderer-text experiment is to attach ActualText to the original shaped text runs (rather than synthetic invisible placeholders), following the cluster-to-source mapping pattern found in Qt's disabled source branch. Require exact extraction, non-degenerate selection geometry, intact visual output, valid PDF structure, and two independent viewer search/copy-paste checks. If this cannot be validated in one focused cycle, record the architecture decision and move to product-core work with an explicit text-accessibility requirement.
-
-
-## Corrected corpus validation — CI run #62
-
-- Run [#62](https://github.com/payamsystems/FormStudio/actions/runs/51550147066) completed successfully at corpus-fix commit 21040e7c2d2e6e618dce9fcecc74dd08502b3012. Artifact ID 17753168151; ZIP SHA-256 9cddc54b3326edd0964670057c9d3c24122318d30c7ed111a417afddc7e1748d.
-- The fixture corrections are now validated: RTL-03 checks the exact combining-mark sequence (کِتابخانهٔ), and PAGE-01 checks the Latin row number (60) actually emitted by QString::number.
-- The automated raw extraction matrix remains a failure for Persian logical text: Chromium matches 14/33 required tokens and retains 7 ZWNJ; Qt matches 13/33 and retains zero ZWNJ. Both remain five-page PDFs and pass the Latin smoke checks (FS-2026-0042, buyer@example.com, ROW-060).
-- A subsequent documentation-only head run [#63](https://github.com/payamsystems/FormStudio/actions/runs/51550205817) also succeeded. No production renderer is selected.
