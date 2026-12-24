@@ -29,6 +29,9 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     salt: Uint8Array,
     parameters: Argon2idParameters,
   ): Promise<Uint8Array> {
+    if (typeof Worker !== "undefined") {
+      return this.deriveInWorker(password, salt, parameters);
+    }
     const derived = await argon2id({
       password,
       salt,
