@@ -212,7 +212,10 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
       version: "1.0.0",
       defaultLocale: "en-US",
       supportedLocales: ["en-US"],
-      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+      fields: [
+        { id: "name", type: "text", label: { "en-US": "Name" } },
+        { id: "attachment", type: "file", label: { "en-US": "Attachment" } },
+      ],
     },
   };
   await adapter.templateVersions.publish(template);
@@ -359,7 +362,7 @@ async function createWorkspaceBackup() {
     templateVersionId: template.id,
     templateVersion: template.version,
     templateContentSha256: template.contentSha256,
-    data: { name: "Restore me", attachment: { assetId: "asset-restore" } },
+    data: { name: "Restore me", attachment: { assetId: "asset-restore", mediaType: "application/pdf" } },
     createdAt,
   };
   await adapter.records.createWithInitialRevision(record, revision);
