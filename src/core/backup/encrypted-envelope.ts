@@ -512,7 +512,8 @@ export class EncryptedBackupEnvelopeCodec {
   }
 
   private async unwrapDataKey(header: EnvelopeHeader, credential: BackupUnlockCredential): Promise<Uint8Array> {
-    const slot = header.keySlots.find((value) => value.kind === credential.type);
+    const slotKind = credential.type === "passphrase" ? "password" : "recovery-key";
+    const slot = header.keySlots.find((value) => value.kind === slotKind);
     if (!slot) throw new BackupDecryptionError();
 
     let wrappingKey: Uint8Array;
