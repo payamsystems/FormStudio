@@ -7,6 +7,14 @@ export interface BackupZipLimits extends BackupPackageLimits {
   readonly maxManifestBytes: number;
 }
 
+export const DEFAULT_BACKUP_ZIP_LIMITS: BackupZipLimits = Object.freeze({
+  maxEntryBytes: 64 * 1024 * 1024,
+  maxTotalBytes: 256 * 1024 * 1024,
+  maxEntries: 10_000,
+  maxArchiveBytes: 300 * 1024 * 1024,
+  maxManifestBytes: 4 * 1024 * 1024,
+});
+
 interface ZipEntry {
   readonly name: string;
   readonly nameBytes: Uint8Array;
