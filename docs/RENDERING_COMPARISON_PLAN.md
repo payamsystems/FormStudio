@@ -79,4 +79,9 @@ A successful compile/PDF export does not by itself prove correct Persian shaping
 
 ## Evidence boundary
 
-Until CI runs and artifacts are inspected, the Chromium harness is implementation work only—not a passed test. The Qt comparison is not implemented yet. No renderer ranking or production selection should be inferred from this plan.
+- Chromium CI run #22 passed the build, 6 Playwright tests, PDF generation, and artifact upload. Its 5-page A4 output was visually inspected.
+- Qt 6.10.2 CI run #40 passed the build, corpus render, multi-page check, final-row extraction, page rasterization, and artifact upload. All 5 Qt pages were visually inspected; RTL table columns are now correctly ordered and rows 1–60 are present.
+- Text semantics remain unresolved: Chromium Poppler extraction preserves ZWNJ but inserts spaces between many glyphs; Qt Poppler extraction reports zero U+200C ZWNJ characters. PDF.js did not recover clean logical Persian Unicode in the initial Chromium attempt.
+- Font parity is not exact between the two runs. Independent viewer search/copy-paste validation has not been completed.
+- Jira follow-up [FORM-60](https://cafenetpayamsystem.atlassian.net/browse/FORM-60) is In Progress for ZWNJ preservation and PDF text extraction/search/copy-paste fidelity. Related rendering items FORM-12, FORM-21, FORM-22, FORM-44, FORM-50, and FORM-51 are also In Progress. No Sprint has been started.
+- No production renderer has been selected. These remain evaluation POCs; do not infer production readiness from successful builds or visually acceptable pages alone.
