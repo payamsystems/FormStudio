@@ -4,6 +4,7 @@ import { StorageConflictError } from "../src/core/storage/errors.ts";
 function createInMemoryAdapter() {
   const workspaces = new Map();
   const templates = new Map();
+  const drafts = new Map();
   const records = new Map();
   const revisions = new Map();
   const assets = new Map();
@@ -33,6 +34,13 @@ function createInMemoryAdapter() {
         if (latest && compareVersion(value.version, latest.version) <= 0) throw new StorageConflictError("Template version must increase.");
         templates.set(key, structuredClone(value));
       },
+    },
+    templateDrafts: {
+      getById: async (id) => { ensureOpen(); return structuredClone(drafts.get(id) ?? null); },
+      getByTemplateId: async (workspaceId, templateId) => { ensureOpen(); return structuredClone([...drafts.values()].find((item) => item.workspaceId === workspaceId && item.templateId === templateId) ?? null); },
+      listByWorkspace: async (workspaceId) => { ensureOpen(); return [...drafts.values()].filter((item) => item.workspaceId === workspaceId).map((item) => structuredClone(item)); },
+      save: async (draft) => { ensureOpen(); const current = drafts.get(draft.id); const existing = [...drafts.values()].find((item) => item.workspaceId === draft.workspaceId && item.templateId === draft.templateId); if (existing && existing.id !== draft.id) throw new StorageConflictError("Duplicate draft."); if (current && (current.workspaceId !== draft.workspaceId || current.templateId !== draft.templateId || current.createdAt !== draft.createdAt)) throw new StorageConflictError("Draft identity is immutable."); drafts.set(draft.id, structuredClone(draft)); },
+      delete: async (id) => { ensureOpen(); drafts.delete(id); },
     },
     records: {
       createWithInitialRevision: async (record, revision) => {
