@@ -3,6 +3,7 @@ import test from "node:test";
 
 const templateVersion = (version = "1.0.0", id = `template-version-${version}`) => ({
   id,
+  workspaceId: "workspace-1",
   templateId: "contract.template",
   version,
   status: "published",
@@ -29,7 +30,7 @@ const recordPair = (suffix = "1", revisionNumber = 1) => {
     createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z",
   };
   const revision = {
-    id: revisionId, recordId, revisionNumber, templateId: version.templateId,
+    id: revisionId, workspaceId: record.workspaceId, recordId, revisionNumber, templateId: version.templateId,
     templateVersionId: version.id, templateVersion: version.version,
     templateContentSha256: version.contentSha256, data: { name: "First" },
     createdAt: "2026-12-24T00:00:00.000Z",
@@ -54,8 +55,8 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     t.after(() => adapter.close());
     const first = templateVersion("1.0.0");
     await adapter.templateVersions.publish(first);
-    assert.deepEqual(await adapter.templateVersions.getVersion(first.templateId, first.version), first);
-    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.templateId), first);
+    assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
+    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.workspaceId, first.templateId), first);
     await assert.rejects(adapter.templateVersions.publish(first));
     await assert.rejects(adapter.templateVersions.publish(templateVersion("0.9.0", "older")));
     const next = templateVersion("1.1.0");
