@@ -68,6 +68,7 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
       };
       const revision = {
         id: "revision-shared",
+        workspaceId: "workspace-1",
         recordId: record.id,
         revisionNumber: 1,
         templateId: record.templateId,
@@ -98,6 +99,7 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
       const firstRevision = {
         ...revision,
         id: "revision-race-1",
+        workspaceId: "workspace-1",
         recordId: raceRecord.id,
         data: { name: "First" },
       };
