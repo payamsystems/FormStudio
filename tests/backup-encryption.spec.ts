@@ -3,8 +3,10 @@ import { expect, test } from "@playwright/test";
 test("encrypted backup uses browser Web Worker Argon2id and WebCrypto AES-GCM", async ({ page }) => {
   await page.goto("/");
   const result = await page.evaluate(async () => {
-    const { EncryptedBackupEnvelopeCodec } = await import("/src/core/backup/encrypted-envelope.ts");
-    const { WebCryptoBackupEncryptionProvider } = await import("/src/platform/crypto/webcrypto-backup-provider.ts");
+    const coreModulePath = "/src/core/backup/encrypted-envelope.ts";
+    const providerModulePath = "/src/platform/crypto/webcrypto-backup-provider.ts";
+    const { EncryptedBackupEnvelopeCodec } = await import(/* @vite-ignore */ coreModulePath);
+    const { WebCryptoBackupEncryptionProvider } = await import(/* @vite-ignore */ providerModulePath);
     const codec = new EncryptedBackupEnvelopeCodec(new WebCryptoBackupEncryptionProvider());
     const plaintext = new TextEncoder().encode("FormStudio browser backup test — فارسی و English");
     const started = performance.now();
