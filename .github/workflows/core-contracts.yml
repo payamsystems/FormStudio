@@ -9,6 +9,8 @@ on:
       - "src/core/**"
       - "src/platform/pwa/**"
       - "src/platform/crypto/**"
+      - "src/main.ts"
+      - "src/vite-env.d.ts"
       - "scripts/indexeddb-storage.test.mjs"
       - "schemas/**"
       - "fixtures/document-model/**"
