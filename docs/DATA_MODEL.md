@@ -82,3 +82,8 @@ Define archive, soft-delete, permanent-delete, and retention semantics separatel
 The Document Model is a renderer-neutral document instance, not a Template Definition or a persisted business Record. A generated document may reference a source record revision and template version, but its content is represented through stable block IDs and ordered text runs.
 
 Text runs preserve exact Unicode and carry their own language and direction. The schema is versioned independently from template and record schemas. See [DOCUMENT_MODEL.md](DOCUMENT_MODEL.md) and [ADR-0003](adr/ADR-0003-renderer-neutral-document-core.md).
+
+
+## Workspace ownership
+
+`TemplateVersion`, `RecordRevision` and `StoredAsset` carry `workspaceId`. Template version identity is unique within `(workspaceId, templateId, version)`. Record revisions remain pinned to the same workspace and exact template version. Assets are workspace-owned and preserve optional original `fileName` metadata. This supports a one-workspace consistent backup snapshot; see [ADR-0010](adr/ADR-0010-workspace-scoped-data-and-backup-snapshots.md).
