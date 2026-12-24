@@ -131,7 +131,7 @@ function assertRevisionAppend(record: FormRecord, current: FormRecord, revision:
   if (record.createdAt !== current.createdAt) throw new StorageConflictError("A record's creation timestamp is immutable.");
 }
 
-function createSchema(database: IDBDatabase): void {
+function createSchema(database: IDBDatabase, upgradeTransaction: IDBTransaction): void {
   if (!database.objectStoreNames.contains(STORE.workspaces)) {
     database.createObjectStore(STORE.workspaces, { keyPath: "id" });
   }
@@ -140,7 +140,7 @@ function createSchema(database: IDBDatabase): void {
   if (!database.objectStoreNames.contains(STORE.templateVersions)) {
     templateVersions = database.createObjectStore(STORE.templateVersions, { keyPath: "id" });
   } else {
-    templateVersions = (database as IDBDatabase).transaction!.objectStore(STORE.templateVersions);
+    templateVersions = upgradeTransaction.objectStore(STORE.templateVersions);
   }
   if (!templateVersions.indexNames.contains("byTemplateVersion")) {
     templateVersions.createIndex("byTemplateVersion", ["templateId", "version"], { unique: true });
@@ -184,7 +184,7 @@ function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
     }
     request.addEventListener("upgradeneeded", () => {
       try {
-        createSchema(request.result);
+        createSchema(request.result, request.transaction!);
       } catch (error) {
         try {
           request.transaction?.abort();
@@ -200,10 +200,13 @@ function openDatabase(factory: IDBFactory, name: string): Promise<IDBDatabase> {
 }
 
 class IndexedDbWorkspaceRepository implements WorkspaceRepository {
-  constructor(
-    private readonly database: IDBDatabase,
-    private readonly isClosed: () => boolean,
-  ) {}
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
 
   async create(workspace: Workspace): Promise<void> {
     await runTransaction(this.database, this.isClosed, STORE.workspaces, "readwrite", async (transaction) => {
@@ -223,10 +226,13 @@ class IndexedDbWorkspaceRepository implements WorkspaceRepository {
 }
 
 class IndexedDbTemplateVersionRepository implements TemplateVersionRepository {
-  constructor(
-    private readonly database: IDBDatabase,
-    private readonly isClosed: () => boolean,
-  ) {}
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
 
   async getVersion(templateId: string, version: string): Promise<TemplateVersion | null> {
     return runTransaction(this.database, this.isClosed, STORE.templateVersions, "readonly", async (transaction) => {
@@ -268,10 +274,13 @@ class IndexedDbTemplateVersionRepository implements TemplateVersionRepository {
 }
 
 class IndexedDbRecordRepository implements RecordRepository {
-  constructor(
-    private readonly database: IDBDatabase,
-    private readonly isClosed: () => boolean,
-  ) {}
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
 
   async getById(recordId: string): Promise<FormRecord | null> {
     return runTransaction(this.database, this.isClosed, STORE.records, "readonly", async (transaction) =>
@@ -314,10 +323,13 @@ class IndexedDbRecordRepository implements RecordRepository {
 }
 
 class IndexedDbAssetRepository implements AssetRepository {
-  constructor(
-    private readonly database: IDBDatabase,
-    private readonly isClosed: () => boolean,
-  ) {}
+  private readonly database: IDBDatabase;
+  private readonly isClosed: () => boolean;
+
+  constructor(database: IDBDatabase, isClosed: () => boolean) {
+    this.database = database;
+    this.isClosed = isClosed;
+  }
 
   async put(asset: StoredAsset): Promise<void> {
     if (!(asset.content instanceof Uint8Array) || asset.sizeBytes !== asset.content.byteLength) {
@@ -359,11 +371,12 @@ class IndexedDbStorageAdapter implements StorageAdapter {
   readonly records: RecordRepository;
   readonly assets: AssetRepository;
   private closed = false;
+  private readonly database: IDBDatabase;
+  private readonly now: () => Date;
 
-  constructor(
-    private readonly database: IDBDatabase,
-    private readonly now: () => Date,
-  ) {
+  constructor(database: IDBDatabase, now: () => Date) {
+    this.database = database;
+    this.now = now;
     this.descriptor = Object.freeze({
       id: `indexeddb:${database.name}`,
       engine: "indexeddb",
