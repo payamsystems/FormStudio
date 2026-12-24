@@ -4,6 +4,7 @@ import { BackupValidationError } from "../../core/backup/errors.ts";
 import { validateBackupPackage } from "../../core/backup/validate-package.ts";
 import { DEFAULT_BACKUP_ZIP_LIMITS } from "../../core/backup/zip-store-codec.ts";
 import type { IdGenerator } from "../../core/shared/ports.ts";
+import { asWorkspaceId } from "../../core/workspace/workspace-id.ts";
 import { canonicalJsonStringify } from "../../core/backup/canonical-json.ts";
 import type { TemplateVersion, TemplateVersionRepository } from "../../core/template/types.ts";
 import type { Workspace, WorkspaceRepository } from "../../core/workspace/types.ts";
@@ -666,7 +667,7 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
     await validateBackupPackage(pkg, this.fingerprint, this.limits);
     const parsed = parseBackupEntities(pkg);
     const sourceWorkspaceId = pkg.manifest.workspaceId;
-    const targetWorkspaceId = mode === "new-workspace" ? this.idGenerator.next() : sourceWorkspaceId;
+    const targetWorkspaceId = asWorkspaceId(mode === "new-workspace" ? this.idGenerator.next() : sourceWorkspaceId);
     if (!targetWorkspaceId.trim() || targetWorkspaceId.length > 128) {
       throw new BackupValidationError([{ path: "/workspaceId", message: "Restore target workspace ID is invalid." }]);
     }
