@@ -18,7 +18,7 @@ export interface TemplateStudioOptions {
 const text = {
   fa: {
     title: "طراحی فرم", back: "بازگشت", newTemplate: "قالب جدید", empty: "هنوز قالبی نساخته‌اید.",
-    edit: "ویرایش", fill: "تکمیل فرم", nameFa: "نام فارسی", nameEn: "نام انگلیسی",
+    draft: "پیش‌نویس", edit: "ویرایش", fill: "تکمیل فرم", nameFa: "نام فارسی", nameEn: "نام انگلیسی",
     descriptionFa: "توضیحات فارسی", descriptionEn: "توضیحات انگلیسی", fields: "فیلدهای فرم",
     addField: "افزودن فیلد", fieldLabelFa: "عنوان فارسی", fieldLabelEn: "عنوان انگلیسی",
     fieldType: "نوع داده", required: "الزامی", remove: "حذف", up: "بالا", down: "پایین",
@@ -32,7 +32,7 @@ const text = {
   },
   en: {
     title: "Form designer", back: "Back", newTemplate: "New template", empty: "No templates have been created yet.",
-    edit: "Edit", fill: "Fill form", nameFa: "Persian name", nameEn: "English name",
+    draft: "Draft", edit: "Edit", fill: "Fill form", nameFa: "Persian name", nameEn: "English name",
     descriptionFa: "Persian description", descriptionEn: "English description", fields: "Form fields",
     addField: "Add field", fieldLabelFa: "Persian label", fieldLabelEn: "English label",
     fieldType: "Data type", required: "Required", remove: "Remove", up: "Move up", down: "Move down",
@@ -181,7 +181,7 @@ export async function renderTemplateStudio(
     const cards = await Promise.all(drafts.map(async (draft) => {
       const latest = await storage.templateVersions.getLatestVersion(workspace.id, draft.templateId);
       const name = localized(draft.definition.metadata?.name, options.locale) || draft.templateId;
-      return '<article class="template-card" data-testid="template-card"><div><p class="eyebrow">Draft</p><h3>'
+      return '<article class="template-card" data-testid="template-card"><div><p class="eyebrow">' + labels.draft + '</p><h3>'
         + safe(name) + '</h3><p>' + safe(draft.templateId) + "</p><small>"
         + (latest ? labels.publishedVersion + ": " + safe(latest.version) : labels.noPublished) + "</small></div>"
         + '<div class="template-card-actions"><button class="button button-secondary" type="button" data-edit-draft="' + safe(draft.id) + '">'
