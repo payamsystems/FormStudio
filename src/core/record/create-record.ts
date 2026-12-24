@@ -12,6 +12,7 @@ export async function createRecord(command: CreateRecordCommand, dependencies: R
   readonly record: FormRecord;
   readonly revision: RecordRevision;
 }> {
+  if (command.templateVersion.workspaceId !== command.workspaceId) throw new TypeError("Template version belongs to a different workspace.");
   validateRecordData(command.templateVersion, command.data);
   const now = dependencies.clock.now();
   if (Number.isNaN(now.getTime())) throw new RangeError("Clock returned an invalid date.");
@@ -34,6 +35,7 @@ export async function createRecord(command: CreateRecordCommand, dependencies: R
   });
   const revision: RecordRevision = Object.freeze({
     id: revisionId,
+    workspaceId: command.workspaceId,
     recordId,
     revisionNumber: 1,
     templateId: template.templateId,

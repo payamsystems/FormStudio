@@ -5,6 +5,10 @@ export interface BackupEntryDescriptor {
   readonly kind: BackupEntryKind;
   readonly path: string;
   readonly mediaType: string;
+  readonly entityId: string;
+  readonly fileName?: string;
+  readonly contentSha256?: string;
+  readonly createdAt?: string;
   readonly sizeBytes: number;
   readonly sha256: string;
   readonly schemaVersion?: string;
@@ -29,6 +33,10 @@ export interface BackupPayloadEntry {
   readonly kind: BackupEntryKind;
   readonly path: string;
   readonly mediaType: string;
+  readonly entityId: string;
+  readonly fileName?: string;
+  readonly contentSha256?: string;
+  readonly createdAt?: string;
   readonly schemaVersion?: string;
   readonly content: Uint8Array;
 }
@@ -50,14 +58,23 @@ export interface BackupPackageLimits {
 
 export type RestoreMode = "new-workspace" | "replace-existing";
 
+export interface BackupSnapshot {
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+  readonly sourceStorageSchemaVersion: number;
+  readonly entries: readonly BackupPayloadEntry[];
+}
+
 export interface BackupSnapshotSource {
   /** Must return one internally consistent point-in-time snapshot. */
-  createSnapshot(workspaceId: string): Promise<{
-    readonly workspaceId: string;
-    readonly workspaceName: string;
-    readonly sourceStorageSchemaVersion: number;
-    readonly entries: readonly BackupPayloadEntry[];
-  }>;
+  createSnapshot(workspaceId: string): Promise<BackupSnapshot>;
+}
+
+export interface CreateBackupPackageMetadata {
+  readonly backupId: string;
+  readonly createdAt: string;
+  readonly sourceAppVersion: string;
+  readonly requiredFeatures?: readonly string[];
 }
 
 export interface BackupPackageCodec {

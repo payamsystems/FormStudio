@@ -3,6 +3,7 @@ import { validateTemplateDefinition } from "./validate.ts";
 import type { TemplateDefinition, TemplateVersion, TemplateVersionDependencies } from "./types.ts";
 
 export interface PublishTemplateVersionInput {
+  readonly workspaceId: string;
   readonly definition: TemplateDefinition;
 }
 
@@ -38,7 +39,7 @@ export async function publishTemplateVersion(
     throw new TemplateDefinitionValidationError(validation.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; "));
   }
 
-  const latest = await dependencies.repository.getLatestVersion(input.definition.templateId);
+  const latest = await dependencies.repository.getLatestVersion(input.workspaceId, input.definition.templateId);
   if (latest && compareVersions(input.definition.version, latest.version) <= 0) {
     throw new TemplateVersionConflictError("A published template version must be newer than the latest published version.");
   }
@@ -53,6 +54,7 @@ export async function publishTemplateVersion(
 
   const version: TemplateVersion = deepFreeze({
     id: dependencies.idGenerator.next(),
+    workspaceId: input.workspaceId,
     templateId: input.definition.templateId,
     version: input.definition.version,
     status: "published",
@@ -61,7 +63,7 @@ export async function publishTemplateVersion(
     publishedAt: now.toISOString(),
   });
 
-  // The repository must enforce unique (templateId, version) and monotonic publication atomically.
+  // The repository must enforce unique (workspaceId, templateId, version) and monotonic publication atomically.
   await dependencies.repository.publish(version);
   return version;
 }

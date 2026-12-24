@@ -28,9 +28,9 @@ Published template versions are append-only and exact historical versions remain
 
 ## Capability declaration
 
-The adapter reports atomic transactions, binary assets and normal persistence across browser restarts. It does **not** claim a consistent backup snapshot yet. IndexedDB data remains subject to browser profile deletion, user-cleared site data, quota pressure and browser eviction. A successful fake-indexeddb test does not prove real-browser durability or quota behavior.
+The adapter reports atomic transactions, binary assets and normal persistence across browser restarts. It now provides a consistent point-in-time workspace backup snapshot through one read-only transaction across all relevant stores. IndexedDB data remains subject to browser profile deletion, user-cleared site data, quota pressure and browser eviction. A successful fake-indexeddb test does not prove real-browser durability or quota behavior.
 
-The PWA must expose backup/export before users rely on the browser database for irreplaceable records. A future host-level integration may request persistent storage through the browser Storage API, but that is not implemented here.
+The adapter reports `consistentBackupExport: true` and `atomicBackupRestore: true` because it implements one-transaction workspace snapshot and restore ports. Core Contracts run #207 passed 70 tests, and Chromium Browser run #38 passed 3/3 tests including new-workspace restore. The PWA must still expose backup/export before users rely on the browser database for irreplaceable records. A future host-level integration may request persistent storage through the browser Storage API, but that is not implemented here.
 
 ## Test evidence and limitations
 

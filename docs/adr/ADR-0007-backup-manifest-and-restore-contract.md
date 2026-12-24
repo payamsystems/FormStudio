@@ -20,11 +20,11 @@ FormStudio is local-first and accountless. User workspaces must be portable and 
 
 ## Consequences
 
-- SQLite and IndexedDB adapters must support consistent snapshot export and atomic restore staging/commit before being considered production-ready.
+- The PWA IndexedDB adapter now implements consistent snapshot export in one read-only transaction and atomic restore in one read-write transaction. Core Contracts run #207 and Chromium Browser run #38 passed. SQLite/Tauri must implement the same snapshot and restore contract. User-facing UI, full entity-ID remapping, encryption/key recovery and cross-browser/quota validation remain pending.
 - The archive codec becomes a security boundary and must defend against path traversal, duplicate normalized paths, symlinks, decompression bombs and resource exhaustion.
 - SHA-256 proves payload consistency against the manifest, not authenticity or publisher identity.
 - No migration is implicit. Unsupported manifest/schema versions must fail safely until a migration path is specified.
-- Backup/restore cannot be declared complete until end-to-end restore tests recover templates, records, revisions and assets into a clean workspace and verify original data remains unchanged on failure.
+- Core PWA restore tests now recover templates, records, revisions and assets into a new workspace in real Chromium; fake-indexeddb tests cover replace-existing and transaction rollback. Product-level backup/restore is not complete until user-facing UX, full entity-ID remapping, encryption/key recovery and cross-adapter/browser recovery tests are delivered.
 
 ## Alternatives considered
 

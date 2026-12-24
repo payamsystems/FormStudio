@@ -1,5 +1,6 @@
 import type { BackupFingerprint, BackupPackage, BackupPackageCodec, BackupPackageLimits, BackupPayloadEntry, BackupManifest } from "./types.ts";
 import { BackupArchiveFormatError, BackupLimitExceededError, BackupValidationError } from "./errors.ts";
+import { canonicalJsonStringify } from "./canonical-json.ts";
 import { validateBackupPackage } from "./validate-package.ts";
 
 export interface BackupZipLimits extends BackupPackageLimits {
@@ -105,27 +106,6 @@ function assertSafeArchiveName(name: string): void {
 
 function compareAscii(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
-}
-
-function canonicalJson(value: unknown): string {
-  const normalize = (input: unknown): unknown => {
-    if (input === null || typeof input === "string" || typeof input === "boolean") return input;
-    if (typeof input === "number") {
-      if (!Number.isFinite(input)) fail("Manifest contains a non-finite number.");
-      return input;
-    }
-    if (Array.isArray(input)) return input.map(normalize);
-    if (typeof input === "object") {
-      const prototype = Object.getPrototypeOf(input);
-      if (prototype !== Object.prototype && prototype !== null) fail("Manifest must contain only plain JSON objects.");
-      const record = input as Record<string, unknown>;
-      return Object.fromEntries(Object.keys(record).sort(compareAscii).map((key) => [key, normalize(record[key])]));
-    }
-    fail("Manifest contains a value that is not representable in JSON.");
-  };
-  const result = JSON.stringify(normalize(value));
-  if (typeof result !== "string") fail("Manifest could not be serialized as JSON.");
-  return result;
 }
 
 function createLocalHeader(entry: ZipEntry): Uint8Array {
@@ -300,7 +280,7 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
       ...(pkg.manifest.requiredFeatures === undefined ? {} : { requiredFeatures: [...pkg.manifest.requiredFeatures].sort(compareAscii) }),
       entries: [...pkg.manifest.entries].sort((left, right) => compareAscii(left.path, right.path)),
     };
-    const manifestBytes = encoder.encode(canonicalJson(canonicalManifest));
+    const manifestBytes = encoder.encode(canonicalJsonStringify(canonicalManifest));
     if (manifestBytes.byteLength > this.limits.maxManifestBytes) throw new BackupLimitExceededError("Backup manifest exceeds its configured size limit.");
 
     const payloads = [...pkg.entries].sort((a, b) => compareAscii(a.path, b.path));
@@ -390,6 +370,10 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
         kind: descriptor.kind,
         path: descriptor.path,
         mediaType: descriptor.mediaType,
+        entityId: descriptor.entityId,
+        ...(descriptor.fileName === undefined ? {} : { fileName: descriptor.fileName }),
+        ...(descriptor.contentSha256 === undefined ? {} : { contentSha256: descriptor.contentSha256 }),
+        ...(descriptor.createdAt === undefined ? {} : { createdAt: descriptor.createdAt }),
         ...(descriptor.schemaVersion === undefined ? {} : { schemaVersion: descriptor.schemaVersion }),
         content,
       });

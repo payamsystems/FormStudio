@@ -3,6 +3,7 @@ import test from "node:test";
 
 const templateVersion = (version = "1.0.0", id = `template-version-${version}`) => ({
   id,
+  workspaceId: "workspace-1",
   templateId: "contract.template",
   version,
   status: "published",
@@ -29,7 +30,7 @@ const recordPair = (suffix = "1", revisionNumber = 1) => {
     createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z",
   };
   const revision = {
-    id: revisionId, recordId, revisionNumber, templateId: version.templateId,
+    id: revisionId, workspaceId: record.workspaceId, recordId, revisionNumber, templateId: version.templateId,
     templateVersionId: version.id, templateVersion: version.version,
     templateContentSha256: version.contentSha256, data: { name: "First" },
     createdAt: "2026-12-24T00:00:00.000Z",
@@ -54,14 +55,26 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     t.after(() => adapter.close());
     const first = templateVersion("1.0.0");
     await adapter.templateVersions.publish(first);
-    assert.deepEqual(await adapter.templateVersions.getVersion(first.templateId, first.version), first);
-    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.templateId), first);
+    assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
+    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.workspaceId, first.templateId), first);
     await assert.rejects(adapter.templateVersions.publish(first));
     await assert.rejects(adapter.templateVersions.publish(templateVersion("0.9.0", "older")));
     const next = templateVersion("1.1.0");
     await adapter.templateVersions.publish(next);
-    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.templateId), next);
-    assert.deepEqual(await adapter.templateVersions.getVersion(first.templateId, first.version), first);
+    assert.deepEqual(await adapter.templateVersions.getLatestVersion(first.workspaceId, first.templateId), next);
+    assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
+  });
+
+  test(`${suiteName}: template identities are isolated by workspace`, async (t) => {
+    const adapter = await createAdapter();
+    t.after(() => adapter.close());
+    const first = templateVersion("1.0.0", "template-version-workspace-1");
+    const second = { ...first, id: "template-version-workspace-2", workspaceId: "workspace-2" };
+    await adapter.templateVersions.publish(first);
+    await adapter.templateVersions.publish(second);
+    assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
+    assert.deepEqual(await adapter.templateVersions.getVersion(second.workspaceId, second.templateId, second.version), second);
+    assert.deepEqual(await adapter.templateVersions.getLatestVersion(second.workspaceId, second.templateId), second);
   });
 
   test(`${suiteName}: record and initial revision persist atomically and remain readable`, async (t) => {
@@ -98,7 +111,7 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     const adapter = await createAdapter();
     t.after(() => adapter.close());
     const asset = {
-      id: "asset-1", mediaType: "application/octet-stream", fileName: "sample.bin",
+      id: "asset-1", workspaceId: "workspace-1", mediaType: "application/octet-stream", fileName: "sample.bin",
       sizeBytes: 4, contentSha256: "c".repeat(64), createdAt: "2026-12-24T00:00:00.000Z",
       content: new Uint8Array([0, 1, 127, 255]),
     };

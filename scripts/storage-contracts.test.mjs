@@ -19,17 +19,17 @@ function createInMemoryAdapter() {
       list: async () => { ensureOpen(); return [...workspaces.values()].map((item) => structuredClone(item)); },
     },
     templateVersions: {
-      getLatestVersion: async (id) => {
+      getLatestVersion: async (workspaceId, id) => {
         ensureOpen();
-        const values = [...templates.values()].filter((item) => item.templateId === id);
+        const values = [...templates.values()].filter((item) => item.workspaceId === workspaceId && item.templateId === id);
         return structuredClone(values.sort((a, b) => compareVersion(b.version, a.version))[0] ?? null);
       },
-      getVersion: async (id, version) => { ensureOpen(); return structuredClone(templates.get(`${id}@${version}`) ?? null); },
+      getVersion: async (workspaceId, id, version) => { ensureOpen(); return structuredClone(templates.get(`${workspaceId}:${id}@${version}`) ?? null); },
       publish: async (value) => {
         ensureOpen();
-        const key = `${value.templateId}@${value.version}`;
+        const key = `${value.workspaceId}:${value.templateId}@${value.version}`;
         if (templates.has(key)) throw new StorageConflictError("Duplicate template version.");
-        const latest = await adapter.templateVersions.getLatestVersion(value.templateId);
+        const latest = await adapter.templateVersions.getLatestVersion(value.workspaceId, value.templateId);
         if (latest && compareVersion(value.version, latest.version) <= 0) throw new StorageConflictError("Template version must increase.");
         templates.set(key, structuredClone(value));
       },
@@ -38,7 +38,7 @@ function createInMemoryAdapter() {
       createWithInitialRevision: async (record, revision) => {
         ensureOpen();
         if (records.has(record.id) || revisions.has(revision.id)) throw new StorageConflictError();
-        if (revision.recordId !== record.id || revision.revisionNumber !== 1 || record.currentRevisionId !== revision.id) throw new StorageConflictError("Invalid initial record/revision pair.");
+        if (revision.recordId !== record.id || revision.workspaceId !== record.workspaceId || revision.revisionNumber !== 1 || record.currentRevisionId !== revision.id) throw new StorageConflictError("Invalid initial record/revision pair.");
         records.set(record.id, structuredClone(record));
         revisions.set(revision.id, structuredClone(revision));
       },
@@ -48,7 +48,7 @@ function createInMemoryAdapter() {
         if (!current || current.currentRevisionId !== expectedId) throw new StorageConflictError("Stale revision.");
         if (revisions.has(revision.id) || revision.recordId !== record.id || revision.revisionNumber !== (await adapter.records.listRevisions(record.id)).length + 1) throw new StorageConflictError("Invalid revision append.");
         if (record.currentRevisionId !== revision.id) throw new StorageConflictError("Record pointer must target appended revision.");
-        if (record.templateVersionId !== current.templateVersionId || revision.templateVersionId !== current.templateVersionId) throw new StorageConflictError("Template version is pinned.");
+        if (record.workspaceId !== current.workspaceId || revision.workspaceId !== current.workspaceId || record.templateVersionId !== current.templateVersionId || revision.templateVersionId !== current.templateVersionId) throw new StorageConflictError("Template version is pinned.");
         revisions.set(revision.id, structuredClone(revision));
         records.set(record.id, structuredClone(record));
       },
