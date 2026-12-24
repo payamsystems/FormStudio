@@ -65,6 +65,18 @@ export function registerStorageAdapterContractSuite(createAdapter, suiteName = "
     assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
   });
 
+  test(`${suiteName}: template identities are isolated by workspace`, async (t) => {
+    const adapter = await createAdapter();
+    t.after(() => adapter.close());
+    const first = templateVersion("1.0.0", "template-version-workspace-1");
+    const second = { ...first, id: "template-version-workspace-2", workspaceId: "workspace-2" };
+    await adapter.templateVersions.publish(first);
+    await adapter.templateVersions.publish(second);
+    assert.deepEqual(await adapter.templateVersions.getVersion(first.workspaceId, first.templateId, first.version), first);
+    assert.deepEqual(await adapter.templateVersions.getVersion(second.workspaceId, second.templateId, second.version), second);
+    assert.deepEqual(await adapter.templateVersions.getLatestVersion(second.workspaceId, second.templateId), second);
+  });
+
   test(`${suiteName}: record and initial revision persist atomically and remain readable`, async (t) => {
     const adapter = await createAdapter();
     t.after(() => adapter.close());
