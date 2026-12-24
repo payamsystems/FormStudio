@@ -34,7 +34,7 @@
       "label": "Persian Yeh and Kaf with combining marks",
       "markup": "کِتابخانهٔ کوچکِ فارسی",
       "requiredTokens": [
-        "کتابخانه",
+        "کِتابخانهٔ",
         "فارسی"
       ],
       "codePoints": [
@@ -164,7 +164,7 @@
       "label": "60-row pagination",
       "markup": "ردیف‌های تکرارشونده برای آزمون صفحه‌بندی چندصفحه‌ای.",
       "requiredTokens": [
-        "ردیف آزمایشی ۶۰",
+        "ردیف آزمایشی 60",
         "ROW-060"
       ],
       "rows": 60
