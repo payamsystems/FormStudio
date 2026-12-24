@@ -5,10 +5,12 @@ on:
     branches:
       - poc/document-engine-vertical-slice
       - poc/multipage-document-pagination
+      - poc/shared-rtl-rendering-corpus
   pull_request:
     branches:
       - main
       - poc/document-engine-vertical-slice
+      - poc/multipage-document-pagination
   workflow_dispatch:
 
 permissions:
@@ -42,7 +44,7 @@ jobs:
             sleep 1
           done
           npm run pdf:samples
-      - name: Upload PDF samples
+      - name: Upload PDF samples and corpus artifacts
         uses: actions/upload-artifact@v4
         with:
           name: formstudio-document-poc-pdfs
