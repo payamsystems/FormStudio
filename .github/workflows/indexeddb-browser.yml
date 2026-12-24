@@ -11,6 +11,7 @@ on:
       - "src/vite-env.d.ts"
       - "src/core/backup/**"
       - "tests/backup-encryption.spec.ts"
+      - "tests/backup-workflow.spec.ts"
       - "tests/indexeddb-storage.spec.ts"
       - "playwright.config.ts"
       - "package.json"
@@ -43,3 +44,5 @@ jobs:
         run: npm run test:indexeddb:browser
       - name: Real browser encrypted backup tests
         run: npm run test:backup-encryption:browser
+      - name: Real IndexedDB encrypted backup workflow
+        run: npm run test:backup-workflow:browser

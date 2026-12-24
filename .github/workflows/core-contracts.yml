@@ -23,7 +23,9 @@ on:
       - "scripts/backup-package.test.mjs"
       - "scripts/backup-zip-codec.test.mjs"
       - "scripts/backup-encryption.test.mjs"
+      - "scripts/backup-workflow.test.mjs"
       - "tests/backup-encryption.spec.ts"
+      - "tests/backup-workflow.spec.ts"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - "vite.config.mjs"
@@ -47,6 +49,7 @@ on:
       - "scripts/backup-package.test.mjs"
       - "scripts/backup-zip-codec.test.mjs"
       - "scripts/backup-encryption.test.mjs"
+      - "scripts/backup-workflow.test.mjs"
       - "tests/backup-encryption.spec.ts"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
@@ -85,6 +88,8 @@ jobs:
         run: npm run test:backup-zip
       - name: Encrypted backup envelope tests
         run: npm run test:backup-encryption
+      - name: End-to-end backup workflow tests
+        run: npm run test:backup-workflow
       - name: IndexedDB adapter contract tests
         run: npm run test:indexeddb
       - name: Core dependency boundary check

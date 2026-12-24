@@ -93,3 +93,7 @@ Passphrase bytes, derived KEKs, DEKs, recovery-key bytes, nonce buffers and temp
 - RFC 9106 defines Argon2id v1.3 and provides test vectors; it recommends higher-memory profiles where practical.
 - MDN documents Web Crypto AES-GCM and PBKDF2/HKDF support. AES-GCM IVs should be unique; 96-bit random IVs are the common recommendation. The implementation uses a per-DEK nonce prefix plus a unique chunk index.
 - Context7 documentation review confirmed the `hash-wasm` Argon2id API parameters and browser/Node compatibility, and the Web Crypto API's AES-GCM key/encrypt/decrypt operations.
+
+## Integrated workflow validation update
+
+Draft PR #27 composes the encrypted envelope with the consistent snapshot source, strict ZIP package codec and atomic IndexedDB restore target. Core Contracts CI run #298 passed five workflow tests on commit `91240d1f944566cd5a219c3b4de229b2fd888244`. IndexedDB Browser Validation run #67 passed 1/1 on the same commit, verifying encrypted export, wrong-passphrase rejection without writes, recovery-key restore, complete workspace/template/record/revision/asset ID and reference remapping, byte-exact asset restoration and workspace isolation. This is validated for the PWA IndexedDB adapter only; SQLite/Desktop adapters and user-facing UX remain open.
