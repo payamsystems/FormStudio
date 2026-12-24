@@ -7,6 +7,7 @@ on:
       - poc/multipage-document-pagination
       - poc/shared-rtl-rendering-corpus
       - poc/qt-rendering-corpus-adapter
+      - architecture/renderer-neutral-core-schema
     paths:
       - "src/**"
       - "tests/**"
@@ -24,6 +25,7 @@ on:
       - poc/document-engine-vertical-slice
       - poc/multipage-document-pagination
       - poc/shared-rtl-rendering-corpus
+      - poc/qt-rendering-corpus-adapter
     paths:
       - "src/**"
       - "tests/**"
