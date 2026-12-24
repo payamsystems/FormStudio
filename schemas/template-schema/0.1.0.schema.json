@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.formstudio.dev/template-schema/0.1.0.schema.json",
+  "title": "FormStudio Template Schema 0.1.0",
+  "description": "Data-only, renderer-neutral form definition. Field IDs are stable data identity; labels are presentation metadata.",
+  "type": "object",
+  "required": ["schemaVersion", "templateId", "version", "defaultLocale", "supportedLocales", "fields"],
+  "properties": {
+    "schemaVersion": { "const": "0.1.0" },
+    "templateId": { "$ref": "#/$defs/id" },
+    "version": { "$ref": "#/$defs/semver" },
+    "defaultLocale": { "$ref": "#/$defs/locale" },
+    "supportedLocales": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "$ref": "#/$defs/locale" }
+    },
+    "metadata": { "$ref": "#/$defs/metadata" },
+    "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "semver": { "type": "string", "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$" },
+    "locale": { "type": "string", "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$" },
+    "localizedText": {
+      "type": "object", "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/locale" },
+      "additionalProperties": { "type": "string", "maxLength": 4096 }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": { "$ref": "#/$defs/localizedText" },
+        "description": { "$ref": "#/$defs/localizedText" },
+        "category": { "type": "string", "maxLength": 128 }
+      },
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "minLength": { "type": "integer", "minimum": 0 },
+        "maxLength": { "type": "integer", "minimum": 0 },
+        "minimum": { "type": "number" },
+        "maximum": { "type": "number" },
+        "pattern": { "type": "string", "maxLength": 512 }
+      },
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object", "required": ["value", "label"],
+      "properties": { "value": { "type": "string", "maxLength": 256 }, "label": { "$ref": "#/$defs/localizedText" } },
+      "additionalProperties": false
+    },
+    "baseField": {
+      "type": "object", "required": ["id", "type", "label"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "type": { "type": "string" },
+        "label": { "$ref": "#/$defs/localizedText" },
+        "helpText": { "$ref": "#/$defs/localizedText" },
+        "required": { "type": "boolean" },
+        "defaultValue": {},
+        "constraints": { "$ref": "#/$defs/constraints" }
+      }
+    },
+    "textField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        { "properties": { "type": { "enum": ["text", "textarea"] }, "defaultValue": { "type": "string" } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "numberField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        { "properties": { "type": { "enum": ["integer", "decimal"] }, "defaultValue": { "type": "number" } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "booleanField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        { "properties": { "type": { "const": "boolean" }, "defaultValue": { "type": "boolean" } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "dateField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        { "properties": { "type": { "enum": ["date", "time", "dateTime"] }, "defaultValue": { "type": "string" } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "choiceField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        {
+          "required": ["options"],
+          "properties": {
+            "type": { "enum": ["select", "multiSelect"] },
+            "options": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/option" } },
+            "defaultValue": { "type": ["string", "array"] }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "fileField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        { "properties": { "type": { "enum": ["signature", "image", "file"] } } }
+      ],
+      "unevaluatedProperties": false
+    },
+    "groupField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        {
+          "required": ["fields"],
+          "properties": {
+            "type": { "const": "group" },
+            "repeatable": { "type": "boolean" },
+            "fields": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/field" } }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "tableField": {
+      "allOf": [
+        { "$ref": "#/$defs/baseField" },
+        {
+          "required": ["columns"],
+          "properties": {
+            "type": { "const": "table" },
+            "repeatable": { "const": true },
+            "columns": {
+              "type": "array", "minItems": 1,
+              "items": {
+                "type": "object", "required": ["id", "label", "valueType"],
+                "properties": {
+                  "id": { "$ref": "#/$defs/id" },
+                  "label": { "$ref": "#/$defs/localizedText" },
+                  "valueType": { "enum": ["text", "integer", "decimal", "date", "boolean"] },
+                  "required": { "type": "boolean" }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "field": {
+      "oneOf": [
+        { "$ref": "#/$defs/textField" },
+        { "$ref": "#/$defs/numberField" },
+        { "$ref": "#/$defs/booleanField" },
+        { "$ref": "#/$defs/dateField" },
+        { "$ref": "#/$defs/choiceField" },
+        { "$ref": "#/$defs/fileField" },
+        { "$ref": "#/$defs/groupField" },
+        { "$ref": "#/$defs/tableField" }
+      ]
+    }
+  }
+}
