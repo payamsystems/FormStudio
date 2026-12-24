@@ -225,7 +225,8 @@ export async function renderTemplateStudio(
       + safe(localized(definition.metadata?.name, options.locale) || selectedDraft.templateId) + "</h1></div>"
       + '<div class="template-editor-actions"><button id="template-save" class="button button-secondary" type="button">' + labels.save + "</button>"
       + '<button id="template-publish" class="button button-primary" type="button">' + labels.publish + "</button>"
-      + '<button id="template-fill" class="button button-quiet" type="button">' + labels.fillNow + "</button></div></div>"
+      + '<button id="template-fill" class="button button-quiet" type="button">' + labels.fillNow + "</button>"
+      + '<button id="template-list-return" class="button button-quiet" type="button">' + labels.back + "</button></div></div>"
       + '<section class="template-editor-card"><div class="template-meta-grid">'
       + '<label><span>' + labels.nameFa + '</span><input id="template-name-fa" maxlength="120" required value="' + safe(localized(definition.metadata?.name, "fa")) + '" /></label>'
       + '<label><span>' + labels.nameEn + '</span><input id="template-name-en" maxlength="120" required value="' + safe(localized(definition.metadata?.name, "en")) + '" /></label>'
@@ -233,6 +234,7 @@ export async function renderTemplateStudio(
       + '<label><span>' + labels.descriptionEn + '</span><input id="template-description-en" maxlength="500" value="' + safe(localized(definition.metadata?.description, "en")) + '" /></label>'
       + '</div><div class="template-fields-heading"><h2>' + labels.fields + '</h2><button id="template-add-field" class="button button-secondary" type="button">＋ ' + labels.addField + "</button></div>"
       + '<div id="template-field-list" class="template-field-list">' + fields + "</div></section>");
+    root.querySelector("#template-list-return")!.addEventListener("click", () => { void renderList(); });
     root.querySelector("#template-save")!.addEventListener("click", async () => {
       try { await saveDraft(); await renderEditor(); }
       catch (error) { notice = error instanceof Error ? error.message : labels.noFields; await renderEditor(); }
