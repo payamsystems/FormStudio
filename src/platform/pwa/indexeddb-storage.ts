@@ -357,7 +357,7 @@ class IndexedDbTemplateDraftRepository implements TemplateDraftRepository {
       const existing = await requestResult(store.get(draft.id)) as TemplateDraft | undefined;
       const byTemplate = await requestResult(store.index("byWorkspaceTemplate").get([draft.workspaceId, draft.templateId])) as TemplateDraft | undefined;
       if (existing && (existing.workspaceId !== draft.workspaceId || existing.templateId !== draft.templateId
-        || existing.createdAt !== draft.createdAt)) {
+        || existing.createdAt !== draft.createdAt || draft.updatedAt < existing.updatedAt)) {
         throw new StorageConflictError("A template draft cannot change identity, workspace or creation timestamp.");
       }
       if (byTemplate && byTemplate.id !== draft.id) {
@@ -888,6 +888,7 @@ class IndexedDbBackupRestoreTarget implements BackupRestoreTarget {
     const sourceWorkspaceId = pkg.manifest.workspaceId;
     const usedIds = new Set<string>([
       sourceWorkspaceId,
+      ...parsed.drafts.map((value) => value.id),
       ...parsed.templates.map((value) => value.id),
       ...parsed.records.map((value) => value.id),
       ...parsed.revisions.map((value) => value.id),
