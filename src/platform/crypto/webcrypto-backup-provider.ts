@@ -1,4 +1,3 @@
-import { argon2id } from "hash-wasm";
 import type { Argon2idParameters, BackupEncryptionCryptoProvider } from "../../core/backup/encryption-types.ts";
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -32,6 +31,7 @@ export class WebCryptoBackupEncryptionProvider implements BackupEncryptionCrypto
     if (typeof Worker !== "undefined") {
       return this.deriveInWorker(password, salt, parameters);
     }
+    const { argon2id } = await import("hash-wasm");
     const derived = await argon2id({
       password,
       salt,
