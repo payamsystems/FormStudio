@@ -1,0 +1,45 @@
+name: Core Contracts
+
+on:
+  push:
+    branches:
+      - architecture/workspace-core-foundation
+    paths:
+      - "src/core/**"
+      - "scripts/workspace-core.test.mjs"
+      - "scripts/check-core-boundaries.mjs"
+      - "package.json"
+      - ".github/workflows/core-contracts.yml"
+  pull_request:
+    branches:
+      - architecture/renderer-neutral-core-schema
+    paths:
+      - "src/core/**"
+      - "scripts/workspace-core.test.mjs"
+      - "scripts/check-core-boundaries.mjs"
+      - "package.json"
+      - ".github/workflows/core-contracts.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  core-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: TypeScript build
+        run: npm run build
+      - name: Document model tests
+        run: npm run test:model
+      - name: Workspace core tests
+        run: npm run test:core
+      - name: Core dependency boundary check
+        run: npm run check:boundaries
