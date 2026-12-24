@@ -178,6 +178,7 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
 
       const manifestEntry = byCanonicalPath.get(MANIFEST_PATH);
       if (!manifestEntry) fail("/archive/manifest.json", "Required manifest.json entry is missing.");
+      if (!("getData" in manifestEntry)) fail("/archive/manifest.json", "Manifest archive entry must be a regular file.");
       checkDeclaredEntrySize(
         "/archive/manifest.json",
         manifestEntry.compressedSize,
@@ -215,6 +216,7 @@ export class ZipBackupPackageCodec implements BackupPackageCodec {
         if (!entry || entry.filename !== descriptor.path) {
           fail(`/entries/${descriptor.id}/path`, "Manifest entry does not have one exact matching ZIP entry.");
         }
+        if (!("getData" in entry)) fail(`/entries/${descriptor.id}`, "Payload archive entry must be a regular file.");
         checkDeclaredEntrySize(
           `/entries/${descriptor.id}`,
           entry.compressedSize,
