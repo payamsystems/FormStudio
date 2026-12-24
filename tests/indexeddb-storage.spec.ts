@@ -143,3 +143,128 @@ test("real Chromium enforces atomic rollback and concurrent revision compare-and
   expect(result.revisionCount).toBe(2);
   expect(result.candidateRevisionIds).toContain(result.currentRevisionId);
 });
+
+test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ page }, testInfo) => {
+  const databaseName = `formstudio-browser-backup-${testInfo.testId.replace(/[^A-Za-z0-9_-]/gu, "-")}`;
+  await page.goto("/");
+  const result = await page.evaluate(async ({ databaseName }) => {
+    const adapterUrl = new URL("/src/platform/pwa/indexeddb-storage.ts", location.origin).href;
+    const packageUrl = new URL("/src/core/backup/create-backup-package.ts", location.origin).href;
+    const zipUrl = new URL("/src/core/backup/zip-store-codec.ts", location.origin).href;
+    const { IndexedDbStorageAdapterFactory } = await import(adapterUrl);
+    const { createBackupPackage } = await import(packageUrl);
+    const { DEFAULT_BACKUP_ZIP_LIMITS, ZipStoreBackupPackageCodec } = await import(zipUrl);
+    const adapter = await new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName }).open();
+    try {
+      const createdAt = "2026-12-24T00:00:00.000Z";
+      const workspace = { id: "workspace-backup", name: "Backup workspace", status: "active", createdAt, updatedAt: createdAt };
+      const otherWorkspace = { id: "workspace-private", name: "Private workspace", status: "active", createdAt, updatedAt: createdAt };
+      await adapter.workspaces.create(workspace);
+      await adapter.workspaces.create(otherWorkspace);
+
+      const template = {
+        id: "template-version-backup",
+        workspaceId: workspace.id,
+        templateId: "invoice.standard",
+        version: "1.0.0",
+        status: "published",
+        contentSha256: "a".repeat(64),
+        publishedAt: createdAt,
+        definition: {
+          schemaVersion: "0.1.0",
+          templateId: "invoice.standard",
+          version: "1.0.0",
+          defaultLocale: "en-US",
+          supportedLocales: ["en-US"],
+          fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+        },
+      };
+      await adapter.templateVersions.publish(template);
+      await adapter.templateVersions.publish({ ...template, id: "template-version-private", workspaceId: otherWorkspace.id });
+
+      const record = {
+        id: "record-backup",
+        workspaceId: workspace.id,
+        templateId: template.templateId,
+        templateVersionId: template.id,
+        templateVersion: template.version,
+        currentRevisionId: "revision-backup-1",
+        status: "active",
+        createdAt,
+        updatedAt: createdAt,
+      };
+      const revision = {
+        id: "revision-backup-1",
+        workspaceId: workspace.id,
+        recordId: record.id,
+        revisionNumber: 1,
+        templateId: template.templateId,
+        templateVersionId: template.id,
+        templateVersion: template.version,
+        templateContentSha256: template.contentSha256,
+        data: { name: "Backup record", attachment: { assetId: "asset-backup" } },
+        createdAt,
+      };
+      await adapter.records.createWithInitialRevision(record, revision);
+      const assetBytes = new Uint8Array([0, 1, 127, 255]);
+      await adapter.assets.put({
+        id: "asset-backup",
+        workspaceId: workspace.id,
+        mediaType: "application/pdf",
+        fileName: "invoice-final.pdf",
+        sizeBytes: assetBytes.byteLength,
+        contentSha256: "b".repeat(64),
+        createdAt,
+        content: assetBytes,
+      });
+      await adapter.assets.put({
+        id: "asset-private",
+        workspaceId: otherWorkspace.id,
+        mediaType: "application/pdf",
+        fileName: "private.pdf",
+        sizeBytes: 1,
+        contentSha256: "c".repeat(64),
+        createdAt,
+        content: new Uint8Array([9]),
+      });
+
+      const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
+      const fingerprint = {
+        sha256: async (content) => {
+          const digest = await crypto.subtle.digest("SHA-256", content);
+          return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        },
+      };
+      const pkg = await createBackupPackage(snapshot, {
+        backupId: "browser-backup-1",
+        createdAt,
+        sourceAppVersion: "0.1.0",
+      }, fingerprint);
+      const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+      const decoded = await codec.decode(await codec.encode(pkg));
+      const assetEntry = decoded.entries.find((entry) => entry.kind === "asset");
+      return {
+        snapshotCount: snapshot.entries.length,
+        manifestWorkspaceId: decoded.manifest.workspaceId,
+        manifestEntryCount: decoded.manifest.entryCount,
+        assetFileName: assetEntry.fileName,
+        assetBytes: [...assetEntry.content],
+        includesPrivateAsset: decoded.entries.some((entry) => entry.fileName === "private.pdf"),
+      };
+    } finally {
+      await adapter.close();
+      await new Promise((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(databaseName);
+        request.addEventListener("success", resolve, { once: true });
+        request.addEventListener("error", () => reject(request.error), { once: true });
+      });
+    }
+  }, { databaseName });
+
+  expect(result.snapshotCount).toBe(5);
+  expect(result.manifestWorkspaceId).toBe("workspace-backup");
+  expect(result.manifestEntryCount).toBe(5);
+  expect(result.assetFileName).toBe("invoice-final.pdf");
+  expect(result.assetBytes).toEqual([0, 1, 127, 255]);
+  expect(result.includesPrivateAsset).toBe(false);
+});
