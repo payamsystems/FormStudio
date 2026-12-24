@@ -390,6 +390,7 @@ export class ZipStoreBackupPackageCodec implements BackupPackageCodec {
         kind: descriptor.kind,
         path: descriptor.path,
         mediaType: descriptor.mediaType,
+        ...(descriptor.fileName === undefined ? {} : { fileName: descriptor.fileName }),
         ...(descriptor.schemaVersion === undefined ? {} : { schemaVersion: descriptor.schemaVersion }),
         content,
       });
