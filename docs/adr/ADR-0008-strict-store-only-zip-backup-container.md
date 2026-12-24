@@ -1,6 +1,6 @@
 # ADR-0008: Strict Store-Only ZIP Backup Container
 
-- **Status:** Accepted for the 0.1.0 portable container profile.
+- **Status:** Accepted for the 0.1.0 portable container profile; implementation CI passed (run #89).
 - **Date:** 2026-12-24
 - **Related:** ADR-0007, Backup Manifest 0.1.0
 
@@ -20,9 +20,12 @@ Adopt a deliberately restricted ZIP profile implemented by `ZipStoreBackupPackag
 6. Central and local headers must match; local records must be contiguous and end at the central directory.
 7. Verify CRC-32 for all entries, including the manifest, then validate each payload SHA-256 against the manifest.
 8. Enforce archive, manifest, per-entry, total-payload and entry-count limits before copying payload data.
+9. Canonicalize JSON object keys and sort manifest/payload entries by ASCII path for stable output.
 9. Codec operates on byte arrays and never extracts archive paths to the filesystem.
 
 Recommended default ceilings are 64 MiB per payload, 256 MiB total payload, 10,000 payload entries, 4 MiB manifest and 300 MiB archive. Hosts may lower these values according to available memory and storage.
+
+Core Contracts CI run #89 passed on code commit `64fca79af8bb2fb3128ad1766e44ba81cf52a804`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5, ZIP codec 9/9 and core dependency-boundary check. Run #84 initially exposed Node 22 strip-only incompatibility with parameter properties; this was corrected before the passing run.
 
 ## Why Store-only
 
