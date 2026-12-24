@@ -40,6 +40,7 @@ on:
       - "scripts/storage-contract-suite.mjs"
       - "scripts/backup-package.test.mjs"
       - "scripts/backup-zip-codec.test.mjs"
+      - "scripts/backup-encryption.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
