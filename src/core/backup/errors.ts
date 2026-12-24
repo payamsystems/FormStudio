@@ -35,3 +35,10 @@ export class BackupDecryptionError extends Error {
     this.name = "BackupDecryptionError";
   }
 }
+
+export class BackupCredentialsRequiredError extends Error {
+  constructor() {
+    super("This backup is encrypted and requires a passphrase or recovery key.");
+    this.name = "BackupCredentialsRequiredError";
+  }
+}
