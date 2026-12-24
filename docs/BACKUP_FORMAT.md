@@ -1,10 +1,10 @@
 # Backup Package and Restore Contract | قالب پشتیبان‌گیری و بازیابی
 
-**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented in Draft PR #21. Core Contracts CI run #89 passed at code commit `64fca79af8bb2fb3128ad1766e44ba81cf52a804`; production storage adapters and end-to-end restore are still pending.
+**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented. Draft PR #24 adds consistent workspace snapshot export and package assembly; CI pending. Atomic restore and user-facing export are still pending.
 
 ## Complete workspace backup
 
-A complete workspace backup must include workspace metadata, all published template versions (and persisted editable drafts once their lifecycle exists), all records, immutable record revisions and every referenced asset. It preserves stable IDs, exact template-version references, revision order, metadata and original asset bytes.
+A complete workspace backup includes workspace metadata, all published template versions (and persisted editable drafts once their lifecycle exists), all records, immutable record revisions and every workspace-owned asset. Draft PR #24 implements a single-transaction IndexedDB snapshot for this scope. It preserves stable IDs, exact template-version references, revision order, asset filename metadata and original asset bytes.
 
 ## Manifest 0.1.0
 
@@ -28,7 +28,7 @@ Store-only ZIP avoids decompression bombs by eliminating decompression entirely.
 
 The codec validates ZIP structure and CRC-32. The package validator then checks manifest schema and supported version, count/size consistency, configured limits, unique IDs/paths, normalized paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
 
-The codec returns bytes only; it never extracts paths to the filesystem. Core Contracts CI run #89 passed TypeScript build and all 49 tests: Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5 and ZIP codec 9/9, plus the core dependency-boundary check. The restore target must validate and stage the entire package before mutation, then commit atomically.
+The codec returns bytes only; it never extracts paths to the filesystem. Core Contracts CI run #89 passed TypeScript build and all 49 tests: Document Model 7/7, Workspace 7/7, Template 9/9, Record 6/6, Storage 6/6, Backup 5/5 and ZIP codec 9/9, plus the core dependency-boundary check. The IndexedDB snapshot source validates workspace ownership, exact template-version references, contiguous revision history and current-revision pointers before returning. The restore target must still validate and stage the entire package before mutation, then commit atomically.
 
 ## Restore semantics
 
