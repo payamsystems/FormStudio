@@ -802,7 +802,8 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <div><span>${locale === "fa" ? "نسخه برنامه" : "Source app version"}</span><strong>${safe(summary.sourceAppVersion)}</strong></div>
           <div><span>${locale === "fa" ? "تعداد اجزا" : "Entries"}</span><strong>${summary.entryCount}</strong></div>
           <div><span>${locale === "fa" ? "حجم داده‌ها" : "Payload size"}</span><strong>${formatBytes(summary.totalSizeBytes)}</strong></div>
-          <div><span>${locale === "fa" ? "قالب‌ها" : "Templates"}</span><strong>${kinds["template-version"]}</strong></div>
+          <div><span>${locale === "fa" ? "قالب‌های منتشرشده" : "Published templates"}</span><strong>${kinds["template-version"]}</strong></div>
+          <div><span>${locale === "fa" ? "پیش‌نویس قالب‌ها" : "Template drafts"}</span><strong>${kinds["template-draft"]}</strong></div>
           <div><span>${locale === "fa" ? "فاکتورها / اسناد" : "Records"}</span><strong>${kinds.record}</strong></div>
           <div><span>${locale === "fa" ? "نسخه‌های سوابق" : "Record revisions"}</span><strong>${kinds["record-revision"]}</strong></div>
           <div><span>${locale === "fa" ? "فایل‌های پیوست" : "Assets"}</span><strong>${kinds.asset}</strong></div>
