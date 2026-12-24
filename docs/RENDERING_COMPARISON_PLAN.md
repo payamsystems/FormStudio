@@ -1,6 +1,6 @@
 # Cross-renderer Persian/English PDF comparison
 
-**Status:** Shared corpus and Chromium/PDF.js test harness added. CI execution and artifact inspection are pending. Qt runtime comparison is the next adapter to add. No production renderer is selected.
+**Status:** Shared corpus and Chromium harness executed successfully in CI; all generated pages were visually inspected. Persian PDF text extraction/copy-paste remains an open issue. Qt runtime comparison is the next adapter to add. No production renderer is selected.
 
 ## Why this phase exists
 
@@ -22,6 +22,16 @@ Expected artifacts:
 - `artifacts/rendering-corpus-chromium.png`
 
 The screenshot is a review aid, not the sole acceptance oracle. DOM direction checks and PDF text extraction are separate checks. PDF text extraction does not establish visual glyph quality, correct copy/paste in every viewer, or physical printer fidelity.
+
+## First Chromium execution — 2026-12-24
+
+- GitHub Actions run #22 (`51543097067`) passed: TypeScript build, 6 Playwright tests, Chromium PDF generation, and artifact upload.
+- Artifact `17749808553` (SHA-256 `d9f32b760f59c052cb07ee6397bfbd722758827e65d4a1c048be1a450a817a85`) contains the corpus PDF, full-page screenshot, and the existing English/Persian invoice sample PDFs.
+- The corpus PDF is 5 A4 pages. All 5 pages were rasterized and visually inspected. Persian joining and ZWNJ, mixed RTL/LTR runs, long Persian text, mixed-direction table cells, repeated table headers, and all 60 rows appear visually intact in this Chromium output.
+- PDF.js initially returned garbled/non-logical Persian text while Latin tokens remained extractable. The test therefore uses PDF.js for page count and Latin token checks, and Poppler `pdftotext` as an independent Persian extraction cross-check.
+- Poppler recovers the expected Persian character sequences after NFKC/whitespace compatibility normalization, but its raw output inserts spaces between many glyphs. This is a material limitation: passing normalized extraction is not proof of correct logical text selection, search, or copy/paste. Independent viewer tests remain mandatory.
+- PDF SHA-256: `2f601ad41f39eaf628e5b8a4a1d946ed31ee091cf9e0db543f0362db50bf6919`. Screenshot SHA-256: `1db57b01008e74e3b94df948a0d9103ba81c673808ff301d88268035f31c6d50`.
+- The current test run is a Chromium-only result. No Qt build or runtime comparison has been executed.
 
 ## Qt execution target
 
