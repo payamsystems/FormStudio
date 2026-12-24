@@ -37,7 +37,8 @@
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
 - [ ] Implement production SQLite and IndexedDB adapters and run the same contract suite against both.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
-- [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).\n- [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
+- [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
+- [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
 - [ ] Validate localization package and direction contracts.
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
 
