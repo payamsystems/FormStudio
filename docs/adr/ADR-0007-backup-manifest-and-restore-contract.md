@@ -20,7 +20,7 @@ FormStudio is local-first and accountless. User workspaces must be portable and 
 
 ## Consequences
 
-- SQLite and IndexedDB adapters must support consistent snapshot export and atomic restore staging/commit before being considered production-ready.
+- The PWA IndexedDB adapter now implements consistent snapshot export in one read-only transaction. SQLite/Tauri must implement the same contract; all adapters still require atomic restore staging/commit before being considered production-ready.
 - The archive codec becomes a security boundary and must defend against path traversal, duplicate normalized paths, symlinks, decompression bombs and resource exhaustion.
 - SHA-256 proves payload consistency against the manifest, not authenticity or publisher identity.
 - No migration is implicit. Unsupported manifest/schema versions must fail safely until a migration path is specified.
