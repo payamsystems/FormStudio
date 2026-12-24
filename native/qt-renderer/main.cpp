@@ -13,7 +13,10 @@
 #include <QPdfWriter>
 #include <QRegularExpression>
 #include <QTextDocument>
+#include <QTextFrame>
 #include <QTextOption>
+#include <QTextTable>
+#include <QTextTableFormat>
 
 static QString directionIsolates(QString html)
 {
@@ -52,6 +55,22 @@ static QString fixtureBlock(const QJsonObject &fixture)
         "<div class=\"case-content\">%4</div>"
         "</div>")
         .arg(direction, fontStyle, heading, markup);
+}
+
+
+static void setTableDirection(QTextFrame *frame, Qt::LayoutDirection direction)
+{
+    for (auto it = frame->begin(); !it.atEnd(); ++it) {
+        QTextFrame *child = it.currentFrame();
+        if (!child)
+            continue;
+        if (auto *table = dynamic_cast<QTextTable *>(child)) {
+            QTextTableFormat format = table->format();
+            format.setLayoutDirection(direction);
+            table->setFormat(format);
+        }
+        setTableDirection(child, direction);
+    }
 }
 
 static QString repeatedRowsTable()
@@ -169,6 +188,9 @@ int main(int argc, char *argv[])
     document.setMetaInformation(QTextDocument::DocumentTitle,
                                 QStringLiteral("FormStudio Qt 6 Rendering Corpus"));
     document.setHtml(html);
+    // The HTML subset does not inherit RTL column ordering into QTextTable;
+    // explicitly set table layout direction for this RTL corpus.
+    setTableDirection(document.rootFrame(), Qt::RightToLeft);
     document.print(&writer);
 
     qInfo() << "Qt version:" << qVersion();
