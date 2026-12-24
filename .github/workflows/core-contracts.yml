@@ -1,9 +1,11 @@
 name: Core Contracts
+# Shared lightweight validation for stacked architecture/core pull requests.
+# Template schema changes are validated in the same fast core job.
+
 on:
   push:
     branches:
-      - architecture/workspace-core-foundation
-      - feat/template-schema-versioning
+      - "**"
     paths:
       - "src/core/**"
       - "schemas/**"
@@ -16,8 +18,7 @@ on:
       - ".github/workflows/core-contracts.yml"
   pull_request:
     branches:
-      - architecture/workspace-core-foundation
-      - architecture/renderer-neutral-core-schema
+      - "**"
     paths:
       - "src/core/**"
       - "schemas/**"
@@ -26,8 +27,10 @@ on:
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
+
 permissions:
   contents: read
+
 jobs:
   core-contracts:
     runs-on: ubuntu-latest
