@@ -17,6 +17,8 @@
 #include <QTextOption>
 #include <QTextTable>
 #include <QTextTableFormat>
+#include <QStringList>
+#include <algorithm>
 
 static QString directionIsolates(QString html)
 {
@@ -29,6 +31,40 @@ static QString directionIsolates(QString html)
     return html;
 }
 
+
+static QString reverseTableColumns(QString html)
+{
+    const QRegularExpression rowExpression(
+        R"(<tr([^>]*)>(.*?)</tr>)",
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
+    const QRegularExpression cellExpression(
+        R"(<(?:td|th)\b[^>]*>.*?</(?:td|th)>)",
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::DotMatchesEverythingOption);
+
+    QString output;
+    qsizetype cursor = 0;
+    auto rowMatch = rowExpression.globalMatch(html);
+    while (rowMatch.hasNext()) {
+        const auto match = rowMatch.next();
+        output += html.mid(cursor, match.capturedStart() - cursor);
+
+        QStringList cells;
+        auto cellMatch = cellExpression.globalMatch(match.captured(2));
+        while (cellMatch.hasNext())
+            cells.append(cellMatch.next().captured(0));
+
+        if (cells.size() > 1)
+            std::reverse(cells.begin(), cells.end());
+
+        output += QStringLiteral("<tr") + match.captured(1) + QStringLiteral(">")
+            + (cells.isEmpty() ? match.captured(2) : cells.join(QString()))
+            + QStringLiteral("</tr>");
+        cursor = match.capturedEnd();
+    }
+    output += html.mid(cursor);
+    return output;
+}
+
 static QString fixtureBlock(const QJsonObject &fixture)
 {
     const QString id = fixture.value("id").toString();
@@ -37,7 +73,7 @@ static QString fixtureBlock(const QJsonObject &fixture)
 
     const QString direction = fixture.value("direction").toString("rtl");
     const QString label = fixture.value("label").toString();
-    QString markup = directionIsolates(fixture.value("markup").toString());
+    QString markup = reverseTableColumns(directionIsolates(fixture.value("markup").toString()));
 
     QString fontStyle;
     if (fixture.contains("fontFamily")) {
@@ -81,10 +117,10 @@ static QString repeatedRowsTable()
         const QString rowId = QStringLiteral("ROW-%1").arg(i, 3, 10, QLatin1Char('0'));
         rows += QStringLiteral(
             "<tr>"
-            "<td dir=\"ltr\">%1</td>"
-            "<td>ردیف آزمایشی %1 — خدمات و مستندات</td>"
-            "<td>&#x2066;%2&#x2069;</td>"
             "<td>&#x2066;1,250.00&#x2069;</td>"
+            "<td>&#x2066;%2&#x2069;</td>"
+            "<td>ردیف آزمایشی %1 — خدمات و مستندات</td>"
+            "<td dir=\"ltr\">%1</td>
             "</tr>").arg(number, rowId);
     }
 
@@ -92,7 +128,7 @@ static QString repeatedRowsTable()
         "<div class=\"case\" dir=\"rtl\">"
         "<h2>&#x2066;PAGE-01 — جدول چندصفحه‌ای، ۶۰ ردیف&#x2069;</h2>"
         "<table class=\"long-table\">"
-        "<thead><tr><th>#</th><th>شرح</th><th>شناسه</th><th>مبلغ</th></tr></thead>"
+        "<thead><tr><th>مبلغ</th><th>شناسه</th><th>شرح</th><th>#</th></tr></thead>"
         "<tbody>%1</tbody></table></div>").arg(rows);
 }
 
@@ -188,8 +224,8 @@ int main(int argc, char *argv[])
     document.setMetaInformation(QTextDocument::DocumentTitle,
                                 QStringLiteral("FormStudio Qt 6 Rendering Corpus"));
     document.setHtml(html);
-    // The HTML subset does not inherit RTL column ordering into QTextTable;
-    // explicitly set table layout direction for this RTL corpus.
+    // RTL table rows are reversed before parsing because Qt preserves source cell order.
+    // Also set QTextTable layout direction so cell-level layout follows the RTL corpus.
     setTableDirection(document.rootFrame(), Qt::RightToLeft);
     document.print(&writer);
 
