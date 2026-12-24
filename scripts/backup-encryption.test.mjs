@@ -7,7 +7,6 @@ import {
 } from "../src/core/backup/errors.ts";
 import {
   BACKUP_ARGON2ID_PARAMETERS,
-  DEFAULT_BACKUP_ENCRYPTION_LIMITS,
   EncryptedBackupEnvelopeCodec,
   decodeBackupRecoveryKey,
   encodeBackupRecoveryKey,
@@ -96,7 +95,7 @@ test("encrypts and decrypts with a real Argon2id + WebCrypto provider", async ()
 
 test("round-trips multiple authenticated chunks and preserves a recovery key", async () => {
   const backupCodec = codec();
-  const plaintext = webcrypto.getRandomValues(new Uint8Array(1024 * 1024 + 37));
+  const plaintext = Uint8Array.from({ length: 1024 * 1024 + 37 }, (_, index) => index % 251);
   const encrypted = await backupCodec.encrypt(plaintext, passphrase);
   assert.deepEqual(await backupCodec.decrypt(encrypted.bytes, { type: "passphrase", value: passphrase }), plaintext);
   assert.deepEqual(await backupCodec.decrypt(encrypted.bytes, { type: "recovery-key", value: encrypted.recoveryKey }), plaintext);
