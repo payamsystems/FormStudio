@@ -58,12 +58,14 @@ Branch: `poc/qt-rendering-corpus-adapter`.
 - Qt 6.10.2 compiled successfully and generated a 5-page A4 PDF from the shared corpus.
 - The 60-row table spans pages 3–5; repeated table headers are present, and rows 1–60 are present.
 - All five pages were rasterized locally and visually inspected. Persian text, joining, long wrapping, mixed RTL/LTR runs, and numeric fields are readable in this first Qt output.
-- Visual inspection found a real layout defect: Qt placed the RTL table columns in left-to-right order, unlike the Chromium output. Setting the table format direction alone was insufficient. An initial attempt to apply `QTextTableFormat::setLayoutDirection(Qt::RightToLeft)` did not change the visual column order in run #35. The adapter now also reverses the cell sequence in RTL table rows and the 60-row table header/cells (commit `598b0285ac961f9d69c6a9aa6997051c99aea121`). CI run #40 is pending to verify the visual correction and produce uploaded page images.
+- Visual inspection found a real layout defect: Qt placed the RTL table columns in left-to-right order, unlike the Chromium output. Setting the table format direction alone was insufficient. An initial attempt to apply `QTextTableFormat::setLayoutDirection(Qt::RightToLeft)` did not change the visual column order in run #35. The adapter now also reverses the cell sequence in RTL table rows and the 60-row table header/cells (commit `598b0285ac961f9d69c6a9aa6997051c99aea121`). CI run #40 passed after the cell-order correction; the updated artifact includes rasterized images for all five pages.
 - Poppler extraction of the first Qt PDF yielded normalized Persian presentation forms, but the extracted text contained **zero U+200C ZWNJ characters** even though the source corpus includes ZWNJ. This is a material semantic limitation to investigate. The CI smoke test currently checks the final row identifier, not ZWNJ preservation.
-- Qt PDF SHA-256: `151200bc232bf0ca3763daa4ccca2e71696293ba053a53af734fec15ac8da8d2`. Artifact #17751290445, digest `sha256:40c6bf92238b4b06b68152485b39d5f154278e3551cbd869ef850c1421523e76`.
+- **Corrected run #40:** Qt 6.10.2 generated a 5-page A4 PDF; all five uploaded rasterized pages were visually inspected. The RTL table now has the expected visual column order, repeated headers, and all 60 rows.
+- Corrected Qt PDF SHA-256: `b9981e76b32b616c873c36c100c59f798f2fe57e31a12b7577a5d9cde06d00cc`. Artifact #17750991848, digest `sha256:75645849c8c5604fe25b88683ecbf78a9fc873a82efe391f7b0acbfb30268135`.
+- **Remaining text-semantic gap:** the corrected Qt PDF still yields zero U+200C ZWNJ characters in Poppler extraction. The Chromium PDF preserves ZWNJ (7 occurrences in the same extraction check), but its raw output inserts spaces between many glyphs. Both need independent PDF viewer search/copy-paste tests before acceptance.
 - Font parity is not exact: Chromium uses bundled Fontsource WOFF assets; Qt registers the runner's system Noto Sans Arabic font.
 
-A successful compile/PDF export does not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste. The corrected RTL table output and ZWNJ preservation still require review.
+A successful compile/PDF export does not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste. The corrected RTL table order is visually confirmed; ZWNJ preservation and viewer-level text behavior remain unresolved.
  
 ## Comparison gates
 
