@@ -15,12 +15,14 @@
     "check:boundaries": "node scripts/check-core-boundaries.mjs",
     "test:record": "node --experimental-strip-types --test scripts/record-core.test.mjs",
     "test:storage": "node --experimental-strip-types --test scripts/storage-contracts.test.mjs",
-    "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs"
+    "test:backup": "node --experimental-strip-types --test scripts/backup-package.test.mjs",
+    "test:backup-archive": "node --experimental-strip-types --test scripts/backup-archive.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
     "@fontsource/noto-sans-arabic": "^5.2.6",
-    "ajv": "8.17.1"
+    "ajv": "8.17.1",
+    "@zip.js/zip.js": "2.28.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1",
