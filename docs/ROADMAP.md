@@ -35,13 +35,15 @@
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
-- [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; CI pending).
-- [ ] Prove real-browser persistence/quota/eviction behavior and implement the production SQLite/Tauri adapter; run the same contract suite against both real platform adapters.
+- [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; Core Contracts CI #98 passed).
+- [ ] Prove full browser-process restart, quota/eviction and Firefox/WebKit behavior; implement the production SQLite/Tauri adapter and run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
 - [ ] Define encryption/key recovery and signature/trust policy; implement production restore and end-to-end verification.
 - [ ] Validate localization package and direction contracts.
-- [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22); SQLite/Tauri remains pending.
+- [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
+- [x] Implement consistent workspace-scoped snapshot export and Backup Manifest/package assembly for PWA IndexedDB (PR #24; Core Contracts CI #145 passed 66 tests; Chromium browser run #5 passed 3/3).
+- [ ] Implement user-facing backup export, atomic restore/ID remapping, encryption/key recovery and full clean-workspace recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
@@ -99,4 +101,4 @@ Public repository releases and user-controlled downloads are compatible with thi
 - PR #22 adds the first native IndexedDB PWA adapter with version-1 object stores, unique template/revision indexes, atomic record/revision transactions, optimistic concurrency, binary assets, health and close/versionchange handling. Core Contracts CI run #98 passed on code commit `dd2b6ec72ccaed5272666ac05203e6ad11942432`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 6/6; Storage 6/6; Backup 5/5; ZIP 9/9; IndexedDB 13/13; dependency-boundary check. fake-indexeddb is in-memory and does not prove real browser durability, quota/eviction behavior or production backup/restore.
 - PR #23 adds real Chromium persistence/transaction tests. IndexedDB Browser Validation run #2 passed 2/2; Core Contracts run #104 passed the build, 62 tests and dependency-boundary checks. The browser test verifies page-reload persistence, atomic rollback after a second-store conflict and concurrent revision compare-and-swap. Full browser-process restart, quota/eviction and Firefox/WebKit remain untested.
 
-- PR #24 adds workspace-scoped TemplateVersion, RecordRevision and StoredAsset data, workspace-filtered IndexedDB indexes, a single-readonly-transaction BackupSnapshotSource, canonical JSON payload serialization, asset filename preservation and createBackupPackage manifest/fingerprint assembly. Core Contracts CI run #143 passed on code commit `9afedaaccc1bdb9bf9d3f995006fa1f2efd3122e` (66 tests plus build and dependency-boundary check). Real Chromium snapshot/ZIP validation is pending. Restore, encryption and export UI remain open.
+- PR #24 adds workspace-scoped TemplateVersion, RecordRevision and StoredAsset data, workspace-filtered IndexedDB indexes, a single-readonly-transaction BackupSnapshotSource, canonical JSON payload serialization, asset filename preservation and createBackupPackage manifest/fingerprint assembly. Core Contracts CI run #145 passed on code commit `a7aac5f5bcda694fc1493d38b6e9524f1f7899ff` (66 tests plus build and dependency-boundary check); IndexedDB Browser Validation run #5 passed 3/3 real Chromium tests. These verify workspace-only snapshot export, ZIP round-trip, asset filename/byte preservation and exclusion of another workspace's data. Restore, encryption and export UI remain open. Restore, encryption and export UI remain open.
