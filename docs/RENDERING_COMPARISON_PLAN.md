@@ -1,0 +1,59 @@
+# Cross-renderer Persian/English PDF comparison
+
+**Status:** Shared corpus and Chromium harness executed successfully in CI; all generated pages were visually inspected. Persian PDF text extraction/copy-paste remains an open issue. Qt runtime comparison is the next adapter to add. No production renderer is selected.
+
+## Why this phase exists
+
+Source inspection found credible RTL text pipelines in both Qt (QTextLayout/HarfBuzz/QPdfWriter) and Chromium (Blink/HarfBuzz/Skia PDF). Source-level capability is not runtime proof. The same canonical strings, layout cases, fonts, and page fixtures must be passed through both renderers before an engine decision.
+
+## Shared inputs
+
+- `fixtures/rendering-corpus.json` is the renderer-neutral corpus manifest.
+- Each fixture preserves original Unicode code points and records direction, expected logical tokens, and special observations.
+- Do not normalize source fixture strings. Normalization is permitted only in comparison helpers where explicitly documented.
+- The corpus covers Persian joining, ZWNJ, Persian Yeh/Kaf, combining marks, English LTR, mixed-direction identifiers/email/URLs, Persian and Latin digits, punctuation, long wrapping, font fallback, mixed-direction table cells, and 60-row pagination.
+
+## Chromium execution
+
+The Playwright test creates a deterministic HTML document from the shared corpus, waits for bundled fonts, writes a PDF and screenshot, checks direction metadata and table retention, parses the generated PDF with PDF.js, verifies page count, and asserts selected text remains extractable.
+
+Expected artifacts:
+- `artifacts/rendering-corpus-chromium.pdf`
+- `artifacts/rendering-corpus-chromium.png`
+
+The screenshot is a review aid, not the sole acceptance oracle. DOM direction checks and PDF text extraction are separate checks. PDF text extraction does not establish visual glyph quality, correct copy/paste in every viewer, or physical printer fidelity.
+
+## First Chromium execution — 2026-12-24
+
+- GitHub Actions run #22 (`51543097067`) passed: TypeScript build, 6 Playwright tests, Chromium PDF generation, and artifact upload.
+- Artifact `17749808553` (SHA-256 `d9f32b760f59c052cb07ee6397bfbd722758827e65d4a1c048be1a450a817a85`) contains the corpus PDF, full-page screenshot, and the existing English/Persian invoice sample PDFs.
+- The corpus PDF is 5 A4 pages. All 5 pages were rasterized and visually inspected. Persian joining and ZWNJ, mixed RTL/LTR runs, long Persian text, mixed-direction table cells, repeated table headers, and all 60 rows appear visually intact in this Chromium output.
+- PDF.js initially returned garbled/non-logical Persian text while Latin tokens remained extractable. The test therefore uses PDF.js for page count and Latin token checks, and Poppler `pdftotext` as an independent Persian extraction cross-check.
+- Poppler recovers the expected Persian character sequences after NFKC/whitespace compatibility normalization, but its raw output inserts spaces between many glyphs. This is a material limitation: passing normalized extraction is not proof of correct logical text selection, search, or copy/paste. Independent viewer tests remain mandatory.
+- PDF SHA-256: `2f601ad41f39eaf628e5b8a4a1d946ed31ee091cf9e0db543f0362db50bf6919`. Screenshot SHA-256: `1db57b01008e74e3b94df948a0d9103ba81c673808ff301d88268035f31c6d50`.
+- The current test run is a Chromium-only result. No Qt build or runtime comparison has been executed.
+
+## Qt execution target
+
+The corresponding native implementation must consume the exact same fixture manifest (not translated or retyped strings) and use Qt 6 text layout plus QPdfWriter. Record:
+- Qt version and platform/compiler;
+- HarfBuzz and font versions where available;
+- page size, resolution, margins, and font registration;
+- output page count and PDF text extraction results;
+- screenshots/rasterized page previews and manual glyph/line-break findings.
+
+Context7 documentation was checked for Qt 6.8 `QTextDocument::pageCount`, `QTextBlock::textDirection`, and `QPdfWriter::newPage`; these APIs support pagination and PDF output, but the docs do not certify Persian fidelity. Playwright `page.pdf` behavior and PDF.js binary text extraction APIs were also checked against current documentation.
+
+## Comparison gates
+
+1. **Unicode integrity:** source strings retain ZWNJ, Persian code points, combining marks, and punctuation.
+2. **Shaping:** joining forms, mark placement, and fallback are visually reviewed at normal and zoomed scale.
+3. **Bidirectional layout:** RTL paragraphs, LTR runs, URLs, email addresses, numeric values, and punctuation maintain expected logical and visual order.
+4. **Tables:** headers, cell direction, column alignment, row retention, and repeated headers are checked.
+5. **Pagination:** 60-row fixture spans multiple A4 pages without lost or duplicated rows; page counters and footer placement are reviewed.
+6. **PDF semantics:** page count and extractable text are checked. Copy/paste must additionally be tested in at least two independent PDF viewers before a release claim.
+7. **Reproducibility:** each run records OS, architecture, renderer/runtime version, fonts, settings, and artifact hashes.
+
+## Evidence boundary
+
+Until CI runs and artifacts are inspected, the Chromium harness is implementation work only—not a passed test. The Qt comparison is not implemented yet. No renderer ranking or production selection should be inferred from this plan.

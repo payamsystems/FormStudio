@@ -1,0 +1,183 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Shared logical-text fixtures for browser and native renderer comparisons. Preserve code points exactly; do not normalize source strings.",
+  "locales": [
+    "fa-IR",
+    "en-US"
+  ],
+  "fixtures": [
+    {
+      "id": "RTL-01",
+      "direction": "rtl",
+      "label": "Persian joining",
+      "markup": "فاکتور فروش کالا و خدمات",
+      "requiredTokens": [
+        "فاکتور فروش کالا و خدمات"
+      ]
+    },
+    {
+      "id": "RTL-02",
+      "direction": "rtl",
+      "label": "ZWNJ and Persian morphology",
+      "markup": "این نرم‌افزار می‌تواند سندهای چندصفحه‌ای تولید کند.",
+      "requiredTokens": [
+        "می‌تواند",
+        "چندصفحه‌ای"
+      ],
+      "codePoints": [
+        "U+200C"
+      ]
+    },
+    {
+      "id": "RTL-03",
+      "direction": "rtl",
+      "label": "Persian Yeh and Kaf with combining marks",
+      "markup": "کِتابخانهٔ کوچکِ فارسی",
+      "requiredTokens": [
+        "کتابخانه",
+        "فارسی"
+      ],
+      "codePoints": [
+        "U+06A9",
+        "U+06CC",
+        "combining marks"
+      ]
+    },
+    {
+      "id": "LTR-01",
+      "direction": "ltr",
+      "label": "English paragraph",
+      "markup": "FormStudio Document Rendering — English LTR baseline.",
+      "requiredTokens": [
+        "FormStudio Document Rendering",
+        "English LTR baseline"
+      ]
+    },
+    {
+      "id": "MIX-01",
+      "direction": "rtl",
+      "label": "Latin identifier in Persian sentence",
+      "markup": "شماره سفارش: <bdi dir=\"ltr\">FS-2026-0042</bdi>",
+      "requiredTokens": [
+        "شماره سفارش",
+        "FS-2026-0042"
+      ]
+    },
+    {
+      "id": "MIX-02",
+      "direction": "rtl",
+      "label": "Email address in Persian sentence",
+      "markup": "ایمیل خریدار: <bdi dir=\"ltr\">buyer@example.com</bdi>",
+      "requiredTokens": [
+        "ایمیل خریدار",
+        "buyer@example.com"
+      ]
+    },
+    {
+      "id": "MIX-03",
+      "direction": "rtl",
+      "label": "URL in Persian sentence",
+      "markup": "نشانی راهنما: <bdi dir=\"ltr\">https://example.org/docs/rtl</bdi>",
+      "requiredTokens": [
+        "نشانی راهنما",
+        "https://example.org/docs/rtl"
+      ]
+    },
+    {
+      "id": "NUM-01",
+      "direction": "rtl",
+      "label": "Persian digits",
+      "markup": "شماره پیگیری: ۱۲۳۴۵۶۷۸۹۰",
+      "requiredTokens": [
+        "۱۲۳۴۵۶۷۸۹۰"
+      ]
+    },
+    {
+      "id": "NUM-02",
+      "direction": "rtl",
+      "label": "Latin amount and decimal separators",
+      "markup": "مبلغ قابل پرداخت: <bdi dir=\"ltr\">1,250.75 USD</bdi>",
+      "requiredTokens": [
+        "مبلغ قابل پرداخت",
+        "1,250.75 USD"
+      ]
+    },
+    {
+      "id": "PUNC-01",
+      "direction": "rtl",
+      "label": "Paired punctuation",
+      "markup": "شرح (نسخه <bdi dir=\"ltr\">A-12</bdi>) — فوری؛ تأیید شد.",
+      "requiredTokens": [
+        "شرح",
+        "A-12",
+        "فوری",
+        "تأیید شد"
+      ]
+    },
+    {
+      "id": "MIX-04",
+      "direction": "ltr",
+      "label": "English with Persian inline segment",
+      "markup": "Reference <bdi dir=\"rtl\">شناسه خریدار</bdi> — FS-2026-0042",
+      "requiredTokens": [
+        "Reference",
+        "شناسه خریدار",
+        "FS-2026-0042"
+      ]
+    },
+    {
+      "id": "LONG-01",
+      "direction": "rtl",
+      "label": "Long Persian wrapping",
+      "markup": "شرح کالا با توضیحات طولانی که باید در چند خط شکسته شود، بدون آنکه ترتیب واژه‌ها، اتصال حروف یا نشانه‌گذاری متن فارسی از بین برود. این متن برای بررسی شکست خطوط و جلوگیری از بریدگی در انتهای صفحه استفاده می‌شود.",
+      "requiredTokens": [
+        "شکسته شود",
+        "اتصال حروف",
+        "انتهای صفحه"
+      ]
+    },
+    {
+      "id": "FONT-01",
+      "direction": "rtl",
+      "label": "Font fallback",
+      "markup": "متن فارسی با قلم جایگزین و عبارت FormStudio",
+      "requiredTokens": [
+        "متن فارسی",
+        "FormStudio"
+      ],
+      "fontFamily": "FormStudio-Missing-Test-Font, Noto Sans Arabic, sans-serif"
+    },
+    {
+      "id": "TABLE-01",
+      "direction": "rtl",
+      "label": "Mixed-direction table cells",
+      "markup": "<table><thead><tr><th>شرح</th><th>شناسه</th><th>تعداد</th><th>مبلغ</th></tr></thead><tbody><tr><td>خدمات طراحی</td><td><bdi dir=\"ltr\">ITEM-A12</bdi></td><td>۲</td><td><bdi dir=\"ltr\">1,250.00</bdi></td></tr></tbody></table>",
+      "requiredTokens": [
+        "خدمات طراحی",
+        "ITEM-A12",
+        "1,250.00"
+      ]
+    },
+    {
+      "id": "PAGE-01",
+      "direction": "rtl",
+      "label": "60-row pagination",
+      "markup": "ردیف‌های تکرارشونده برای آزمون صفحه‌بندی چندصفحه‌ای.",
+      "requiredTokens": [
+        "ردیف آزمایشی ۶۰",
+        "ROW-060"
+      ],
+      "rows": 60
+    },
+    {
+      "id": "PAGE-02",
+      "direction": "ltr",
+      "label": "Running page counter and footer",
+      "markup": "FormStudio — page counter fixture",
+      "requiredTokens": [
+        "FormStudio",
+        "page counter fixture"
+      ]
+    }
+  ]
+}

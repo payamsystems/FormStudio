@@ -5,10 +5,28 @@ on:
     branches:
       - poc/document-engine-vertical-slice
       - poc/multipage-document-pagination
+      - poc/shared-rtl-rendering-corpus
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "fixtures/**"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.ts"
+      - ".github/workflows/document-poc.yml"
   pull_request:
     branches:
       - main
       - poc/document-engine-vertical-slice
+      - poc/multipage-document-pagination
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "fixtures/**"
+      - "package.json"
+      - "package-lock.json"
+      - "playwright.config.ts"
+      - ".github/workflows/document-poc.yml"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +46,8 @@ jobs:
         run: npm install
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
+      - name: Install PDF text extraction tools
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Build
         run: npm run build
       - name: Browser tests
@@ -42,9 +62,12 @@ jobs:
             sleep 1
           done
           npm run pdf:samples
-      - name: Upload PDF samples
+      - name: Upload PDF and visual corpus artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: formstudio-document-poc-pdfs
-          path: artifacts/*.pdf
-          if-no-files-found: error
+          path: |
+            artifacts/*
+            test-results/**/*
+          if-no-files-found: warn
