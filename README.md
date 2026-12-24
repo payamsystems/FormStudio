@@ -47,6 +47,7 @@ It also plans to support batch document generation from CSV/Excel data, reusable
 - [Roadmap](docs/ROADMAP.md)
 - [First invoice workflow](docs/INVOICE_WORKFLOW.md)
 - [Backup workflow](docs/BACKUP_WORKFLOW.md)
+- [Backup management UI](docs/BACKUP_MANAGEMENT_UI.md)
 
 ## Current decisions | تصمیم‌های فعلی
 
