@@ -67,20 +67,29 @@ function setU16(bytesValue, offset, value) {
   new DataView(bytesValue.buffer, bytesValue.byteOffset, bytesValue.byteLength).setUint16(offset, value, true);
 }
 
-function replaceAsciiAll(input, from, to) {
+function patchEntryName(input, from, to) {
   assert.equal(from.length, to.length);
   const result = input.slice();
-  const needle = new TextEncoder().encode(from);
-  const replacement = new TextEncoder().encode(to);
-  let count = 0;
-  for (let i = 0; i <= result.length - needle.length; i += 1) {
-    if (needle.every((value, index) => result[i + index] === value)) {
-      result.set(replacement, i);
-      count += 1;
-      i += needle.length - 1;
+  const view = new DataView(result.buffer, result.byteOffset, result.byteLength);
+  const endOffset = result.length - 22;
+  const count = u16(result, endOffset + 10);
+  let central = u32(result, endOffset + 16);
+  let changed = false;
+  for (let index = 0; index < count; index += 1) {
+    const nameLength = u16(result, central + 28);
+    const localOffset = u32(result, central + 42);
+    const centralNameOffset = central + 46;
+    const centralName = new TextDecoder().decode(result.subarray(centralNameOffset, centralNameOffset + nameLength));
+    if (centralName === from) {
+      result.set(new TextEncoder().encode(to), centralNameOffset);
+      const localNameLength = u16(result, localOffset + 26);
+      assert.equal(localNameLength, to.length);
+      result.set(new TextEncoder().encode(to), localOffset + 30);
+      changed = true;
     }
+    central += 46 + nameLength;
   }
-  assert.ok(count > 0);
+  assert.ok(changed);
   return result;
 }
 
@@ -137,10 +146,33 @@ test("rejects deflate, encrypted, metadata-bearing and filesystem-attribute entr
   await assert.rejects(codec().decode(symlink), BackupArchiveFormatError);
 });
 
-test("rejects traversal paths before returning payloads", async () => {
+test("rejects traversal paths and duplicate archive entry names", async () => {
   const encoded = await codec().encode(packageValue());
-  const traversal = replaceAsciiAll(encoded, "workspace/workspace.json", "workspace/../secret.json");
+  const traversal = patchEntryName(encoded, "workspace/workspace.json", "workspace/../secret.json");
   await assert.rejects(codec().decode(traversal), BackupArchiveFormatError);
+
+  const twoEntries = packageValue();
+  const second = {
+    id: "record-1",
+    kind: "record",
+    path: "records/record-data.json",
+    mediaType: "application/json",
+    content: bytes,
+  };
+  twoEntries.entries.push(second);
+  twoEntries.manifest.entryCount = 2;
+  twoEntries.manifest.totalSizeBytes = 8;
+  twoEntries.manifest.entries.push({
+    id: second.id,
+    kind: second.kind,
+    path: second.path,
+    mediaType: second.mediaType,
+    sizeBytes: 4,
+    sha256: "0102030400000000000000000000000000000000000000000000000000000000",
+  });
+  const validTwo = await codec().encode(twoEntries);
+  const duplicate = patchEntryName(validTwo, "records/record-data.json", "workspace/workspace.json");
+  await assert.rejects(codec().decode(duplicate), BackupArchiveFormatError);
 });
 
 test("rejects truncated archives, trailing data and invalid central-directory boundaries", async () => {
