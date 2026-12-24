@@ -37,7 +37,15 @@ The codec returns bytes only; it never extracts paths to the filesystem. Core Co
 
 No partial restore is acceptable. Failed validation, unsupported features, integrity errors, quota errors or transaction failure must leave the target unchanged. `replace-existing` requires the target workspace to exist and is all-or-nothing. `new-workspace` creates a new WorkspaceId while preserving template, record, revision and asset IDs; collisions with existing global entity IDs abort without mutation. Full entity-ID remapping for duplicate imports in the same database remains open.
 
-## Encrypted envelope 1.0.0\n\nOptional encrypted export wraps the entire ZIP Store archive in a versioned `FSBENC01` envelope. It uses AES-256-GCM with 1 MiB authenticated chunks, a random per-backup DEK and unique per-chunk nonces. The password slot derives a 256-bit wrapping key using Argon2id v1.3 (19 MiB, 2 passes, 1 lane). An optional random 256-bit recovery key provides a second independent DEK-wrapping slot. The recovery key is shown once and must be stored separately. See ADR-0011.\n\nIf both passphrase and recovery key are lost, the backup cannot be recovered. The application does not provide server escrow or a hidden master key. Key-slot rotation authenticates the existing chunks and re-wraps the DEK without re-encrypting the ZIP payload.\n\nThe current implementation is a core capability only. Worker-based KDF execution, real-browser benchmarking, user-facing export/restore UX and cross-browser validation remain release gates. Plaintext export remains explicit and must never be used as a silent fallback.\n\n## Security and integrity limits
+## Encrypted envelope 1.0.0
+
+Optional encrypted export wraps the entire ZIP Store archive in a versioned `FSBENC01` envelope. It uses AES-256-GCM with 1 MiB authenticated chunks, a random per-backup DEK and unique per-chunk nonces. The password slot derives a 256-bit wrapping key using Argon2id v1.3 (19 MiB, 2 passes, 1 lane). An optional random 256-bit recovery key provides a second independent DEK-wrapping slot. The recovery key is shown once and must be stored separately. See ADR-0011.
+
+If both passphrase and recovery key are lost, the backup cannot be recovered. The application does not provide server escrow or a hidden master key. Key-slot rotation authenticates the existing chunks and re-wraps the DEK without re-encrypting the ZIP payload.
+
+The current implementation is a core capability only. Worker-based KDF execution, real-browser benchmarking, user-facing export/restore UX and cross-browser validation remain release gates. Plaintext export remains explicit and must never be used as a silent fallback.
+
+## Security and integrity limits
 
 CRC-32 detects accidental ZIP-entry corruption but is not cryptographic. SHA-256 detects payload mismatch against the manifest but does not prove authenticity: an attacker able to rewrite a backup can rewrite its manifest and hashes too. The profile does not encrypt data or authenticate the creator. AES-GCM authenticated encryption and key recovery are specified in ADR-0011. SHA-256 and encryption do not prove publisher identity; signatures/trust still require a separate ADR.
 
