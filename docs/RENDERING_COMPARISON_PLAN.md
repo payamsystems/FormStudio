@@ -1,6 +1,6 @@
 # Cross-renderer Persian/English PDF comparison
 
-**Status:** Shared corpus has executed through Chromium and Qt 6 in CI. Both generated 5-page A4 PDFs; all pages were visually inspected and the Qt RTL table order is corrected. PDF text semantics remain unresolved: Chromium raw extraction inserts spaces between glyphs, while Qt extraction omits ZWNJ. Independent viewer search/copy-paste is pending. No production renderer is selected.
+**Status:** Shared corpus has executed through Chromium and Qt 6 in CI. Both generated 5-page A4 PDFs; Qt RTL table order is corrected. A downloaded run #52 artifact was independently inspected with Poppler and PyMuPDF/MuPDF 1.26.7: neither renderer recovers Persian fixture phrases in clean logical order; Chromium retains 7 ZWNJ occurrences while Qt retains zero. Independent viewer search/copy-paste is pending. No production renderer is selected.
 
 ## Why this phase exists
 
@@ -67,6 +67,16 @@ Branch: `poc/qt-rendering-corpus-adapter`.
 
 A successful compile/PDF export does not by itself prove correct Persian shaping, bidi behavior, pagination, or copy/paste. The corrected RTL table order is visually confirmed; ZWNJ preservation and viewer-level text behavior remain unresolved.
  
+## Latest artifact forensic review — 2026-12-24, CI run #52
+
+- Run: [51545688238](https://github.com/payamsystems/FormStudio/actions/runs/51545688238), head `9cea8f4b6e1ca1466fc3750d30b02139f6c7f471`, successful.
+- Artifact: `17751397981`, ZIP SHA-256 `e63abbbe6c6bef45765e1eb7d579dafc077e31b35f692de62ddd84f9112b5c74`.
+- PDF hashes: Chromium `dc191f5698c985f9d34d29730691148f1841bbf5a19ee5210604ad83301f883f`; Qt `1043661fc0121ef460415642f3135638c73b8e1cf79c8ac787fb2594f8f3bc6e`.
+- Both PDFs have five A4 pages. PyMuPDF/MuPDF 1.26.7: Chromium has 7 U+200C occurrences; Qt has 0. Neither returns the full Persian fixture phrases in clean logical order. Latin identifier `FS-2026-0042`, email `buyer@example.com`, and `ROW-060` are extractable from both.
+- Poppler extraction confirms the Qt PDF uses Persian presentation-form glyph mappings and loses ZWNJ. The Qt page-1 raster is visually readable; this is separate from semantic text extraction.
+- The font sets are not identical (Chromium subsetted Noto font resources; Qt Noto Sans/Noto Sans Arabic plus DejaVu Sans). Font parity remains a controlled-variable gap.
+- See [PDF_TEXT_EXTRACTION_DIAGNOSTIC.md](PDF_TEXT_EXTRACTION_DIAGNOSTIC.md) for exact evidence, hashes, Context7 notes, and the bounded remediation plan.
+
 ## Comparison gates
 
 1. **Unicode integrity:** source strings retain ZWNJ, Persian code points, combining marks, and punctuation.
