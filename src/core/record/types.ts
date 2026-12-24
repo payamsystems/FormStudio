@@ -17,6 +17,7 @@ export interface FormRecord {
 
 export interface RecordRevision {
   readonly id: string;
+  readonly workspaceId: string;
   readonly recordId: string;
   readonly revisionNumber: number;
   readonly templateId: string;
