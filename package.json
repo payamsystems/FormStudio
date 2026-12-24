@@ -22,7 +22,8 @@
     "test:backup-encryption": "node --experimental-strip-types --test scripts/backup-encryption.test.mjs",
     "test:backup-encryption:browser": "playwright test tests/backup-encryption.spec.ts",
     "test:backup-workflow": "node --experimental-strip-types --test scripts/backup-workflow.test.mjs",
-    "test:backup-workflow:browser": "playwright test tests/backup-workflow.spec.ts"
+    "test:backup-workflow:browser": "playwright test tests/backup-workflow.spec.ts",
+    "test:first-invoice:browser": "playwright test tests/first-invoice-workflow.spec.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",

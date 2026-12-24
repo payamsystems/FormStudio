@@ -1,0 +1,491 @@
+import { createRecord } from "../core/record/create-record.ts";
+import { reviseRecord } from "../core/record/revise-record.ts";
+import { createWorkspace } from "../core/workspace/create-workspace.ts";
+import type { Workspace } from "../core/workspace/types.ts";
+import { publishTemplateVersion } from "../core/template/publish-template-version.ts";
+import type { TemplateVersion } from "../core/template/types.ts";
+import type { StorageAdapter } from "../core/storage/types.ts";
+import { IndexedDbStorageAdapterFactory } from "../platform/pwa/indexeddb-storage.ts";
+import { createInvoiceTemplateDefinition, INVOICE_TEMPLATE_ID } from "./invoice-template.ts";
+
+type Locale = "fa" | "en";
+type InvoiceItem = { description: string; quantity: number; unitPrice: number };
+type InvoiceData = {
+  invoiceNumber: string;
+  issueDate: string;
+  customerName: string;
+  customerIdentifier: string;
+  currency: string;
+  items: InvoiceItem[];
+  taxRate: number;
+  notes: string;
+};
+
+const copy = {
+  fa: {
+    app: "فرم‌استودیو", subtitle: "مدیریت و چاپ اسناد", workspace: "فضای کاری",
+    invoices: "فاکتورها", newInvoice: "فاکتور جدید", newWorkspace: "فضای کاری جدید",
+    savedInvoices: "فاکتورهای ذخیره‌شده", empty: "هنوز فاکتوری ثبت نشده است.",
+    invoiceNumber: "شماره فاکتور", issueDate: "تاریخ صدور", customerName: "نام مشتری",
+    customerIdentifier: "شناسه / کد مشتری", currency: "واحد پول", items: "اقلام فاکتور",
+    description: "شرح کالا یا خدمات", quantity: "تعداد", unitPrice: "مبلغ واحد",
+    addItem: "افزودن ردیف", taxRate: "مالیات (%)", notes: "توضیحات",
+    save: "ذخیره فاکتور", update: "ثبت ویرایش جدید", print: "چاپ / ذخیره PDF",
+    preview: "پیش‌نمایش سند", subtotal: "جمع جزء", tax: "مالیات", grand: "مبلغ قابل پرداخت",
+    remove: "حذف", revision: "نسخه", createWorkspace: "ایجاد فضای کاری",
+    workspaceName: "نام فضای کاری", noLogin: "بدون حساب کاربری یا رمز عبور",
+    required: "این فیلد الزامی است.", saveSuccess: "فاکتور ذخیره شد.",
+    updateSuccess: "نسخه جدید فاکتور ذخیره شد.", error: "ذخیره‌سازی انجام نشد.",
+    draft: "پیش‌نویس", emptyCustomer: "نام مشتری", documentFooter: "ساخته‌شده با FormStudio",
+    switch: "English", loading: "در حال آماده‌سازی فضای کاری…",
+    currencyHelp: "واحد پول را برای این فاکتور انتخاب کنید.",
+  },
+  en: {
+    app: "FormStudio", subtitle: "Create and print documents", workspace: "Workspace",
+    invoices: "Invoices", newInvoice: "New invoice", newWorkspace: "New workspace",
+    savedInvoices: "Saved invoices", empty: "No invoices have been saved yet.",
+    invoiceNumber: "Invoice number", issueDate: "Issue date", customerName: "Customer name",
+    customerIdentifier: "Customer reference", currency: "Currency", items: "Invoice items",
+    description: "Description", quantity: "Quantity", unitPrice: "Unit price",
+    addItem: "Add row", taxRate: "Tax (%)", notes: "Notes",
+    save: "Save invoice", update: "Save new revision", print: "Print / Save PDF",
+    preview: "Document preview", subtotal: "Subtotal", tax: "Tax", grand: "Total due",
+    remove: "Remove", revision: "Revision", createWorkspace: "Create workspace",
+    workspaceName: "Workspace name", noLogin: "No account, username or password",
+    required: "This field is required.", saveSuccess: "Invoice saved.",
+    updateSuccess: "A new invoice revision was saved.", error: "The save operation failed.",
+    draft: "Draft", emptyCustomer: "Customer name", documentFooter: "Created with FormStudio",
+    switch: "فارسی", loading: "Preparing your workspace…",
+    currencyHelp: "Choose the currency for this invoice.",
+  },
+} as const;
+
+const root = document.querySelector<HTMLDivElement>("#app");
+if (!root) throw new Error("FormStudio application root is missing.");
+
+const clock = { now: () => new Date() };
+const idGenerator = { next: () => crypto.randomUUID() };
+const fingerprint = {
+  async sha256(value: unknown): Promise<string> {
+    const bytes = new TextEncoder().encode(JSON.stringify(value));
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  },
+};
+
+let storage: StorageAdapter;
+let currentWorkspaceId = localStorage.getItem("formstudio.workspaceId") ?? "";
+let currentRecordId = "";
+let locale: Locale = localStorage.getItem("formstudio.locale") === "en" ? "en" : "fa";
+let notice = "";
+
+function t(key: keyof typeof copy.fa): string {
+  return copy[locale][key];
+}
+
+function safe(value: unknown): string {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[char]!);
+}
+
+function localDate(): string {
+  const date = new Date();
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function defaultInvoice(recordCount: number): InvoiceData {
+  const year = new Date().getFullYear();
+  return {
+    invoiceNumber: `FS-${year}-${String(recordCount + 1).padStart(4, "0")}`,
+    issueDate: localDate(),
+    customerName: "",
+    customerIdentifier: "",
+    currency: "USD",
+    items: [{ description: "", quantity: 1, unitPrice: 0 }],
+    taxRate: 10,
+    notes: "",
+  };
+}
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", { maximumFractionDigits: 2 }).format(value);
+}
+
+function formatMoney(value: number, currency: string): string {
+  try {
+    return new Intl.NumberFormat(locale === "fa" ? "fa-IR" : "en-US", {
+      style: "currency", currency, maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return `${formatNumber(value)} ${currency}`;
+  }
+}
+
+async function ensureInvoiceTemplate(workspaceId: string): Promise<TemplateVersion> {
+  const latest = await storage.templateVersions.getLatestVersion(workspaceId, INVOICE_TEMPLATE_ID);
+  if (latest) return latest;
+  return publishTemplateVersion({
+    workspaceId,
+    definition: createInvoiceTemplateDefinition(),
+  }, {
+    clock,
+    idGenerator,
+    repository: storage.templateVersions,
+    fingerprint,
+  });
+}
+
+function renderLineItem(item: InvoiceItem, index: number): string {
+  return `
+    <div class="line-item-row" data-line-index="${index}">
+      <label class="line-description"><span>${t("description")}</span>
+        <input data-field="description" value="${safe(item.description)}" maxlength="500" required />
+      </label>
+      <label><span>${t("quantity")}</span>
+        <input data-field="quantity" type="number" min="1" step="1" value="${safe(item.quantity)}" required />
+      </label>
+      <label><span>${t("unitPrice")}</span>
+        <input data-field="unitPrice" type="number" min="0" step="0.01" value="${safe(item.unitPrice)}" required />
+      </label>
+      <button class="icon-button remove-line" type="button" aria-label="${t("remove")}" title="${t("remove")}">×</button>
+    </div>`;
+}
+
+function renderPreview(data: InvoiceData, workspace: Workspace, revisionNumber?: number): string {
+  const items = data.items ?? [];
+  const subtotal = items.reduce((sum, item) => sum + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0), 0);
+  const tax = subtotal * (Number(data.taxRate) || 0) / 100;
+  const rows = items.map((item, index) => `
+    <tr>
+      <td>${formatNumber(index + 1)}</td>
+      <td>${safe(item.description || "—")}</td>
+      <td>${formatNumber(Number(item.quantity) || 0)}</td>
+      <td>${formatMoney(Number(item.unitPrice) || 0, data.currency || "USD")}</td>
+      <td>${formatMoney((Number(item.quantity) || 0) * (Number(item.unitPrice) || 0), data.currency || "USD")}</td>
+    </tr>`).join("");
+
+  return `
+    <article class="invoice-paper" data-testid="invoice-preview" lang="${locale === "fa" ? "fa-IR" : "en-US"}" dir="${locale === "fa" ? "rtl" : "ltr"}">
+      <header class="paper-header">
+        <div class="paper-brand"><div class="paper-mark">FS</div><div><strong>FormStudio</strong><small>PAYAM SYSTEM</small></div></div>
+        <div class="paper-title"><h2>${locale === "fa" ? "فاکتور" : "Invoice"}</h2><p>${t("draft")}</p></div>
+      </header>
+      <div class="paper-meta">
+        <div><span>${t("invoiceNumber")}</span><strong dir="ltr">${safe(data.invoiceNumber || "—")}</strong></div>
+        <div><span>${t("issueDate")}</span><strong dir="ltr">${safe(data.issueDate || "—")}</strong></div>
+      </div>
+      <div class="paper-customer">
+        <span>${t("customerName")}</span><strong>${safe(data.customerName || t("emptyCustomer"))}</strong>
+        <small>${safe(data.customerIdentifier || "")}</small>
+      </div>
+      <table class="paper-table">
+        <thead><tr><th>#</th><th>${t("description")}</th><th>${t("quantity")}</th><th>${t("unitPrice")}</th><th>${locale === "fa" ? "جمع" : "Line total"}</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div class="paper-totals">
+        <div><span>${t("subtotal")}</span><strong>${formatMoney(subtotal, data.currency || "USD")}</strong></div>
+        <div><span>${t("tax")} (${formatNumber(Number(data.taxRate) || 0)}%)</span><strong>${formatMoney(tax, data.currency || "USD")}</strong></div>
+        <div class="paper-grand"><span>${t("grand")}</span><strong data-testid="invoice-total" data-total-value="${(subtotal + tax).toFixed(2)}">${formatMoney(subtotal + tax, data.currency || "USD")}</strong></div>
+      </div>
+      ${data.notes ? `<div class="paper-notes"><span>${t("notes")}</span><p>${safe(data.notes)}</p></div>` : ""}
+      <footer class="paper-footer"><span>${safe(workspace.name)} · ${t("documentFooter")}</span><strong>${revisionNumber ? `${t("revision")} ${revisionNumber}` : "FormStudio"}</strong></footer>
+    </article>`;
+}
+
+function renderEditor(data: InvoiceData, workspace: Workspace, revisionNumber?: number): string {
+  const itemRows = Array.isArray(data.items) ? data.items : [];
+  const rows = (itemRows.length ? itemRows : [{ description: "", quantity: 1, unitPrice: 0 }])
+    .map(renderLineItem).join("");
+  return `
+    <section class="editor-layout">
+      <div class="editor-card">
+        <div class="section-heading"><div><p class="eyebrow">${t("invoices")}</p><h2>${currentRecordId ? t("update") : t("newInvoice")}</h2></div>
+          ${revisionNumber ? `<span class="revision-pill">${t("revision")} ${revisionNumber}</span>` : ""}
+        </div>
+        <form id="invoice-form" data-testid="invoice-form">
+          <div class="form-grid">
+            <label><span>${t("invoiceNumber")}</span><input name="invoiceNumber" value="${safe(data.invoiceNumber)}" maxlength="64" required /></label>
+            <label><span>${t("issueDate")}</span><input name="issueDate" type="date" value="${safe(data.issueDate)}" required /></label>
+            <label><span>${t("customerName")}</span><input name="customerName" value="${safe(data.customerName)}" maxlength="160" required /></label>
+            <label><span>${t("customerIdentifier")}</span><input name="customerIdentifier" value="${safe(data.customerIdentifier)}" maxlength="100" /></label>
+            <label><span>${t("currency")}</span><select name="currency">
+              <option value="USD" ${data.currency === "USD" ? "selected" : ""}>USD — US Dollar</option>
+              <option value="EUR" ${data.currency === "EUR" ? "selected" : ""}>EUR — Euro</option>
+              <option value="GBP" ${data.currency === "GBP" ? "selected" : ""}>GBP — British Pound</option>
+            </select></label>
+            <label><span>${t("taxRate")}</span><input name="taxRate" type="number" min="0" max="100" step="0.01" value="${safe(data.taxRate)}" required /></label>
+          </div>
+          <div class="line-items-heading"><h3>${t("items")}</h3><button id="add-line-item" class="button button-secondary" type="button">＋ ${t("addItem")}</button></div>
+          <div id="line-items">${rows}</div>
+          <label class="notes-field"><span>${t("notes")}</span><textarea name="notes" rows="3" maxlength="2000">${safe(data.notes)}</textarea></label>
+          <div class="editor-actions">
+            <button class="button button-primary" type="submit" data-testid="save-invoice">${currentRecordId ? t("update") : t("save")}</button>
+            <button id="print-button" class="button button-quiet" type="button">${t("print")}</button>
+          </div>
+        </form>
+      </div>
+      <div class="preview-card"><div class="section-heading"><div><p class="eyebrow">FormStudio</p><h2>${t("preview")}</h2></div></div>
+        <div id="invoice-preview-wrap">${renderPreview(data, workspace, revisionNumber)}</div>
+      </div>
+    </section>`;
+}
+
+async function renderWelcome(): Promise<void> {
+  root!.innerHTML = `
+    <main class="welcome-screen" dir="${locale === "fa" ? "rtl" : "ltr"}">
+      <section class="welcome-card">
+        <div class="brand-mark large">FS</div><p class="eyebrow">PAYAM SYSTEM</p>
+        <h1>${t("app")}</h1><p class="welcome-copy">${t("subtitle")}</p>
+        <form id="first-workspace-form">
+          <label for="first-workspace-name">${t("workspaceName")}</label>
+          <input id="first-workspace-name" name="name" maxlength="120" required value="${locale === "fa" ? "دفتر شخصی من" : "My workspace"}" />
+          <button class="button button-primary full-width" type="submit">${t("createWorkspace")}</button>
+        </form>
+        <small>${t("noLogin")}</small>
+        <button id="welcome-locale" class="button button-quiet" type="button">${t("switch")}</button>
+      </section>
+    </main>`;
+  root!.querySelector<HTMLFormElement>("#first-workspace-form")!.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = root!.querySelector<HTMLInputElement>("#first-workspace-name")!.value;
+    try {
+      const workspace = await createWorkspace({ name }, { clock, idGenerator, repository: storage.workspaces });
+      currentWorkspaceId = workspace.id;
+      localStorage.setItem("formstudio.workspaceId", workspace.id);
+      await ensureInvoiceTemplate(workspace.id);
+      await renderDashboard();
+    } catch (error) {
+      notice = error instanceof Error ? error.message : t("error");
+      await renderWelcome();
+      showNotice();
+    }
+  });
+  root!.querySelector("#welcome-locale")!.addEventListener("click", async () => {
+    locale = locale === "fa" ? "en" : "fa";
+    localStorage.setItem("formstudio.locale", locale);
+    await renderWelcome();
+  });
+}
+
+function showNotice(): void {
+  const element = root!.querySelector<HTMLDivElement>("#app-notice");
+  if (element && notice) {
+    element.textContent = notice;
+    element.hidden = false;
+    notice = "";
+  }
+}
+
+async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
+  const workspaces = await storage.workspaces.list();
+  if (workspaces.length === 0) {
+    currentWorkspaceId = "";
+    await renderWelcome();
+    return;
+  }
+  let workspace = workspaces.find((item) => item.id === currentWorkspaceId);
+  if (!workspace) {
+    workspace = workspaces[0];
+    currentWorkspaceId = workspace.id;
+    localStorage.setItem("formstudio.workspaceId", workspace.id);
+  }
+
+  await ensureInvoiceTemplate(workspace.id);
+  const records = await storage.records.listByWorkspace(workspace.id);
+  const summaries = await Promise.all(records.map(async (record) => ({
+    record,
+    revision: await storage.records.getRevisionById(record.currentRevisionId),
+  })));
+  const selected = currentRecordId ? summaries.find((item) => item.record.id === currentRecordId) : undefined;
+  if (currentRecordId && !selected) currentRecordId = "";
+  const data = overrideData
+    ?? (selected?.revision ? selected.revision.data as InvoiceData : defaultInvoice(records.length));
+  const revisionNumber = selected?.revision?.revisionNumber;
+
+  document.documentElement.lang = locale === "fa" ? "fa-IR" : "en-US";
+  document.documentElement.dir = locale === "fa" ? "rtl" : "ltr";
+  root!.innerHTML = `
+    <div class="app-shell" dir="${locale === "fa" ? "rtl" : "ltr"}">
+      <header class="topbar">
+        <div class="topbar-brand"><div class="brand-mark">FS</div><div><strong>FormStudio</strong><small>PAYAM SYSTEM</small></div></div>
+        <div class="topbar-workspace"><label for="workspace-select">${t("workspace")}</label>
+          <select id="workspace-select">${workspaces.map((item) => `<option value="${safe(item.id)}" ${item.id === workspace!.id ? "selected" : ""}>${safe(item.name)}</option>`).join("")}</select>
+          <button id="new-workspace" class="button button-quiet" type="button">＋</button>
+        </div>
+        <div class="topbar-actions"><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
+      </header>
+      <div id="app-notice" class="app-notice" hidden></div>
+      <main class="dashboard">
+        <aside class="record-sidebar">
+          <div class="sidebar-heading"><h2>${t("savedInvoices")}</h2><span>${records.length}</span></div>
+          <div id="record-list" class="record-list" data-testid="record-list">
+            ${summaries.length ? summaries.map(({ record, revision }) => `
+              <button class="record-list-item ${record.id === currentRecordId ? "selected" : ""}" type="button" data-record-id="${safe(record.id)}">
+                <strong>${safe((revision?.data as InvoiceData | undefined)?.invoiceNumber || "—")}</strong>
+                <span>${safe((revision?.data as InvoiceData | undefined)?.customerName || "—")}</span>
+                <small>${safe(record.updatedAt.slice(0, 10))} · ${t("revision")} ${revision?.revisionNumber ?? 1}</small>
+              </button>`).join("") : `<p class="empty-state">${t("empty")}</p>`}
+          </div>
+        </aside>
+        <section class="workspace-content">${renderEditor(data, workspace, revisionNumber)}</section>
+      </main>
+      <dialog id="workspace-dialog" class="workspace-dialog">
+        <form id="workspace-form" method="dialog">
+          <h2>${t("newWorkspace")}</h2>
+          <label><span>${t("workspaceName")}</span><input name="name" maxlength="120" required /></label>
+          <div class="dialog-actions"><button class="button button-quiet" value="cancel" type="button" id="cancel-workspace">${locale === "fa" ? "انصراف" : "Cancel"}</button><button class="button button-primary" type="submit">${t("createWorkspace")}</button></div>
+        </form>
+      </dialog>
+    </div>`;
+  showNotice();
+
+  root!.querySelector<HTMLSelectElement>("#workspace-select")!.addEventListener("change", async (event) => {
+    currentWorkspaceId = (event.currentTarget as HTMLSelectElement).value;
+    currentRecordId = "";
+    localStorage.setItem("formstudio.workspaceId", currentWorkspaceId);
+    await renderDashboard();
+  });
+  root!.querySelector("#new-workspace")!.addEventListener("click", () => root!.querySelector<HTMLDialogElement>("#workspace-dialog")!.showModal());
+  root!.querySelector("#cancel-workspace")!.addEventListener("click", () => root!.querySelector<HTMLDialogElement>("#workspace-dialog")!.close());
+  root!.querySelector<HTMLFormElement>("#workspace-form")!.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    const name = new FormData(form).get("name")?.toString() ?? "";
+    try {
+      const workspace = await createWorkspace({ name }, { clock, idGenerator, repository: storage.workspaces });
+      currentWorkspaceId = workspace.id;
+      currentRecordId = "";
+      localStorage.setItem("formstudio.workspaceId", workspace.id);
+      await ensureInvoiceTemplate(workspace.id);
+      await renderDashboard();
+    } catch (error) {
+      notice = error instanceof Error ? error.message : t("error");
+      showNotice();
+    }
+  });
+  root!.querySelector("#locale-toggle")!.addEventListener("click", async () => {
+    const currentData = readInvoiceForm();
+    locale = locale === "fa" ? "en" : "fa";
+    localStorage.setItem("formstudio.locale", locale);
+    await renderDashboard(currentData);
+  });
+  root!.querySelector("#new-invoice")!.addEventListener("click", async () => {
+    currentRecordId = "";
+    await renderDashboard();
+  });
+  root!.querySelector("#record-list")!.addEventListener("click", async (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>("[data-record-id]");
+    if (!button) return;
+    currentRecordId = button.dataset.recordId ?? "";
+    await renderDashboard();
+  });
+  root!.querySelector<HTMLFormElement>("#invoice-form")!.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget as HTMLFormElement;
+    if (!form.reportValidity()) return;
+    const invoiceData = readInvoiceForm();
+    if (invoiceData.items.length === 0) {
+      notice = locale === "fa" ? "حداقل یک ردیف کالا یا خدمت اضافه کنید." : "Add at least one invoice item.";
+      showNotice();
+      return;
+    }
+    try {
+      const existingRecords = await storage.records.listByWorkspace(workspace!.id);
+      for (const existingRecord of existingRecords) {
+        if (existingRecord.id === currentRecordId) continue;
+        const existingRevision = await storage.records.getRevisionById(existingRecord.currentRevisionId);
+        const existingData = existingRevision?.data as InvoiceData | undefined;
+        if (existingData?.invoiceNumber === invoiceData.invoiceNumber) {
+          throw new Error(locale === "fa" ? "این شماره فاکتور قبلاً استفاده شده است." : "This invoice number is already in use.");
+        }
+      }
+      if (currentRecordId) {
+        const record = await storage.records.getById(currentRecordId);
+        if (!record) throw new Error("The selected invoice no longer exists.");
+        const currentRevision = await storage.records.getRevisionById(record.currentRevisionId);
+        const template = await storage.templateVersions.getVersion(record.workspaceId, record.templateId, record.templateVersion);
+        if (!currentRevision || !template) throw new Error("The invoice history or published template is unavailable.");
+        const result = await reviseRecord({ record, currentRevision, templateVersion: template, data: invoiceData }, {
+          clock, idGenerator, repository: storage.records,
+        });
+        currentRecordId = result.record.id;
+        notice = t("updateSuccess");
+      } else {
+        const template = await ensureInvoiceTemplate(workspace!.id);
+        const result = await createRecord({ workspaceId: workspace!.id, templateVersion: template, data: invoiceData }, {
+          clock, idGenerator, repository: storage.records,
+        });
+        currentRecordId = result.record.id;
+        notice = t("saveSuccess");
+      }
+      await renderDashboard();
+    } catch (error) {
+      notice = error instanceof Error ? error.message : t("error");
+      await renderDashboard(invoiceData);
+    }
+  });
+  root!.querySelector("#add-line-item")!.addEventListener("click", () => {
+    const container = root!.querySelector<HTMLDivElement>("#line-items")!;
+    const index = container.querySelectorAll(".line-item-row").length;
+    container.insertAdjacentHTML("beforeend", renderLineItem({ description: "", quantity: 1, unitPrice: 0 }, index));
+  });
+  root!.querySelector("#line-items")!.addEventListener("click", (event) => {
+    const button = (event.target as HTMLElement).closest<HTMLButtonElement>(".remove-line");
+    if (!button) return;
+    const rows = root!.querySelectorAll(".line-item-row");
+    if (rows.length <= 1) return;
+    button.closest(".line-item-row")?.remove();
+    refreshPreview();
+  });
+  root!.querySelector("#invoice-form")!.addEventListener("input", refreshPreview);
+  root!.querySelector("#invoice-form")!.addEventListener("change", refreshPreview);
+  root!.querySelector("#print-button")!.addEventListener("click", () => window.print());
+}
+
+function readInvoiceForm(): InvoiceData {
+  const form = root!.querySelector<HTMLFormElement>("#invoice-form");
+  if (!form) return defaultInvoice(0);
+  const value = (name: string) => new FormData(form).get(name)?.toString() ?? "";
+  const items = [...form.querySelectorAll<HTMLDivElement>(".line-item-row")].map((row) => ({
+    description: row.querySelector<HTMLInputElement>('[data-field="description"]')!.value,
+    quantity: Number(row.querySelector<HTMLInputElement>('[data-field="quantity"]')!.value),
+    unitPrice: Number(row.querySelector<HTMLInputElement>('[data-field="unitPrice"]')!.value),
+  }));
+  return {
+    invoiceNumber: value("invoiceNumber"),
+    issueDate: value("issueDate"),
+    customerName: value("customerName"),
+    customerIdentifier: value("customerIdentifier"),
+    currency: value("currency") || "USD",
+    items,
+    taxRate: Number(value("taxRate")),
+    notes: value("notes"),
+  };
+}
+
+function refreshPreview(): void {
+  const wrap = root!.querySelector<HTMLDivElement>("#invoice-preview-wrap");
+  if (!wrap) return;
+  const data = readInvoiceForm();
+  const workspaceName = root!.querySelector<HTMLSelectElement>("#workspace-select")
+    ?.selectedOptions[0]?.textContent ?? "";
+  const workspace = { id: currentWorkspaceId, name: workspaceName, status: "active", createdAt: "", updatedAt: "" } as Workspace;
+  wrap.innerHTML = renderPreview(data, workspace);
+}
+
+export async function startApp(): Promise<void> {
+  root!.innerHTML = `<main class="loading-screen">${t("loading")}</main>`;
+  try {
+    storage = await new IndexedDbStorageAdapterFactory({
+      factory: indexedDB,
+      databaseName: "formstudio-pwa-workspaces",
+      now: clock.now,
+      idGenerator,
+    }).open();
+    window.addEventListener("pagehide", () => { void storage.close(); }, { once: true });
+    await renderDashboard();
+  } catch (error) {
+    root!.innerHTML = `<main class="fatal-screen"><h1>FormStudio</h1><p>${safe(error instanceof Error ? error.message : "Storage is unavailable.")}</p><button class="button button-primary" onclick="location.reload()">${locale === "fa" ? "تلاش دوباره" : "Retry"}</button></main>`;
+  }
+}

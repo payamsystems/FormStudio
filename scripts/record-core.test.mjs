@@ -42,6 +42,7 @@ function dependencies() {
     idGenerator: { next: () => `id-${++id}` },
     repository: {
       getById: async () => null,
+      listByWorkspace: async () => [],
       getRevisionById: async () => null,
       listRevisions: async () => [],
       createWithInitialRevision: async (record, revision) => {

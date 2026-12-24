@@ -33,6 +33,7 @@
 - [ ] Define draft editing/revision persistence and transaction guarantees.
 - [ ] Finalize migration compatibility policy and declarative rules contract.
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
+- [x] Add workspace-scoped record listing to the shared repository port, IndexedDB adapter and reusable contract suite (PR #28; Core Contracts #333).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
 - [x] Define shared Workspace, TemplateVersion, Record/Revision and Asset repository ports plus reusable adapter contract suite (PR #19 draft; reference in-memory adapter only).
 - [x] Implement first PWA IndexedDB adapter candidate behind the shared ports and run the reusable contract suite against fake-indexeddb (PR #22; Core Contracts CI #98 passed).
@@ -51,14 +52,14 @@
 - [ ] Pass real Chromium + IndexedDB end-to-end workflow test; then implement user-facing file export/restore UI, recovery-key save/verify confirmation, quota-aware handling, signatures/trust and cross-adapter recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
-- [ ] Select and freeze an invoice/receipt acceptance fixture.
-- [ ] Create/import and validate a template version.
-- [ ] Capture, save, reopen and revise a record offline.
+- [x] Select and freeze the first invoice acceptance fixture and field catalogue (FORM-11 / FORM-42; PR #28).
+- [x] Publish and validate the built-in invoice.standard template version 1.0.0 with Persian and English labels.
+- [x] Create, save, reopen and revise invoice records offline; revisions remain immutable and records are workspace-scoped.
 - [ ] Generate a multi-page document through the renderer port.
 - [ ] Preserve the original artifact and provenance separately from regeneration.
-- [ ] Export/print and validate Persian, English, mixed direction and pagination.
+- [x] Generate an A4 browser print/PDF from Persian invoice data and verify it in real Chromium (Browser Validation #85); comprehensive text extraction, pagination and golden-corpus testing remain open.
 - [x] Verify a workspace backup can restore templates, records, revisions and assets into a new workspace in real Chromium (PR #24; Browser run #38).
-- [ ] Run the same repository contract suite against desktop and PWA adapters.
+- [ ] Run the same repository contract suite against desktop and PWA adapters; only the PWA IndexedDB candidate exists today.
 
 ## Phase 3 — High-value product capabilities
 - [ ] Advanced tables, repeating regions, calculations and conditional rules.
@@ -100,7 +101,7 @@
 - PR #26 adds encrypted backup envelope 1.0.0 with AES-256-GCM chunking, Argon2id password slot, optional 256-bit recovery key and key-slot re-wrap. Core Contracts CI run #284 passed on code commit `daef64d76c8f0d65abeb455615edc4f6ff633faf`: TypeScript build, all core/storage/backup suites, encrypted envelope 8/8 and dependency-boundary check. IndexedDB Browser Validation run #63 passed 1/1: Chromium Worker/WebCrypto password and recovery-key round-trip in 941 ms on the CI runner. This does not prove performance on low-memory/mobile devices or encrypt the live workspace database.
 - [x] Validate encrypted export, wrong-passphrase no-write behavior, recovery-key restore, full entity-ID remapping, nested asset references and workspace isolation in real Chromium + IndexedDB (Browser Validation run #67 passed 1/1; 586 ms on CI runner).
 - PR #27 integrates snapshot, package creation/validation, strict ZIP, optional encryption and atomic restore in one platform-neutral workflow. Core Contracts run #298 passed: five workflow tests cover plaintext, encrypted/recovery restore, credential failures, tamper/no-fallback and snapshot identity. Browser Validation run #67 passed the full encrypted IndexedDB export/restore path 1/1. No user-facing UI yet.
-- No first end-to-end invoice workflow has been completed.
+- PR #28 implements the first accountless local invoice workflow: built-in localized invoice template, IndexedDB workspace/record persistence, immutable revisions, workspace switching, USD/EUR/GBP selection, line items, tax calculation, A4 print/PDF and UI-level duplicate invoice-number check. Core Contracts run #333 and IndexedDB Browser Validation run #85 passed on code commit `9821d2ad05d21913198fb259fe26d7b601dc1ceb`. The browser test verifies create/reload/revise, Persian invoice data with English UI, PDF generation, duplicate-number rejection and isolation across two workspaces. This is one built-in template, not the general no-code designer.
 - No Jira Sprint has been started.
 
 ## Release principles

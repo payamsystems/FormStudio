@@ -319,6 +319,15 @@ class IndexedDbRecordRepository implements RecordRepository {
       (await requestResult(transaction.objectStore(STORE.records).get(recordId))) ?? null);
   }
 
+  async listByWorkspace(workspaceId: string): Promise<readonly FormRecord[]> {
+    return runTransaction(this.database, this.isClosed, STORE.records, "readonly", async (transaction) => {
+      const index = transaction.objectStore(STORE.records).index("byWorkspaceId");
+      const records = await requestResult(index.getAll(workspaceId)) as FormRecord[];
+      return records.sort((left, right) =>
+        right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
+    });
+  }
+
   async getRevisionById(revisionId: string): Promise<RecordRevision | null> {
     return runTransaction(this.database, this.isClosed, STORE.revisions, "readonly", async (transaction) =>
       (await requestResult(transaction.objectStore(STORE.revisions).get(revisionId))) ?? null);
