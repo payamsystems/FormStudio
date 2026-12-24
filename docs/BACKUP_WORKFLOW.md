@@ -1,6 +1,6 @@
 # Workspace Backup Workflow | جریان یکپارچه پشتیبان‌گیری و بازیابی
 
-**Status:** Implemented as a platform-neutral core workflow in Draft PR #27. Core Contracts CI run #298 passed; IndexedDB Browser Validation run #67 passed the real Chromium + IndexedDB end-to-end test 1/1 (586 ms on the CI runner).
+**Status:** Core workflow implemented in Draft PR #27; PWA management UI implemented in Draft PR #29. Core Contracts run #354 and real Chromium + IndexedDB Browser Validation run #94 passed the integrated UI path.
 
 ## Export pipeline
 
@@ -43,8 +43,8 @@ The workflow clears snapshot copies, package entry buffers and temporary plainte
 
 ## Tests
 
-- `scripts/backup-workflow.test.mjs`: five tests covering explicit plaintext export, encrypted export, missing/wrong credentials, recovery-key restore, tamper/no-fallback, workspace identity mismatch, and recovery-slot omission.
-- `tests/backup-workflow.spec.ts`: real Chromium + IndexedDB end-to-end encrypted export/restore test; pending in this Draft PR.
+- `scripts/backup-workflow.test.mjs`: seven tests covering explicit plaintext export, encrypted export, missing/wrong credentials, recovery-key restore, tamper/no-fallback, workspace identity mismatch, recovery-slot omission, prepared preview, one-time commit and discard.
+- `tests/backup-workflow.spec.ts`: real Chromium + IndexedDB end-to-end encrypted export/restore test passed in Browser Validation run #67 (1/1).\n- `tests/backup-management-ui.spec.ts`: real Chromium PWA UI test passed in Browser Validation run #94 (1/1), including recovery-key acknowledgement, wrong-passphrase rejection, recovery-key restore and explicit plaintext export.
 - Existing IndexedDB tests cover snapshot consistency, asset isolation, atomic rollback, close/reopen persistence and ID remapping.
 
 ## Not implemented
