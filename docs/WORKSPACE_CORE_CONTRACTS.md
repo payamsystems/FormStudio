@@ -39,3 +39,10 @@ These require separate contracts and tests before implementation.
 ## Validation
 
 Run `npm run test:core` with Node.js 22 and `npm run build`. The focused core-contract workflow runs without installing Chromium or Qt build tools.
+
+
+## Latest CI evidence
+
+- Core Contracts workflow [run #11](https://github.com/payamsystems/FormStudio/actions/runs/51556806028) passed at commit `c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1`.
+- Passed: TypeScript build, Document Model tests, Workspace core tests, and core dependency-boundary check.
+- The run also validates the strict JSON Schema corrections for positioned blocks and custom page dimensions.
