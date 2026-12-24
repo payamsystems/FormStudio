@@ -6,6 +6,9 @@ on:
       - "**"
     paths:
       - "src/platform/pwa/**"
+      - "src/platform/crypto/**"
+      - "src/core/backup/**"
+      - "tests/backup-encryption.spec.ts"
       - "tests/indexeddb-storage.spec.ts"
       - "playwright.config.ts"
       - "package.json"
@@ -35,3 +38,5 @@ jobs:
         run: npm run build
       - name: Real browser IndexedDB tests
         run: npm run test:indexeddb:browser
+      - name: Real browser encrypted backup tests
+        run: npm run test:backup-encryption:browser
