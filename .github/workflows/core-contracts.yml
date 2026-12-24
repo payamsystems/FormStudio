@@ -12,15 +12,18 @@ on:
       - "fixtures/document-model/**"
       - "scripts/document-model.test.mjs"
       - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
   pull_request:
     branches:
-      - architecture/renderer-neutral-core-schema
+      - "**"
     paths:
       - "src/core/**"
+      - "schemas/**"
       - "scripts/workspace-core.test.mjs"
+      - "scripts/template-core.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
       - ".github/workflows/core-contracts.yml"
@@ -46,5 +49,7 @@ jobs:
         run: npm run test:model
       - name: Workspace core tests
         run: npm run test:core
+      - name: Template core tests
+        run: npm run test:template
       - name: Core dependency boundary check
         run: npm run check:boundaries
