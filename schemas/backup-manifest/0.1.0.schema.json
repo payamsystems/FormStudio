@@ -76,7 +76,8 @@
           "path",
           "mediaType",
           "sizeBytes",
-          "sha256"
+          "sha256",
+          "entityId"
         ],
         "properties": {
           "id": {
@@ -135,7 +136,27 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,9})?(?:Z|[+-]\\d{2}:\\d{2})$"
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "asset"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "contentSha256",
+                "createdAt"
+              ]
+            }
+          }
+        ]
       }
     }
   },
