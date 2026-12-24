@@ -14,3 +14,10 @@ export class BackupLimitExceededError extends Error {
     this.name = "BackupLimitExceededError";
   }
 }
+
+export class BackupArchiveFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackupArchiveFormatError";
+  }
+}
