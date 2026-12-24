@@ -26,6 +26,17 @@ test("creates, persists, revises and isolates invoices in local workspaces", asy
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
   expect(pdf.byteLength).toBeGreaterThan(1000);
 
+  await page.locator("#new-invoice").click();
+  await page.locator('input[name="invoiceNumber"]').fill("INV-2026-0001");
+  await page.locator('input[name="customerName"]').fill("مشتری تکراری");
+  await page.locator('.line-item-row [data-field="description"]').fill("ردیف آزمایشی");
+  await page.locator('.line-item-row [data-field="quantity"]').fill("1");
+  await page.locator('.line-item-row [data-field="unitPrice"]').fill("10");
+  await page.getByTestId("save-invoice").click();
+  await expect(page.locator("#app-notice")).toContainText("این شماره فاکتور قبلاً استفاده شده است.");
+  await expect(page.locator("#record-list .record-list-item")).toHaveCount(1);
+  await page.locator("#record-list").getByRole("button", { name: /INV-2026-0001/u }).click();
+
   await page.reload();
   await expect(page.locator("#record-list")).toContainText("INV-2026-0001");
   await page.locator("#record-list").getByRole("button", { name: /INV-2026-0001/u }).click();
