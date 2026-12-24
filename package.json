@@ -12,7 +12,8 @@
     "test:model": "node --test scripts/document-model.test.mjs",
     "test:core": "node --experimental-strip-types --test scripts/workspace-core.test.mjs",
     "test:template": "node --experimental-strip-types --test scripts/template-core.test.mjs",
-    "check:boundaries": "node scripts/check-core-boundaries.mjs"
+    "check:boundaries": "node scripts/check-core-boundaries.mjs",
+    "test:record": "node --experimental-strip-types --test scripts/record-core.test.mjs"
   },
   "dependencies": {
     "@fontsource/noto-sans": "^5.2.6",
