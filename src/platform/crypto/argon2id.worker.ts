@@ -29,6 +29,7 @@ scope.onmessage = async (event) => {
     });
     if (!(derived instanceof Uint8Array)) throw new Error("Unexpected Argon2id output type.");
     const transferable = derived.slice();
+    derived.fill(0);
     scope.postMessage({ key: transferable.buffer }, [transferable.buffer]);
   } catch {
     scope.postMessage({ error: "Argon2id derivation failed." });
