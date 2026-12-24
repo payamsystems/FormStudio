@@ -1,6 +1,6 @@
 # ADR-0011: Encrypted Backup Envelope and Key Recovery
 
-- **Status:** Accepted for encrypted backup envelope 1.0.0; implementation remains Draft and must pass CI and browser validation before release.
+- **Status:** Accepted for encrypted backup envelope 1.0.0; core implementation in Draft PR #26 passed Core Contracts and real Chromium validation. Not yet production-release approved.
 - **Date:** 2026-12-24
 - **Related:** ADR-0007, ADR-0008, ADR-0010; Jira FORM-34, FORM-35, FORM-47, FORM-58
 
@@ -83,9 +83,9 @@ Passphrase bytes, derived KEKs, DEKs, recovery-key bytes, nonce buffers and temp
 - The format supports password unlock and independent recovery-key unlock without adding accounts or server dependencies.
 - The 1 MiB authenticated chunk layout avoids one giant AES-GCM operation and binds chunk order/length, but the current ZIP snapshot/export path still materializes the ZIP byte array in memory.
 - Metadata outside the envelope still reveals encrypted backup size and the selected KDF/cipher profile.
-- The Argon2id profile must be benchmarked in real Chromium and on lower-memory/mobile devices. Worker execution and cancellation/progress UX are required before production UI.
+- The real Chromium Worker/WebCrypto round-trip passed; the Argon2id profile must still be benchmarked on lower-memory/mobile devices. Cancellation/progress UX is required before production UI.
 - AES-GCM integrity is not publisher authenticity. Signatures/trust require a separate ADR.
-- A cryptographic implementation review, dependency/license inventory, real-browser test, corruption tests and recovery UX review are release gates.
+- A cryptographic implementation review, dependency/license inventory, mobile performance benchmark and recovery UX review are release gates. The initial real-browser Worker/WebCrypto test and corruption tests have passed.
 
 ## Evidence
 
