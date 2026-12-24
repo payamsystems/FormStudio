@@ -115,6 +115,26 @@ test("encodes and decodes a byte-exact Store-only ZIP package", async () => {
   assert.equal(u16(encoded, 10), 0);
 });
 
+test("produces stable bytes when manifest object keys are supplied in a different order", async () => {
+  const original = packageValue();
+  const shuffled = {
+    manifest: {
+      entries: original.manifest.entries,
+      totalSizeBytes: 4,
+      entryCount: 1,
+      sourceStorageSchemaVersion: 1,
+      sourceAppVersion: "0.1.0",
+      createdAt: "2026-12-24T00:00:00.000Z",
+      workspaceName: "Local",
+      workspaceId: "workspace-1",
+      backupId: "backup-1",
+      formatVersion: "0.1.0",
+    },
+    entries: [...original.entries],
+  };
+  assert.deepEqual([...(await codec().encode(original))], [...(await codec().encode(shuffled))]);
+});
+
 test("rejects payload corruption through ZIP CRC-32 verification", async () => {
   const encoded = await codec().encode(packageValue());
   const corrupted = encoded.slice();
@@ -191,6 +211,7 @@ test("enforces archive, manifest and entry limits before decoding payloads", asy
   await assert.rejects(codec({ maxArchiveBytes: encoded.length - 1 }).decode(encoded), BackupLimitExceededError);
   await assert.rejects(codec({ maxManifestBytes: 1 }).decode(encoded), BackupLimitExceededError);
   await assert.rejects(codec({ maxEntryBytes: 3 }).decode(encoded), BackupLimitExceededError);
+  await assert.rejects(codec({ maxTotalBytes: 3 }).decode(encoded), BackupLimitExceededError);
   assert.throws(() => codec({ maxEntries: 0 }), BackupLimitExceededError);
 });
 
