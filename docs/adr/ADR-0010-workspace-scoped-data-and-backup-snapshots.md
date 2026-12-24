@@ -1,0 +1,29 @@
+# ADR-0010: Workspace-Scoped Entities and Consistent Backup Snapshots
+
+- **Status:** Accepted for the current core model and PWA adapter implementation.
+- **Date:** 2026-12-24
+- **Related:** ADR-0004, ADR-0005, ADR-0007, ADR-0009
+
+## Context
+
+A workspace backup must include the complete data boundary of exactly one workspace without leaking templates or assets from other workspaces. The original template and asset records did not carry an explicit workspace owner, and record revisions relied only on their parent record for workspace scope. That made efficient, verifiable workspace snapshots ambiguous.
+
+## Decision
+
+1. A published `TemplateVersion` belongs to exactly one workspace and carries `workspaceId`. Template IDs may be reused in different workspaces; version uniqueness is scoped to `(workspaceId, templateId, version)`.
+2. `RecordRevision` carries the same immutable `workspaceId` as its parent `FormRecord`; storage rejects cross-workspace revision appends.
+3. `StoredAsset` belongs to one workspace and carries `workspaceId`; optional `fileName` is preserved as backup metadata.
+4. Template version repository lookups require `workspaceId`.
+5. The PWA adapter provides `BackupSnapshotSource` as a single IndexedDB read-only transaction spanning workspace, template, record, revision and asset stores.
+6. Snapshot creation validates workspace ownership, exact template-version references, revision continuity and current-revision pointers before returning bytes.
+7. JSON snapshot entries use canonical key ordering and stable path ordering; binary assets remain byte-exact.
+8. The backup manifest includes the original asset filename. The ZIP codec carries it in the manifest rather than relying on filesystem metadata.
+9. This ADR does not select a restore ID-remapping strategy; restore remains a separate implementation and security gate.
+
+## Consequences
+
+- A backup can represent one workspace without including other workspaces' templates or assets.
+- IndexedDB now reports consistent backup snapshot export support.
+- The current schema version 1 is still pre-release and unmerged. These workspace fields/indexes are part of the initial schema baseline, not a migration from a released database.
+- SQLite/Tauri must implement the same workspace ownership and snapshot contract.
+- No user-facing export UI, atomic restore, encryption, key recovery or authenticity signatures are implemented.
