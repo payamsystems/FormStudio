@@ -230,8 +230,9 @@ test("real Chromium creates a workspace-only backup snapshot and ZIP", async ({ 
 
       const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
       const fingerprint = {
-        sha256: async (content) => {
-          const digest = await crypto.subtle.digest("SHA-256", content);
+        sha256: async (content: Uint8Array) => {
+          const input = new Uint8Array(content);
+          const digest = await crypto.subtle.digest("SHA-256", input);
           return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
         },
       };
