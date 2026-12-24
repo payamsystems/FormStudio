@@ -1,6 +1,6 @@
 # PWA IndexedDB Storage Adapter
 
-**Status:** First PWA adapter implementation is under review in Draft PR #22. It is an executable prototype for the shared storage contracts, not evidence that all browser persistence risks have been resolved.
+**Status:** First PWA adapter implementation is under review in Draft PR #22. Core Contracts CI run #98 passed on code commit `dd2b6ec72ccaed5272666ac05203e6ad11942432`; this is an executable prototype, not evidence that all browser persistence risks have been resolved.
 
 ## Adapter boundary
 
@@ -34,6 +34,6 @@ The PWA must expose backup/export before users rely on the browser database for 
 
 ## Test evidence and limitations
 
-The shared storage contract suite is run against the IndexedDB adapter using `fake-indexeddb` 6.2.9 (Apache-2.0, dev dependency only). This verifies API-level repository semantics, transaction rollback, close/reopen behavior within the in-memory test factory and binary round-trips. The fake implementation is not disk-backed and does not validate real browser quota, eviction, power-loss durability or browser-specific transaction timing.
+The shared storage contract suite is run against the IndexedDB adapter using `fake-indexeddb` 6.2.9 (Apache-2.0, dev dependency only). CI run #98 passed 13/13 IndexedDB tests, including the shared contract suite, rollback after a later store conflict, concurrent compare-and-swap revision append, close/reopen within the in-memory test factory and binary round-trips. The full Core Contracts workflow passed build, all 62 tests and dependency-boundary checks. The fake implementation is not disk-backed and does not validate real browser quota, eviction, power-loss durability or browser-specific transaction timing.
 
 A real Chromium/Firefox/WebKit browser persistence and quota test remains a release gate. SQLite/Tauri adapter, migrations beyond schema version 1, consistent backup snapshot export, atomic restore, encryption and sync are not implemented.
