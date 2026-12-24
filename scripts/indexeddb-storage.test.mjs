@@ -257,6 +257,7 @@ test("creates a consistent workspace-only backup snapshot and ZIP with asset fil
     fileName: "private.pdf",
   });
 
+  assert.equal(adapter.capabilities.consistentBackupExport, true);
   const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
   assert.equal(snapshot.workspaceId, workspace.id);
   assert.equal(snapshot.workspaceName, workspace.name);
