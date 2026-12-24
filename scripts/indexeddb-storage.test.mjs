@@ -125,7 +125,7 @@ test("rolls back the record insert if the initial revision insert conflicts", as
     StorageConflictError,
   );
   assert.equal(await adapter.records.getById(conflictingRecord.id), null);
-  assert.equal(await adapter.records.getRevisionById(firstRevision.id), firstRevision);
+  assert.deepEqual(await adapter.records.getRevisionById(firstRevision.id), firstRevision);
   await adapter.close();
 });
 
