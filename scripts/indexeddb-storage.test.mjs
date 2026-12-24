@@ -90,7 +90,7 @@ test("closed adapters reject subsequent operations", async () => {
 test("reports IndexedDB capabilities and schema version", async () => {
   const adapter = await createAdapter();
   assert.equal(adapter.descriptor.engine, "indexeddb");
-  assert.equal(adapter.descriptor.schemaVersion, 1);
+  assert.equal(adapter.descriptor.schemaVersion, 2);
   assert.equal(adapter.capabilities.atomicTransactions, true);
   assert.equal(adapter.capabilities.binaryAssets, true);
   assert.equal(adapter.capabilities.consistentBackupExport, true);
@@ -612,4 +612,76 @@ test("failed replace-existing restore rolls back all workspace deletions and ins
     await deleteDatabase(targetName);
     await deleteDatabase(source.name);
   }
+});
+
+test("migrates an existing version-1 workspace database to version 2 without losing data", async () => {
+  const name = databaseName();
+  const old = await new Promise((resolve, reject) => {
+    const request = factory.open(name, 1);
+    request.addEventListener("upgradeneeded", () => {
+      for (const store of ["workspaces", "templateVersions", "records", "revisions", "assets"]) {
+        request.result.createObjectStore(store, { keyPath: "id" });
+      }
+    });
+    request.addEventListener("success", () => resolve(request.result), { once: true });
+    request.addEventListener("error", () => reject(request.error), { once: true });
+  });
+  const workspace = { id: "workspace-v1", name: "Old workspace", status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z" };
+  const transaction = old.transaction("workspaces", "readwrite");
+  transaction.objectStore("workspaces").add(workspace);
+  await new Promise((resolve, reject) => {
+    transaction.addEventListener("complete", resolve, { once: true });
+    transaction.addEventListener("error", () => reject(transaction.error), { once: true });
+  });
+  old.close();
+
+  const upgraded = await new IndexedDbStorageAdapterFactory({ factory, databaseName: name }).open();
+  assert.equal(upgraded.descriptor.schemaVersion, 2);
+  assert.deepEqual(await upgraded.workspaces.getById(workspace.id), workspace);
+  const draft = {
+    id: "draft-after-migration", workspaceId: workspace.id, templateId: "custom.form",
+    definition: { schemaVersion: "0.1.0", templateId: "custom.form", version: "1.0.0",
+      defaultLocale: "en-US", supportedLocales: ["en-US"],
+      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }] },
+    createdAt: workspace.createdAt, updatedAt: workspace.updatedAt,
+  };
+  await upgraded.templateDrafts.save(draft);
+  assert.deepEqual(await upgraded.templateDrafts.getById(draft.id), draft);
+  await upgraded.close();
+});
+
+test("includes editable template drafts in workspace backup and restores them into a new workspace", async () => {
+  const adapter = await createAdapter();
+  const workspace = { id: "workspace-with-draft", name: "Draft workspace", status: "active",
+    createdAt: "2026-12-24T00:00:00.000Z", updatedAt: "2026-12-24T00:00:00.000Z" };
+  await adapter.workspaces.create(workspace);
+  const draft = {
+    id: "draft-backed-up", workspaceId: workspace.id, templateId: "custom.form",
+    definition: { schemaVersion: "0.1.0", templateId: "custom.form", version: "1.0.0",
+      defaultLocale: "en-US", supportedLocales: ["en-US"],
+      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }] },
+    createdAt: workspace.createdAt, updatedAt: workspace.updatedAt,
+  };
+  await adapter.templateDrafts.save(draft);
+  const fingerprint = {
+    sha256: async (bytes) => {
+      const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(bytes));
+      return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    },
+  };
+  const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
+  const pkg = await createBackupPackage(snapshot, {
+    backupId: "draft-backup", createdAt: "2026-12-25T00:00:00.000Z", sourceAppVersion: "0.1.0",
+  }, fingerprint);
+  assert.equal(pkg.manifest.entries.some((entry) => entry.kind === "template-draft"), true);
+  const codec = new ZipStoreBackupPackageCodec(fingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+  const restoredPackage = await codec.decode(await codec.encode(pkg));
+  const result = await adapter.backupRestoreTarget.restoreAtomically(restoredPackage, "new-workspace");
+  const restoredDrafts = await adapter.templateDrafts.listByWorkspace(result.workspaceId);
+  assert.equal(restoredDrafts.length, 1);
+  assert.equal(restoredDrafts[0].templateId, draft.templateId);
+  assert.notEqual(restoredDrafts[0].id, draft.id);
+  assert.equal(restoredDrafts[0].workspaceId, result.workspaceId);
+  await adapter.close();
 });
