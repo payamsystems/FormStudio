@@ -27,7 +27,7 @@ The protection choice is required by the API. Encryption errors are returned to 
 5. Calls `BackupRestoreTarget.restoreAtomically` only after all preceding validation succeeds.
 6. Returns the restored workspace ID and source summary.
 
-The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. Product UX should present new-workspace as the safe default and require explicit confirmation before replacement.
+The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. The PWA UI exposes only `new-workspace`, which is the safe default; it does not expose a destructive replace-existing action.\n\nFor preview-first restore, `prepareWorkspaceBackupRestore` decrypts (if needed), decodes and validates without mutating storage, then returns an opaque one-use handle. `commitPreparedWorkspaceBackupRestore` consumes that handle exactly once and invokes the atomic restore target. `discardPreparedWorkspaceBackupRestore` clears the prepared package when the user cancels or closes the dialog. The convenience `restoreWorkspaceBackup` API composes prepare and commit.
 
 ## Atomicity and identity remapping
 
@@ -47,4 +47,4 @@ The workflow clears snapshot copies, package entry buffers and temporary plainte
 
 ## Not implemented
 
-No file picker/download UI, restore preview UI, recovery-key save/verify confirmation, quota-aware streaming, SQLite/Tauri adapter, cross-device sync or live database encryption. The current workflow uses in-memory byte arrays bounded by the ZIP/envelope limits.
+The PWA UI now provides encrypted/plaintext export, one-time recovery-key display and download, acknowledgement before encrypted backup download, file selection, credential-based inspection, restore preview and new-workspace restore. No Tauri/Desktop file dialogs, quota-aware streaming, SQLite adapter, cross-device sync or live database encryption are implemented. The current workflow uses in-memory byte arrays bounded by the ZIP/envelope limits.
