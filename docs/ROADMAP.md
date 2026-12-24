@@ -3,7 +3,6 @@
 **Status:** Architecture Baseline 1.0 is documented. Core implementation is underway in a reviewable PR stack; no production-ready release or end-to-end user workflow is claimed.
 
 ## Delivery rules
-
 - Local work must remain offline-first and accountless.
 - Build one coherent local workflow before expanding feature breadth.
 - Keep domain/application contracts independent of UI, storage engines, platform APIs and PDF renderers.
@@ -13,7 +12,6 @@
 - Do not merge PRs or start a Sprint without explicit authorization.
 
 ## Phase 0 — Product and architecture baseline
-
 - [x] Define product scope and real-world document workflows.
 - [x] Establish accountless, offline-first local-use principle.
 - [x] Establish Modular Monolith and module boundaries (ADR-0004).
@@ -26,14 +24,14 @@
 - [ ] Complete licensing, ownership and bundled-font review.
 
 ## Phase 1 — Core contracts and local foundation
-
 - [x] Establish Workspace entity and ID contract.
 - [x] Establish injected Clock and ID Generator ports.
-- [x] Implement the first accountless `createWorkspace` use case.
+- [x] Implement the first accountless createWorkspace use case.
 - [x] Add focused workspace behavior tests and a core-boundary check.
-- [ ] Define workspace lifecycle operations (rename/archive/restore) and switching behavior.
-- [ ] Define transaction/unit-of-work semantics based on multi-aggregate use cases.
-- [ ] Finalize Template Schema, immutable Template Version and safe rules contracts.
+- [x] Define Template Schema 0.1.0 and package manifest schema 0.1.0 (PR #17 draft).
+- [x] Implement initial template validation and immutable publication use case (PR #17 draft; CI pending).
+- [ ] Define draft editing/revision persistence and transaction guarantees.
+- [ ] Finalize migration compatibility policy and declarative rules contract.
 - [ ] Define Record and RecordRevision contracts.
 - [ ] Define repository contract suite shared by all persistence adapters.
 - [ ] Define portable workspace backup manifest, package and restore validation.
@@ -41,7 +39,6 @@
 - [ ] Prototype SQLite and IndexedDB adapters only after contracts and backup semantics are ready.
 
 ## Phase 2 — First end-to-end local workflow
-
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
 - [ ] Create/import and validate a template version.
 - [ ] Capture, save, reopen and revise a record offline.
@@ -52,7 +49,6 @@
 - [ ] Run the same repository contract suite against desktop and PWA adapters.
 
 ## Phase 3 — High-value product capabilities
-
 - [ ] Advanced tables, repeating regions, calculations and conditional rules.
 - [ ] Multiple layouts and reusable template packages.
 - [ ] Search, filtering, contacts, attachments and archive history.
@@ -60,7 +56,6 @@
 - [ ] Certificate issuance, serials, verification and revocation lifecycle.
 
 ## Phase 4 — Ecosystem and optional expansion
-
 - [ ] Template library and trusted package distribution.
 - [ ] Documented safe extension points.
 - [ ] Optional sync only after separate identity, security and conflict-resolution ADRs.
@@ -68,7 +63,6 @@
 - [ ] Expand accessibility, performance, localization and interoperability.
 
 ## Technology decision gates
-
 | Area | Current status | Evidence required before selection |
 |---|---|---|
 | Shared core | TypeScript baseline | Contract tests, strict build and dependency-boundary checks |
@@ -80,22 +74,15 @@
 | Sync | Deferred | Explicit product need and separate security/conflict ADR |
 
 ## Evidence and known limitations
-
 - PR #14 contains the renderer-neutral Document Model 0.1.0 proposal; it is open and unmerged.
 - PR #15 records Architecture Baseline 1.0 on a separate documentation branch; it is open and unmerged.
-- The Workspace Core Foundation branch is stacked on PR #14 and adds the first TypeScript Workspace contracts and focused tests.
+- PR #16 contains the Workspace Core Foundation and passed focused Core Contracts CI at code commit c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1.
+- PR #17 introduces the first Template Schema and immutable publication slice; validation CI is pending.
 - Tauri 2, SQLite and IndexedDB remain candidates, not implemented production adapters.
+- Canonical template fingerprint bytes, package archive security and migration execution remain open; no production importer is claimed.
 - PDF semantic extraction and ZWNJ behavior remain unresolved; no production renderer is selected.
 - No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
 ## Release principles
-
 Public repository releases and user-controlled downloads are compatible with this roadmap. App-store publication is not a prerequisite. Release readiness requires platform-specific installation tests, data persistence checks, verified backup/restore, and transparent known limitations.
-
-
-## Latest CI evidence
-
-- Core Contracts workflow [run #11](https://github.com/payamsystems/FormStudio/actions/runs/51556806028) passed at commit `c9c5c6f3cd9bfb05bb127c1efcd24c7617f6f7b1`.
-- Passed: TypeScript build, Document Model tests, Workspace core tests, and core dependency-boundary check.
-- The run also validates the strict JSON Schema corrections for positioned blocks and custom page dimensions.
