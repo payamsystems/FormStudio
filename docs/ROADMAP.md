@@ -32,7 +32,7 @@
 - [x] Inspect Chromium Blink's HarfBuzz shaping path and Skia Paragraph/PDF implementation and RTL tests ([PR #11](https://github.com/payamsystems/FormStudio/pull/11)).
 - [x] Complete shared renderer-neutral Persian/English corpus and reproducible Chromium comparison harness.
 - [ ] Complete Chromium PDF validation (**in progress**): CI and visual review are complete, but Persian text extraction/copy-paste semantics remain unresolved.
-- [ ] Implement and validate Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter consuming the same corpus (**source added in PR #13; CI/runtime evidence pending**).
+- [ ] Complete Qt 6/QTextDocument/QTextLayout/QPdfWriter adapter acceptance (**CI #40 passed and visual RTL table review complete; ZWNJ extraction remains unresolved**).
 - [ ] Compare Qt and Chromium visual output, pagination, font behavior, PDF text extraction, and copy/paste in independent viewers.
 - [ ] Validate RTL shaping, tables, fonts, pagination, PDF, and print.
 - [ ] Prove shared domain contracts across desktop and PWA storage adapters.
@@ -45,10 +45,11 @@ Branch: `poc/qt-rendering-corpus-adapter` (stacked on PR #12).
 
 - Added `native/qt-renderer/main.cpp` and CMake target. The adapter reads the same JSON corpus, converts inline `bdi` runs to Unicode directional isolates, and writes an A4 PDF through Qt 6 QTextDocument/QPdfWriter.
 - Added a README describing the HTML-subset constraints, font fallback, build instructions, and evidence boundaries.
+- Jira follow-up [FORM-60](https://cafenetpayamsystem.atlassian.net/browse/FORM-60) is In Progress for ZWNJ preservation and PDF text extraction/search/copy-paste fidelity. Related rendering items FORM-12, FORM-21, FORM-22, FORM-44, FORM-50, and FORM-51 are In Progress; no Sprint has been started.
 - Extended focused CI to install Qt 6 and Noto fonts, compile the adapter, generate a second PDF, check multi-page output, and verify the final row text.
 - **Initial evidence:** CI run #29 built the adapter and generated a 5-page A4 PDF with all 60 rows. CI run #40 passed after the explicit RTL cell-order correction. The Qt 6.10.2 PDF is 5 A4 pages; all 5 pages were visually inspected, the mixed-direction table now has the expected RTL column order, repeated headers are present, and rows 1–60 are present. Poppler extraction still reports zero U+200C ZWNJ characters in the Qt PDF, so text semantics remain unresolved. The Chromium PDF preserves ZWNJ in Poppler output but inserts spaces between many glyphs. Neither output is yet accepted for search/copy-paste. Do not claim Qt runtime parity or select a renderer before reviewing the corrected PDF and its extracted text.
 
-### Current active increment
+### Chromium corpus implementation and validation
 
 Branch: `poc/shared-rtl-rendering-corpus` (stacked on PR #5).
 
