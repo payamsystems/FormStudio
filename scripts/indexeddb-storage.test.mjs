@@ -289,3 +289,308 @@ test("rejects a snapshot request for a workspace that does not exist", async () 
   await assert.rejects(adapter.backupSnapshots.createSnapshot("workspace-missing"), (error) => error instanceof BackupValidationError && error.issues[0].message === "Workspace does not exist.");
   await adapter.close();
 });
+
+const cryptoFingerprint = {
+  sha256: async (content) => {
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", new Uint8Array(content));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  },
+};
+
+async function deleteDatabase(name) {
+  await new Promise((resolve, reject) => {
+    const request = factory.deleteDatabase(name);
+    request.addEventListener("success", resolve, { once: true });
+    request.addEventListener("error", () => reject(request.error), { once: true });
+  });
+}
+
+async function createWorkspaceBackup() {
+  const name = databaseName();
+  const adapter = await new IndexedDbStorageAdapterFactory({
+    factory,
+    databaseName: name,
+    fingerprint: cryptoFingerprint,
+  }).open();
+  const createdAt = "2026-12-24T00:00:00.000Z";
+  const workspace = {
+    id: "workspace-restore-source",
+    name: "Restore source",
+    status: "active",
+    createdAt,
+    updatedAt: createdAt,
+  };
+  await adapter.workspaces.create(workspace);
+  const template = {
+    id: "template-version-restore",
+    workspaceId: workspace.id,
+    templateId: "invoice.standard",
+    version: "1.0.0",
+    status: "published",
+    contentSha256: "a".repeat(64),
+    publishedAt: createdAt,
+    definition: {
+      schemaVersion: "0.1.0",
+      templateId: "invoice.standard",
+      version: "1.0.0",
+      defaultLocale: "en-US",
+      supportedLocales: ["en-US"],
+      fields: [{ id: "name", type: "text", label: { "en-US": "Name" } }],
+    },
+  };
+  await adapter.templateVersions.publish(template);
+  const record = {
+    id: "record-restore",
+    workspaceId: workspace.id,
+    templateId: template.templateId,
+    templateVersionId: template.id,
+    templateVersion: template.version,
+    currentRevisionId: "revision-restore-1",
+    status: "active",
+    createdAt,
+    updatedAt: createdAt,
+  };
+  const revision = {
+    id: "revision-restore-1",
+    workspaceId: workspace.id,
+    recordId: record.id,
+    revisionNumber: 1,
+    templateId: template.templateId,
+    templateVersionId: template.id,
+    templateVersion: template.version,
+    templateContentSha256: template.contentSha256,
+    data: { name: "Restore me", attachment: { assetId: "asset-restore" } },
+    createdAt,
+  };
+  await adapter.records.createWithInitialRevision(record, revision);
+  const assetBytes = new Uint8Array([5, 6, 7, 255]);
+  const assetDigest = await cryptoFingerprint.sha256(assetBytes);
+  await adapter.assets.put({
+    id: "asset-restore",
+    workspaceId: workspace.id,
+    mediaType: "application/pdf",
+    fileName: "restore.pdf",
+    sizeBytes: assetBytes.byteLength,
+    contentSha256: assetDigest,
+    createdAt,
+    content: assetBytes,
+  });
+  const snapshot = await adapter.backupSnapshots.createSnapshot(workspace.id);
+  const pkg = await createBackupPackage(snapshot, {
+    backupId: "backup-restore-1",
+    createdAt,
+    sourceAppVersion: "0.1.0",
+  }, cryptoFingerprint);
+  const codec = new ZipStoreBackupPackageCodec(cryptoFingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+  const decoded = await codec.decode(await codec.encode(pkg));
+  await adapter.close();
+  return { name, pkg: decoded, workspace, template, record, revision, assetBytes };
+}
+
+test("restores a backup into a new workspace with all entity scopes remapped", async () => {
+  const source = await createWorkspaceBackup();
+  const targetName = databaseName();
+  const target = await new IndexedDbStorageAdapterFactory({
+    factory,
+    databaseName: targetName,
+    fingerprint: cryptoFingerprint,
+    idGenerator: { next: () => "workspace-restored" },
+  }).open();
+  try {
+    const result = await target.backupRestoreTarget.restoreAtomically(source.pkg, "new-workspace");
+    assert.equal(result.workspaceId, "workspace-restored");
+    const workspace = await target.workspaces.getById(result.workspaceId);
+    const template = await target.templateVersions.getVersion(result.workspaceId, "invoice.standard", "1.0.0");
+    const record = await target.records.getById("record-restore");
+    const revision = await target.records.getRevisionById("revision-restore-1");
+    const asset = await target.assets.getById("asset-restore");
+    assert.equal(workspace.name, source.workspace.name);
+    assert.equal(template.workspaceId, result.workspaceId);
+    assert.equal(record.workspaceId, result.workspaceId);
+    assert.equal(revision.workspaceId, result.workspaceId);
+    assert.equal(asset.workspaceId, result.workspaceId);
+    assert.equal(asset.fileName, "restore.pdf");
+    assert.deepEqual([...asset.content], [...source.assetBytes]);
+    assert.equal(record.currentRevisionId, revision.id);
+  } finally {
+    await target.close();
+    await deleteDatabase(targetName);
+    await deleteDatabase(source.name);
+  }
+});
+
+test("replace-existing restore atomically replaces workspace data and preserves other workspaces", async () => {
+  const source = await createWorkspaceBackup();
+  const targetName = databaseName();
+  const target = await new IndexedDbStorageAdapterFactory({
+    factory,
+    databaseName: targetName,
+    fingerprint: cryptoFingerprint,
+  }).open();
+  try {
+    const workspaceId = source.workspace.id;
+    const createdAt = "2026-12-23T00:00:00.000Z";
+    await target.workspaces.create({
+      id: workspaceId,
+      name: "Old workspace",
+      status: "active",
+      createdAt,
+      updatedAt: createdAt,
+    });
+    await target.workspaces.create({
+      id: "workspace-keep",
+      name: "Keep me",
+      status: "active",
+      createdAt,
+      updatedAt: createdAt,
+    });
+    const oldTemplate = {
+      id: "template-version-old",
+      workspaceId,
+      templateId: "old.template",
+      version: "1.0.0",
+      status: "published",
+      contentSha256: "d".repeat(64),
+      publishedAt: createdAt,
+      definition: {
+        schemaVersion: "0.1.0",
+        templateId: "old.template",
+        version: "1.0.0",
+        defaultLocale: "en-US",
+        supportedLocales: ["en-US"],
+        fields: [{ id: "old", type: "text", label: { "en-US": "Old" } }],
+      },
+    };
+    await target.templateVersions.publish(oldTemplate);
+    await target.assets.put({
+      id: "asset-old",
+      workspaceId,
+      mediaType: "application/octet-stream",
+      fileName: "old.bin",
+      sizeBytes: 1,
+      contentSha256: "e".repeat(64),
+      createdAt,
+      content: new Uint8Array([1]),
+    });
+    const otherAsset = {
+      id: "asset-keep",
+      workspaceId: "workspace-keep",
+      mediaType: "application/octet-stream",
+      fileName: "keep.bin",
+      sizeBytes: 1,
+      contentSha256: "f".repeat(64),
+      createdAt,
+      content: new Uint8Array([2]),
+    };
+    await target.assets.put(otherAsset);
+
+    const restored = await target.backupRestoreTarget.restoreAtomically(source.pkg, "replace-existing");
+    assert.equal(restored.workspaceId, workspaceId);
+    assert.equal((await target.workspaces.getById(workspaceId)).name, source.workspace.name);
+    assert.equal(await target.templateVersions.getVersion(workspaceId, "old.template", "1.0.0"), null);
+    assert.ok(await target.templateVersions.getVersion(workspaceId, "invoice.standard", "1.0.0"));
+    assert.equal(await target.assets.getById("asset-old"), null);
+    assert.deepEqual(await target.assets.getById("asset-keep"), otherAsset);
+    assert.ok(await target.assets.getById("asset-restore"));
+    assert.ok(await target.records.getById("record-restore"));
+  } finally {
+    await target.close();
+    await deleteDatabase(targetName);
+    await deleteDatabase(source.name);
+  }
+});
+
+test("failed replace-existing restore rolls back all workspace deletions and inserts", async () => {
+  const source = await createWorkspaceBackup();
+  const targetName = databaseName();
+  const target = await new IndexedDbStorageAdapterFactory({
+    factory,
+    databaseName: targetName,
+    fingerprint: cryptoFingerprint,
+  }).open();
+  try {
+    const workspaceId = source.workspace.id;
+    const createdAt = "2026-12-23T00:00:00.000Z";
+    await target.workspaces.create({
+      id: workspaceId,
+      name: "Must survive failed restore",
+      status: "active",
+      createdAt,
+      updatedAt: createdAt,
+    });
+    const oldTemplate = {
+      id: "template-version-old",
+      workspaceId,
+      templateId: "old.template",
+      version: "1.0.0",
+      status: "published",
+      contentSha256: "d".repeat(64),
+      publishedAt: createdAt,
+      definition: {
+        schemaVersion: "0.1.0",
+        templateId: "old.template",
+        version: "1.0.0",
+        defaultLocale: "en-US",
+        supportedLocales: ["en-US"],
+        fields: [{ id: "old", type: "text", label: { "en-US": "Old" } }],
+      },
+    };
+    await target.templateVersions.publish(oldTemplate);
+    await target.assets.put({
+      id: "asset-old-rollback",
+      workspaceId,
+      mediaType: "application/octet-stream",
+      fileName: "old-rollback.bin",
+      sizeBytes: 1,
+      contentSha256: "e".repeat(64),
+      createdAt,
+      content: new Uint8Array([8]),
+    });
+
+    const duplicateTemplate = {
+      ...source.template,
+      id: "template-version-duplicate",
+    };
+    const duplicateContent = new TextEncoder().encode(JSON.stringify(duplicateTemplate));
+    const duplicateDigest = await cryptoFingerprint.sha256(duplicateContent);
+    const duplicateEntry = {
+      id: "template-version-duplicate-entry",
+      entityId: duplicateTemplate.id,
+      kind: "template-version",
+      path: "templates/duplicate-template.json",
+      mediaType: "application/json",
+      schemaVersion: "template-version/0.1.0",
+      content: duplicateContent,
+    };
+    const duplicateDescriptor = {
+      id: duplicateEntry.id,
+      entityId: duplicateEntry.entityId,
+      kind: duplicateEntry.kind,
+      path: duplicateEntry.path,
+      mediaType: duplicateEntry.mediaType,
+      schemaVersion: duplicateEntry.schemaVersion,
+      sizeBytes: duplicateContent.byteLength,
+      sha256: duplicateDigest,
+    };
+    const brokenPackage = {
+      manifest: {
+        ...source.pkg.manifest,
+        entryCount: source.pkg.manifest.entryCount + 1,
+        totalSizeBytes: source.pkg.manifest.totalSizeBytes + duplicateContent.byteLength,
+        entries: [...source.pkg.manifest.entries, duplicateDescriptor].sort((a, b) => a.path.localeCompare(b.path)),
+      },
+      entries: [...source.pkg.entries, duplicateEntry].sort((a, b) => a.path.localeCompare(b.path)),
+    };
+
+    await assert.rejects(target.backupRestoreTarget.restoreAtomically(brokenPackage, "replace-existing"), StorageConflictError);
+    assert.equal((await target.workspaces.getById(workspaceId)).name, "Must survive failed restore");
+    assert.ok(await target.templateVersions.getVersion(workspaceId, "old.template", "1.0.0"));
+    assert.equal(await target.templateVersions.getVersion(workspaceId, "invoice.standard", "1.0.0"), null);
+    assert.deepEqual([...(await target.assets.getById("asset-old-rollback")).content], [8]);
+    assert.equal(await target.assets.getById("asset-restore"), null);
+  } finally {
+    await target.close();
+    await deleteDatabase(targetName);
+    await deleteDatabase(source.name);
+  }
+});
