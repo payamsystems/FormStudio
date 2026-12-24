@@ -7,6 +7,8 @@ on:
     paths:
       - "src/platform/pwa/**"
       - "src/platform/crypto/**"
+      - "src/main.ts"
+      - "src/vite-env.d.ts"
       - "src/core/backup/**"
       - "tests/backup-encryption.spec.ts"
       - "tests/indexeddb-storage.spec.ts"
