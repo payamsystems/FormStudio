@@ -6,6 +6,9 @@ on:
       - architecture/workspace-core-foundation
     paths:
       - "src/core/**"
+      - "schemas/**"
+      - "fixtures/document-model/**"
+      - "scripts/document-model.test.mjs"
       - "scripts/workspace-core.test.mjs"
       - "scripts/check-core-boundaries.mjs"
       - "package.json"
