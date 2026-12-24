@@ -12,6 +12,7 @@ on:
       - "tests/indexeddb-storage.spec.ts"
       - "playwright.config.ts"
       - "package.json"
+      - "vite.config.mjs"
       - "package-lock.json"
       - ".github/workflows/indexeddb-browser.yml"
   workflow_dispatch:
