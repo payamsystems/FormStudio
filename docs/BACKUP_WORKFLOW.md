@@ -1,6 +1,6 @@
 # Workspace Backup Workflow | جریان یکپارچه پشتیبان‌گیری و بازیابی
 
-**Status:** Implemented as a platform-neutral core workflow in Draft PR #27. Core Contracts CI run #296 passed the five workflow tests. Real Chromium + IndexedDB end-to-end validation is pending.
+**Status:** Implemented as a platform-neutral core workflow in Draft PR #27. Core Contracts CI run #298 passed; IndexedDB Browser Validation run #67 passed the real Chromium + IndexedDB end-to-end test 1/1 (586 ms on the CI runner).
 
 ## Export pipeline
 
@@ -33,7 +33,7 @@ The caller must explicitly select `new-workspace` or `replace-existing`; the cor
 
 The IndexedDB adapter performs restore in one transaction. In new-workspace mode it remaps workspace, template-version, record, revision and asset IDs, and updates references inside record data to the remapped asset IDs. A failure before the restore target leaves storage unchanged; a transaction failure must roll back all writes.
 
-The Chromium integration test creates a workspace with a published template, record, revision and binary asset, plus a separate private workspace. It exports only the selected workspace, encrypts it, rejects an incorrect passphrase without writes, restores via recovery key into a new workspace, and verifies remapped IDs, record-to-template links, nested asset references, exact asset bytes and workspace isolation.
+The Chromium integration test creates a workspace with a published template, record, revision and binary asset, plus a separate private workspace. It exports only the selected workspace, encrypts it, rejects an incorrect passphrase without writes, restores via recovery key into a new workspace, and verifies remapped IDs, record-to-template links, nested asset references, exact asset bytes and workspace isolation. This passed in Browser Validation run #67 (1/1).
 
 ## Memory and secret handling
 
