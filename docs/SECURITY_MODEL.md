@@ -36,7 +36,7 @@ If Tauri is selected, expose only narrowly scoped commands and capabilities. App
 
 ## 5. Local data protection
 
-Define a clear policy for database encryption, attachment protection, key management, and secure deletion before making security claims. Backups may contain sensitive data and must be treated accordingly. Do not claim encryption at rest until implemented and tested.
+The exported backup has a separate encrypted-envelope design (ADR-0011): AES-256-GCM chunk authentication, Argon2id password wrapping, and an optional independent recovery-key slot. This does not encrypt the live IndexedDB/SQLite workspace or attachments at rest. The encrypted-backup core implementation is Draft PR #26; Core Contracts run #284 and real Chromium Worker/WebCrypto run #63 passed. Device performance review, cryptographic review, and user-facing recovery confirmation remain release gates. Do not claim the whole application or local database is encrypted. If both passphrase and recovery key are lost, the backup is unrecoverable; there is no server escrow.
 
 ## 6. Document integrity and certificates
 
@@ -58,9 +58,10 @@ Collect only data needed for the user's workflow. Make export, backup, retention
 - File type spoofing and unsafe attachment handling.
 - Privilege-boundary tests for desktop commands.
 - Backup/restore integrity and access control.
+- Encrypted backup: independent Argon2id vector, wrong-passphrase/recovery-key handling, AES-GCM chunk tampering/reordering/truncation, KDF parameter allowlist, recovery-key rotation, Worker behavior, and lower-memory device performance.
 - Dependency and build artifact scanning.
 - Verification and revocation behavior if certificate validation is implemented.
 
 ## 10. Claims policy
 
-Do not describe FormStudio as encrypted, tamper-proof, legally compliant, or certificate-authoritative unless the relevant controls have been implemented, independently reviewed where appropriate, and tested.
+Do not describe FormStudio or its live workspace database as encrypted. An encrypted backup export may be described as such only within the documented envelope scope; production availability still requires security review and recovery UX release gates. Browser Worker/WebCrypto validation has passed, but the live workspace database remains unencrypted. Do not describe the product as tamper-proof, legally compliant, or certificate-authoritative without the corresponding controls and evidence.

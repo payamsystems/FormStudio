@@ -1,0 +1,95 @@
+# ADR-0011: Encrypted Backup Envelope and Key Recovery
+
+- **Status:** Accepted for encrypted backup envelope 1.0.0; core implementation in Draft PR #26 passed Core Contracts and real Chromium validation. Not yet production-release approved.
+- **Date:** 2026-12-24
+- **Related:** ADR-0007, ADR-0008, ADR-0010; Jira FORM-34, FORM-35, FORM-47, FORM-58
+
+## Context and threat model
+
+FormStudio is accountless and local-first. A user may export a complete workspace to removable media, cloud storage, email or another device. A plaintext ZIP backup can expose contracts, customer details, signatures, attachments and records if the file is lost or copied.
+
+The encrypted backup feature protects the exported artifact at rest from a person who obtains only the backup file. It does not protect a compromised/unlocked device, malware running in the user's session, screen capture, weak passphrases, or a recovery key stored beside the backup. It does not encrypt the live workspace database in this ADR.
+
+Security goals:
+- Confidentiality of the entire ZIP payload, including manifest, file paths, metadata and assets.
+- Authenticated detection of tampering, chunk removal, reordering and truncation.
+- Offline operation without accounts, server escrow or telemetry.
+- A user-controlled recovery path that does not require Payam System to hold a master key.
+- Bounded memory and KDF parameters validated before expensive work.
+
+Non-goals:
+- Publisher identity, non-repudiation or digital signatures.
+- Encryption of live IndexedDB/SQLite databases.
+- Recovery when both the passphrase and recovery key are lost.
+- Protection against a compromised endpoint or an attacker who can access the unlocked workspace.
+
+## Decisions
+
+### 1. Envelope outside the ZIP
+
+Keep the existing strict ZIP Store-only profile unchanged. Encrypted export wraps the complete ZIP byte stream in a separate versioned envelope. The outer envelope exposes only format/cipher/KDF metadata, key slots, chunk layout and approximate/exact backup size; all ZIP contents and workspace metadata are encrypted.
+
+The binary prefix is `FSBENC01`, followed by a bounded big-endian header length, canonical JSON header and concatenated authenticated ciphertext chunks. Unknown versions, extra/trailing bytes, non-canonical headers and unsupported parameters are rejected.
+
+### 2. Content encryption
+
+- AES-256-GCM with a 128-bit authentication tag.
+- Each content chunk is 1 MiB. A fresh random 64-bit nonce prefix is generated for each newly generated random data-encryption key (DEK); a 32-bit big-endian chunk index completes the 96-bit GCM nonce.
+- Each chunk uses additional authenticated data binding the envelope version, cipher, chunk size, total plaintext size, chunk count, nonce prefix, chunk index and actual chunk length.
+- Decryption authenticates every chunk before returning the complete plaintext. No partially decrypted ZIP is passed to the ZIP parser or restore target.
+- The envelope is capped at 300 MiB plaintext and 301 MiB total envelope by default. Hosts may lower these limits.
+
+A new random 256-bit DEK is generated for every encrypted export. The DEK encrypts the ZIP; passphrase and recovery credentials only wrap the DEK.
+
+### 3. Passphrase KDF
+
+Use Argon2id v1.3 with a 16-byte random salt and fixed parameters:
+- memory: 19,456 KiB (19 MiB)
+- iterations: 2
+- parallelism: 1
+- output: 32 bytes
+
+These are the OWASP Password Storage Cheat Sheet's minimum Argon2id settings for a memory-constrained environment. RFC 9106 recommends higher-memory profiles when practical; this browser-oriented baseline must be benchmarked on representative desktop and mobile devices before UI release. Header parameters are fixed and schema-validated before KDF execution to prevent attacker-controlled memory/CPU exhaustion.
+
+Implementation uses `hash-wasm` 4.13.0 (MIT, WebAssembly, browser and Node support) for Argon2id and the Web Crypto API for AES-GCM and cryptographic randomness. The package is not represented as formally certified or independently audited. CI includes an Argon2id test vector generated independently with a reference implementation; the core suite passed 8/8 encrypted-envelope tests on commit `21d1cb9fa4569b960cfaf33d575dee6ee66a9ea8` (run #265). Real Chromium validation is still pending. The KDF must be moved to a dedicated Worker before user-facing export/restore UX is considered complete, to avoid blocking the UI.
+
+Passphrases are normalized to Unicode NFC, are not trimmed, must contain at least 12 Unicode code points and are limited to 1024 UTF-8 bytes. The UI should recommend a longer multi-word passphrase and explain that length alone does not guarantee entropy.
+
+### 4. Key slots and recovery
+
+- One password key slot is required. Its KEK is derived with the fixed Argon2id profile and wraps the DEK using AES-256-GCM.
+- An optional recovery key slot wraps the same DEK using a separate random 256-bit recovery key.
+- The recovery key is generated by the application, encoded as a versioned base64url string, shown once and never stored in the workspace or backup in plaintext.
+- The user must store the recovery key separately from the encrypted backup (for example in a password manager or offline secure location).
+- If the passphrase is forgotten, the recovery key can unlock the DEK and re-wrap it under a new passphrase. Re-wrapping validates all content chunks and changes only key slots; it does not re-encrypt the ZIP bytes.
+- If both passphrase and recovery key are lost, recovery is cryptographically impossible. No server reset, hidden master key or account-based escrow exists.
+
+The UI must make the consequence explicit before encrypted export and should encourage saving and verifying the recovery key. Storing the recovery key beside the backup defeats the separation goal.
+
+### 5. Authenticated header and re-wrapping
+
+Each key slot authenticates its own metadata (slot type, KDF profile, salt and nonce) as AES-GCM additional data. Content chunks authenticate the immutable content header but deliberately exclude key slots. This permits safe key-slot rotation without changing ciphertext. Re-wrapping first authenticates every content chunk; corrupted backups cannot be silently re-keyed.
+
+### 6. Plaintext export
+
+Plaintext backup remains a separate explicit choice for interoperability. The future UI must label it clearly as unencrypted and must not silently fall back to plaintext if encryption fails.
+
+### 7. Secret handling
+
+Passphrase bytes, derived KEKs, DEKs, recovery-key bytes, nonce buffers and temporary plaintext chunks are cleared on a best-effort basis after use. JavaScript garbage collection and WebAssembly memory mean this is not a guaranteed secure erase. Keys are not persisted to localStorage, IndexedDB, logs or telemetry.
+
+## Consequences
+
+- The format supports password unlock and independent recovery-key unlock without adding accounts or server dependencies.
+- The 1 MiB authenticated chunk layout avoids one giant AES-GCM operation and binds chunk order/length, but the current ZIP snapshot/export path still materializes the ZIP byte array in memory.
+- Metadata outside the envelope still reveals encrypted backup size and the selected KDF/cipher profile.
+- The real Chromium Worker/WebCrypto round-trip passed; the Argon2id profile must still be benchmarked on lower-memory/mobile devices. Cancellation/progress UX is required before production UI.
+- AES-GCM integrity is not publisher authenticity. Signatures/trust require a separate ADR.
+- A cryptographic implementation review, dependency/license inventory, mobile performance benchmark and recovery UX review are release gates. The initial real-browser Worker/WebCrypto test and corruption tests have passed.
+
+## Evidence
+
+- OWASP recommends Argon2id with at least 19 MiB memory, 2 iterations and parallelism 1; it recommends benchmarking work factors for practical environments.
+- RFC 9106 defines Argon2id v1.3 and provides test vectors; it recommends higher-memory profiles where practical.
+- MDN documents Web Crypto AES-GCM and PBKDF2/HKDF support. AES-GCM IVs should be unique; 96-bit random IVs are the common recommendation. The implementation uses a per-DEK nonce prefix plus a unique chunk index.
+- Context7 documentation review confirmed the `hash-wasm` Argon2id API parameters and browser/Node compatibility, and the Web Crypto API's AES-GCM key/encrypt/decrypt operations.

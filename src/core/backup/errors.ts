@@ -21,3 +21,17 @@ export class BackupArchiveFormatError extends Error {
     this.name = "BackupArchiveFormatError";
   }
 }
+
+export class BackupEncryptionFormatError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "BackupEncryptionFormatError";
+  }
+}
+
+export class BackupDecryptionError extends Error {
+  constructor() {
+    super("The backup could not be decrypted. The passphrase/recovery key may be incorrect, or the encrypted data may be damaged.");
+    this.name = "BackupDecryptionError";
+  }
+}

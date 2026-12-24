@@ -20,7 +20,7 @@
 - [x] Define data-only templates and prohibit arbitrary template code.
 - [x] Define localization boundaries and Persian/English first-class requirements.
 - [x] Record desktop/PWA storage candidates and backup direction.
-- [ ] Complete threat model, encryption and backup key-recovery ADR.
+- [ ] Complete product-wide threat model and security review; backup encryption/key-recovery design is recorded in ADR-0011.
 - [ ] Complete licensing, ownership and bundled-font review.
 
 ## Phase 1 — Core contracts and local foundation
@@ -39,12 +39,15 @@
 - [ ] Prove full browser-process restart, quota/eviction and Firefox/WebKit behavior; implement the production SQLite/Tauri adapter and run the same contract suite against both real platform adapters.
 - [x] Define portable backup manifest 0.1.0, payload integrity validation, path-safety checks and atomic restore target contract (PR #20 draft).
 - [x] Define and implement strict ZIP Store profile 0.1.0 with CRC-32, path/metadata checks and pre-read resource limits (PR #21 draft).
-- [ ] Define encryption/key recovery and signature/trust policy; complete entity-ID remapping, cross-browser and cross-adapter restore verification.
+- [x] Define encrypted backup envelope 1.0.0, Argon2id password slot, optional recovery-key slot and re-wrapping semantics (ADR-0011; PR #26 draft).
+- [x] Implement core encryption/decryption, 1 MiB AES-GCM chunks, Worker KDF, independent Argon2id vector and recovery re-wrap tests (Core Contracts run #281 passed; Chromium Worker/WebCrypto run #61 passed 1/1).
+- [x] Validate browser Worker/WebCrypto encryption and recovery round-trip in real Chromium (IndexedDB Browser Validation #63 passed 1/1).
+- [ ] Benchmark KDF on lower-memory/mobile devices; implement user-facing encrypted export/restore and recovery-key confirmation UX, signature/trust policy, full entity-ID remapping and cross-adapter restore verification.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).
 - [x] Implement core atomic restore with new-workspace and replace-existing modes; test rollback on transaction conflict (PR #24; Core #207 and Chromium #38). New-workspace mode remaps workspaceId only; entity-ID remapping remains open.
-- [ ] Implement user-facing backup export/restore UI, full entity-ID remapping, encryption/key recovery, signatures/trust and cross-browser/cross-adapter recovery verification.
+- [ ] Implement user-facing backup export/restore UI, recovery-key save/verify confirmation, full entity-ID remapping, signatures/trust and cross-browser/cross-adapter recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
 - [ ] Select and freeze an invoice/receipt acceptance fixture.
@@ -78,7 +81,7 @@
 | Desktop persistence | SQLite candidate | Migrations, transactions, backup consistency and restore tests |
 | PWA persistence | IndexedDB candidate | Quota/eviction behavior, offline restart, export and restore tests |
 | PDF renderer | Unselected | Golden corpus visual fidelity, logical text extraction, ZWNJ, search, selection/copy and independent viewers |
-| Encryption | Open | Threat model, key lifecycle, recovery and UX decision |
+| Encryption | Encrypted backup envelope 1.0.0 implemented in Draft PR #26; live DB encryption open | Mobile KDF performance, recovery UX, cryptographic review and key lifecycle tests |
 | Sync | Deferred | Explicit product need and separate security/conflict ADR |
 
 ## Evidence and known limitations
@@ -93,6 +96,7 @@
 - PR #19 defines the shared storage adapter boundary and a reusable contract suite. Core Contracts CI run #49 passed on code commit `4d6462b5f6e80f0221d314011822a00add809716`: TypeScript build, Document Model 7/7, Workspace 7/7, Template 9/9, Record 5/5, Storage contract suite 6/6, and dependency-boundary check. Its in-memory implementation is a test reference only; it does not demonstrate durability, restart persistence, SQLite or IndexedDB behavior.
 - PR #20 adds a versioned backup manifest, per-entry SHA-256 validation, path-safety checks, package limits and an atomic restore target port. Core Contracts CI run #73 passed on code commit `01542dbe25a4fc41ae87f80944af3e70d31384f7`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 5/5; Storage 6/6; Backup 4/4; dependency-boundary check. No production restore is claimed.
 - PR #21 adds a strict ZIP Store-only container codec: bounded preflight, ASCII path allowlist, duplicate/metadata rejection, no compression/ZIP64/extra fields/symlink attributes, contiguous local records, CRC-32 for all entries, canonical manifest serialization, deterministic payload ordering and SHA-256 payload validation. Core Contracts CI run #89 passed on code commit `64fca79af8bb2fb3128ad1766e44ba81cf52a804`: TypeScript build; Document Model 7/7; Workspace 7/7; Template 9/9; Record 6/6; Storage 6/6; Backup 5/5; ZIP codec 9/9; dependency-boundary check. No encryption, production adapter or end-to-end restore is included.
+- PR #26 adds encrypted backup envelope 1.0.0 with AES-256-GCM chunking, Argon2id password slot, optional 256-bit recovery key and key-slot re-wrap. Core Contracts CI run #284 passed on code commit `daef64d76c8f0d65abeb455615edc4f6ff633faf`: TypeScript build, all core/storage/backup suites, encrypted envelope 8/8 and dependency-boundary check. IndexedDB Browser Validation run #63 passed 1/1: Chromium Worker/WebCrypto password and recovery-key round-trip in 941 ms on the CI runner. This does not prove performance on low-memory/mobile devices or encrypt the live workspace database.
 - No first end-to-end invoice workflow has been completed.
 - No Jira Sprint has been started.
 
