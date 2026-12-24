@@ -13,6 +13,7 @@ on:
       - "tests/backup-encryption.spec.ts"
       - "tests/backup-workflow.spec.ts"
       - "tests/first-invoice-workflow.spec.ts"
+      - "tests/backup-management-ui.spec.ts"
       - "tests/indexeddb-storage.spec.ts"
       - "playwright.config.ts"
       - "package.json"
@@ -49,3 +50,5 @@ jobs:
         run: npm run test:backup-workflow:browser
       - name: First invoice workflow
         run: npm run test:first-invoice:browser
+      - name: Backup management UI workflow
+        run: npm run test:backup-ui:browser
