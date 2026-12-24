@@ -1,46 +1,46 @@
 # Backup Package and Restore Contract | قالب پشتیبان‌گیری و بازیابی
 
-**Status:** Logical manifest and validation contract 0.1.0 implemented in Draft PR #20. No archive/container codec or production restore adapter is selected.
+**Status:** Logical manifest 0.1.0 and strict ZIP Store profile 0.1.0 are implemented in Draft PR #21. The codec is a bounded, platform-neutral byte container; production storage adapters and end-to-end restore are still pending.
 
-## Scope of a workspace backup
+## Complete workspace backup
 
-A complete workspace backup must include the workspace metadata, all published template versions (and any persisted editable drafts once their lifecycle is implemented), all records, all immutable record revisions, and every referenced asset. It must preserve stable IDs, exact template-version references, revision order, metadata, and original asset bytes.
-
-A backup is a portable recovery artifact, not merely an export of the currently visible records.
+A complete workspace backup must include workspace metadata, all published template versions (and persisted editable drafts once their lifecycle exists), all records, immutable record revisions and every referenced asset. It preserves stable IDs, exact template-version references, revision order, metadata and original asset bytes.
 
 ## Manifest 0.1.0
 
-The JSON Schema is `schemas/backup-manifest/0.1.0.schema.json` (Draft 2020-12). The manifest records:
-- Backup format version and stable backup ID.
-- Source workspace ID/name, creation timestamp, app version and storage schema version.
-- Entry count and total uncompressed payload size.
-- Optional required feature identifiers.
-- For each entry: stable ID, kind, normalized relative path, media type, byte size, SHA-256 digest and optional schema version.
+The JSON Schema is `schemas/backup-manifest/0.1.0.schema.json` (Draft 2020-12). The manifest records backup/workspace identity, source app and storage schema versions, creation time, entry counts and total uncompressed payload size. Each entry declares stable ID, kind, normalized relative path, media type, byte size, SHA-256 digest and optional schema version.
 
-Entry kinds are workspace, template-version, record, record-revision and asset. Binary payloads are referenced as byte entries and are not embedded into JSON record values.
+## ZIP Store profile 0.1.0
+
+The codec is `ZipStoreBackupPackageCodec` in `src/core/backup/zip-store-codec.ts`. It intentionally supports a strict subset of ZIP:
+
+- `manifest.json` is the first entry; payload entries follow in deterministic path order.
+- Store method only (compression method 0); no DEFLATE, compression, encryption or data descriptors.
+- ASCII relative paths only; no absolute paths, backslashes, empty segments, `.`, `..`, duplicate names or reserved `manifest.json` payload path.
+- No ZIP64, multi-disk archives, archive comments, per-entry comments, extra fields, symlink/directory/device attributes or trailing bytes.
+- Fixed DOS timestamp 1980-01-01; no filesystem metadata is restored.
+- Central and local headers must agree; records must be contiguous and end exactly at the central directory.
+- CRC-32 is verified for every archive entry, including the manifest. Payload SHA-256 is independently checked against the manifest before the package is accepted.
+
+Store-only ZIP avoids decompression bombs by eliminating decompression entirely. The reader checks archive, manifest, entry, total-size and entry-count limits before copying payload bytes. The current configurable default ceilings are 64 MiB per payload, 256 MiB total payload, 10,000 payload entries, 4 MiB manifest and 300 MiB archive. Hosts should lower these limits when their memory/storage environment requires it.
 
 ## Validation before restore
 
-The validator checks manifest schema and supported format version, entry count and total-size consistency, configured entry/count/total limits, unique IDs and paths, normalized relative paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
+The codec validates ZIP structure and CRC-32. The package validator then checks manifest schema and supported version, count/size consistency, configured limits, unique IDs/paths, normalized paths, exact manifest-to-payload correspondence, payload metadata, byte lengths and SHA-256 digests.
 
-Path checks reject absolute paths, backslashes, empty path segments, `.` and `..` segments. The eventual archive codec must additionally reject symlinks, duplicate archive entries, path normalization collisions, unsupported compression/encryption features and decompression bombs before exposing payloads to the core.
+The codec returns bytes only; it never extracts paths to the filesystem. The restore target must validate and stage the entire package before mutation, then commit atomically.
 
 ## Restore semantics
 
-The restore target port requires a complete atomic restore. The package must be fully decoded and validated before any workspace mutation. The initial modes are:
 - `new-workspace`: restore as a separate local workspace (preferred/default product behavior).
-- `replace-existing`: explicitly replace a selected workspace; the adapter must stage and commit atomically or leave the original workspace unchanged.
+- `replace-existing`: explicitly replace a selected workspace; the adapter must stage and commit atomically or leave the original unchanged.
 
-No partial restore is acceptable. Failed validation, unsupported features, integrity errors, quota errors or transaction failure must leave the target unchanged. Existing historical template versions and record revisions must remain available after restore.
+No partial restore is acceptable. Failed validation, unsupported features, integrity errors, quota errors or transaction failure must leave the target unchanged.
 
-## Deliberately unresolved
+## Security and integrity limits
 
-- Archive/container format and exact ZIP profile.
-- Optional encryption, KDF, key management and recovery UX.
-- Signing/trust and authenticity verification.
-- Incremental/deduplicated backups and compression policy.
-- Cross-version migration policy and compatibility matrix.
-- Atomic filesystem export and crash-safe temporary-file handling.
-- End-to-end restore tests against SQLite and IndexedDB.
+CRC-32 detects accidental ZIP-entry corruption but is not cryptographic. SHA-256 detects payload mismatch against the manifest but does not prove authenticity: an attacker able to rewrite a backup can rewrite its manifest and hashes too. The profile does not encrypt data or authenticate the creator. Encryption/KDF/key recovery and optional signatures require a separate threat-model ADR.
 
-The logical manifest is intentionally independent of the container format. No claim of production-ready backup/restore or cryptographic authenticity is made.
+## Still pending
+
+Production SQLite/IndexedDB adapters, consistent snapshots, atomic restore implementation, migration compatibility, backup UI, interrupted export recovery, encryption/key recovery, signatures/trust and end-to-end clean-workspace restore tests.
