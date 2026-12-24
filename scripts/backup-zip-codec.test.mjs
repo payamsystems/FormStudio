@@ -22,6 +22,7 @@ const limits = {
 function packageValue() {
   const entry = {
     id: "workspace-1",
+    entityId: "workspace-1",
     kind: "workspace",
     path: "workspace/workspace.json",
     mediaType: "application/json",
@@ -40,6 +41,7 @@ function packageValue() {
       totalSizeBytes: 4,
       entries: [{
         id: entry.id,
+        entityId: entry.entityId,
         kind: entry.kind,
         path: entry.path,
         mediaType: entry.mediaType,
@@ -174,6 +176,7 @@ test("rejects traversal paths and duplicate archive entry names", async () => {
   const twoEntries = packageValue();
   const second = {
     id: "record-1",
+    entityId: "record-1",
     kind: "record",
     path: "records/record-data.json",
     mediaType: "application/json",
@@ -184,6 +187,7 @@ test("rejects traversal paths and duplicate archive entry names", async () => {
   twoEntries.manifest.totalSizeBytes = 8;
   twoEntries.manifest.entries.push({
     id: second.id,
+    entityId: second.entityId,
     kind: second.kind,
     path: second.path,
     mediaType: second.mediaType,
