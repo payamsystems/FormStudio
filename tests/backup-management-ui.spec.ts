@@ -59,7 +59,7 @@ test("encrypted backup UI requires separate recovery-key acknowledgement and res
   await page.locator("#prepare-restore").click();
   await expect(page.locator("#restore-preview")).toBeVisible();
   await expect(page.locator("#restore-summary")).toContainText("Backup UI workspace");
-  await expect(page.locator("#restore-summary")).toContainText("Records");
+  await expect(page.locator("#restore-summary")).toContainText("فاکتورها / اسناد");
   await page.locator("#restore-confirm").click();
 
   await expect(page.locator("#record-list")).toContainText("BACKUP-UI-001");
