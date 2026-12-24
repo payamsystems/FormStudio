@@ -52,12 +52,12 @@
 - [ ] Pass real Chromium + IndexedDB end-to-end workflow test; then implement user-facing file export/restore UI, recovery-key save/verify confirmation, quota-aware handling, signatures/trust and cross-adapter recovery verification.
 
 ## Phase 2 — First end-to-end local workflow
-- [ ] Select and freeze an invoice/receipt acceptance fixture.
-- [ ] Create/import and validate a template version.
-- [ ] Capture, save, reopen and revise a record offline.
+- [x] Select and freeze the first invoice acceptance fixture and field catalogue (FORM-11 / FORM-42; PR #28).
+- [x] Publish and validate the built-in invoice.standard template version 1.0.0 with Persian and English labels.
+- [x] Create, save, reopen and revise invoice records offline; revisions remain immutable and records are workspace-scoped.
 - [ ] Generate a multi-page document through the renderer port.
 - [ ] Preserve the original artifact and provenance separately from regeneration.
-- [ ] Export/print and validate Persian, English, mixed direction and pagination.
+- [x] Generate an A4 browser print/PDF from Persian invoice data and verify it in real Chromium (Browser Validation #85); comprehensive text extraction, pagination and golden-corpus testing remain open.
 - [x] Verify a workspace backup can restore templates, records, revisions and assets into a new workspace in real Chromium (PR #24; Browser run #38).
 - [ ] Run the same repository contract suite against desktop and PWA adapters; only the PWA IndexedDB candidate exists today.
 
