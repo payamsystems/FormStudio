@@ -1,6 +1,6 @@
 # First Invoice Workflow | اولین گردش‌کار فاکتور
 
-**Status:** Implemented in Draft PR #28; Core Contracts run #319/#320 passed. Basic real Chromium workflow passed in run #76. Extended Persian/mixed-direction PDF and duplicate-number test is being re-run after a test assertion correction.
+**Status:** Implemented in Draft PR #28. Core Contracts run #333 and real Chromium + IndexedDB Browser Validation run #85 passed on code commit `9821d2ad05d21913198fb259fe26d7b601dc1ceb`.
 
 ## User journey
 
