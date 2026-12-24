@@ -53,6 +53,7 @@ function createInMemoryAdapter() {
         records.set(record.id, structuredClone(record));
       },
       getById: async (id) => { ensureOpen(); return structuredClone(records.get(id) ?? null); },
+      listByWorkspace: async (workspaceId) => { ensureOpen(); return [...records.values()].filter((item) => item.workspaceId === workspaceId).map((item) => structuredClone(item)); },
       getRevisionById: async (id) => { ensureOpen(); return structuredClone(revisions.get(id) ?? null); },
       listRevisions: async (id) => { ensureOpen(); return [...revisions.values()].filter((item) => item.recordId === id).sort((a, b) => a.revisionNumber - b.revisionNumber).map((item) => structuredClone(item)); },
     },
