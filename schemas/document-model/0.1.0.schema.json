@@ -74,6 +74,11 @@
             "type": "array",
             "items": {
               "type": "object",
+              "properties": {
+                "position": {
+                  "$ref": "#/$defs/position"
+                }
+              },
               "required": [
                 "position"
               ]
