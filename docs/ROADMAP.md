@@ -46,7 +46,7 @@ Branch: `poc/qt-rendering-corpus-adapter` (stacked on PR #12).
 - Added `native/qt-renderer/main.cpp` and CMake target. The adapter reads the same JSON corpus, converts inline `bdi` runs to Unicode directional isolates, and writes an A4 PDF through Qt 6 QTextDocument/QPdfWriter.
 - Added a README describing the HTML-subset constraints, font fallback, build instructions, and evidence boundaries.
 - Extended focused CI to install Qt 6 and Noto fonts, compile the adapter, generate a second PDF, check multi-page output, and verify the final row text.
-- **Initial evidence:** CI run #29 built the adapter and generated a 5-page A4 PDF with all 60 rows. Visual review found the Qt tables were laid out left-to-right despite RTL content; explicit QTextTableFormat RTL direction was added and a new CI run is pending. Poppler extraction also showed that the Qt PDF omits U+200C ZWNJ (0 occurrences), so text semantics remain unresolved. Do not claim Qt runtime parity or select a renderer before reviewing the corrected PDF and its extracted text.
+- **Initial evidence:** CI run #29 built the adapter and generated a 5-page A4 PDF with all 60 rows. Visual review of run #35 showed that QTextTableFormat RTL direction alone did not reverse the columns; the adapter now also reverses RTL table cell order in commit 598b028. CI run #40 is pending. Poppler extraction showed that the Qt PDF omits U+200C ZWNJ (0 occurrences), so text semantics remain unresolved. Do not claim Qt runtime parity or select a renderer before reviewing the corrected PDF and its extracted text.
 
 ### Current active increment
 
