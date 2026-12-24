@@ -1,4 +1,5 @@
 import type {
+  BackupEntryKind,
   BackupFingerprint,
   BackupPackage,
   BackupPackageCodec,
@@ -13,6 +14,7 @@ import type { BackupUnlockCredential, BackupEncryptionOptions } from "./encrypti
 import type { EncryptedBackupEnvelopeCodec } from "./encrypted-envelope.ts";
 import {
   BackupCredentialsRequiredError,
+  BackupPreparedRestoreUnavailableError,
   BackupValidationError,
 } from "./errors.ts";
 import { createBackupPackage } from "./create-backup-package.ts";
@@ -42,6 +44,22 @@ export interface BackupExportResult {
   readonly summary: BackupExportSummary;
 }
 
+export interface BackupInspectionSummary {
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+  readonly createdAt: string;
+  readonly sourceAppVersion: string;
+  readonly sourceStorageSchemaVersion: number;
+  readonly entryCount: number;
+  readonly totalSizeBytes: number;
+  readonly entriesByKind: Readonly<Record<BackupEntryKind, number>>;
+}
+
+export interface PreparedWorkspaceBackupRestore {
+  readonly protection: "plaintext" | "encrypted";
+  readonly summary: BackupInspectionSummary;
+}
+
 export interface WorkspaceBackupWorkflowDependencies {
   readonly snapshotSource: BackupSnapshotSource;
   readonly restoreTarget: BackupRestoreTarget;
@@ -64,6 +82,11 @@ export interface RestoreWorkspaceBackupInput {
   readonly credential?: BackupUnlockCredential;
 }
 
+export interface PrepareWorkspaceBackupRestoreInput {
+  readonly bytes: Uint8Array;
+  readonly credential?: BackupUnlockCredential;
+}
+
 export interface RestoreWorkspaceBackupResult {
   readonly workspaceId: string;
   readonly sourceWorkspaceId: string;
@@ -71,6 +94,8 @@ export interface RestoreWorkspaceBackupResult {
   readonly entryCount: number;
   readonly protection: "plaintext" | "encrypted";
 }
+
+const preparedPackages = new WeakMap<PreparedWorkspaceBackupRestore, BackupPackage>();
 
 function clearSnapshot(snapshot: BackupSnapshot | undefined): void {
   for (const entry of snapshot?.entries ?? []) entry.content.fill(0);
@@ -133,10 +158,11 @@ export async function exportWorkspaceBackup(
   }
 }
 
-export async function restoreWorkspaceBackup(
-  input: RestoreWorkspaceBackupInput,
+/** Decode and fully validate a backup without mutating storage. The returned handle is one-use. */
+export async function prepareWorkspaceBackupRestore(
+  input: PrepareWorkspaceBackupRestoreInput,
   dependencies: WorkspaceBackupWorkflowDependencies,
-): Promise<RestoreWorkspaceBackupResult> {
+): Promise<PreparedWorkspaceBackupRestore> {
   const encrypted = isEncryptedBackupEnvelope(input.bytes);
   if (encrypted && input.credential === undefined) throw new BackupCredentialsRequiredError();
 
@@ -146,25 +172,82 @@ export async function restoreWorkspaceBackup(
     archiveBytes = encrypted
       ? await dependencies.encryptedEnvelope.decrypt(input.bytes, input.credential!)
       : input.bytes.slice();
-
     pkg = await dependencies.packageCodec.decode(archiveBytes);
     archiveBytes.fill(0);
     archiveBytes = undefined;
-
     await validateBackupPackage(pkg, dependencies.fingerprint, dependencies.packageLimits);
-    const sourceWorkspaceId = pkg.manifest.workspaceId;
-    const workspaceName = pkg.manifest.workspaceName;
-    const entryCount = pkg.manifest.entryCount;
-    const restored = await dependencies.restoreTarget.restoreAtomically(pkg, input.mode);
-    return {
-      workspaceId: restored.workspaceId,
-      sourceWorkspaceId,
-      workspaceName,
-      entryCount,
-      protection: encrypted ? "encrypted" : "plaintext",
+
+    const entriesByKind: Record<BackupEntryKind, number> = {
+      workspace: 0,
+      "template-version": 0,
+      record: 0,
+      "record-revision": 0,
+      asset: 0,
     };
+    for (const entry of pkg.manifest.entries) entriesByKind[entry.kind] += 1;
+
+    const prepared: PreparedWorkspaceBackupRestore = Object.freeze({
+      protection: encrypted ? "encrypted" : "plaintext",
+      summary: Object.freeze({
+        workspaceId: pkg.manifest.workspaceId,
+        workspaceName: pkg.manifest.workspaceName,
+        createdAt: pkg.manifest.createdAt,
+        sourceAppVersion: pkg.manifest.sourceAppVersion,
+        sourceStorageSchemaVersion: pkg.manifest.sourceStorageSchemaVersion,
+        entryCount: pkg.manifest.entryCount,
+        totalSizeBytes: pkg.manifest.totalSizeBytes,
+        entriesByKind: Object.freeze(entriesByKind),
+      }),
+    });
+    preparedPackages.set(prepared, pkg);
+    pkg = undefined;
+    return prepared;
   } finally {
     archiveBytes?.fill(0);
     clearPackage(pkg);
   }
+}
+
+/** Commit a previously inspected package exactly once, through the adapter's atomic restore port. */
+export async function commitPreparedWorkspaceBackupRestore(
+  prepared: PreparedWorkspaceBackupRestore,
+  mode: RestoreMode,
+  dependencies: WorkspaceBackupWorkflowDependencies,
+): Promise<RestoreWorkspaceBackupResult> {
+  const pkg = preparedPackages.get(prepared);
+  if (!pkg) throw new BackupPreparedRestoreUnavailableError();
+  preparedPackages.delete(prepared);
+  try {
+    const restored = await dependencies.restoreTarget.restoreAtomically(pkg, mode);
+    return {
+      workspaceId: restored.workspaceId,
+      sourceWorkspaceId: pkg.manifest.workspaceId,
+      workspaceName: pkg.manifest.workspaceName,
+      entryCount: pkg.manifest.entryCount,
+      protection: prepared.protection,
+    };
+  } finally {
+    clearPackage(pkg);
+  }
+}
+
+/** Discard an inspected package when the user cancels or closes the restore preview. */
+export function discardPreparedWorkspaceBackupRestore(
+  prepared: PreparedWorkspaceBackupRestore,
+): void {
+  const pkg = preparedPackages.get(prepared);
+  if (!pkg) return;
+  preparedPackages.delete(prepared);
+  clearPackage(pkg);
+}
+
+export async function restoreWorkspaceBackup(
+  input: RestoreWorkspaceBackupInput,
+  dependencies: WorkspaceBackupWorkflowDependencies,
+): Promise<RestoreWorkspaceBackupResult> {
+  const prepared = await prepareWorkspaceBackupRestore({
+    bytes: input.bytes,
+    credential: input.credential,
+  }, dependencies);
+  return commitPreparedWorkspaceBackupRestore(prepared, input.mode, dependencies);
 }

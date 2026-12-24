@@ -5,6 +5,7 @@ import {
   BackupCredentialsRequiredError,
   BackupDecryptionError,
   BackupValidationError,
+  BackupPreparedRestoreUnavailableError,
 } from "../src/core/backup/errors.ts";
 import {
   DEFAULT_BACKUP_ZIP_LIMITS,
@@ -13,6 +14,9 @@ import {
 import {
   exportWorkspaceBackup,
   restoreWorkspaceBackup,
+  prepareWorkspaceBackupRestore,
+  commitPreparedWorkspaceBackupRestore,
+  discardPreparedWorkspaceBackupRestore,
 } from "../src/core/backup/workspace-backup-workflow.ts";
 
 const webcrypto = globalThis.crypto;
@@ -228,4 +232,51 @@ test("explicitly omits recovery slot only when requested", async () => {
   }, deps.value);
   assert.equal(restored.workspaceId, "workspace-source");
   assert.equal(deps.restoreTarget.state.mode, "replace-existing");
+});
+
+test("prepared restore exposes a safe preview and can be committed only once", async () => {
+  const deps = dependencies();
+  const exported = await exportWorkspaceBackup({
+    workspaceId: "workspace-source",
+    metadata,
+    protection: { type: "encrypted", passphrase },
+  }, deps.value);
+
+  const prepared = await prepareWorkspaceBackupRestore({
+    bytes: exported.bytes,
+    credential: { type: "passphrase", value: passphrase },
+  }, deps.value);
+
+  assert.equal(prepared.protection, "encrypted");
+  assert.equal(prepared.summary.workspaceName, "Sample Workspace");
+  assert.equal(prepared.summary.entryCount, 2);
+  assert.equal(prepared.summary.entriesByKind.workspace, 1);
+  assert.equal(prepared.summary.entriesByKind.asset, 1);
+  assert.equal(deps.restoreTarget.state.calls, 0);
+
+  const restored = await commitPreparedWorkspaceBackupRestore(prepared, "new-workspace", deps.value);
+  assert.equal(restored.workspaceId, "restored-workspace-1");
+  assert.equal(deps.restoreTarget.state.calls, 1);
+  await assert.rejects(
+    commitPreparedWorkspaceBackupRestore(prepared, "new-workspace", deps.value),
+    BackupPreparedRestoreUnavailableError,
+  );
+  assert.equal(deps.restoreTarget.state.calls, 1);
+});
+
+test("discarding a prepared restore prevents any storage mutation", async () => {
+  const deps = dependencies();
+  const exported = await exportWorkspaceBackup({
+    workspaceId: "workspace-source",
+    metadata,
+    protection: { type: "plaintext" },
+  }, deps.value);
+  const prepared = await prepareWorkspaceBackupRestore({ bytes: exported.bytes }, deps.value);
+
+  discardPreparedWorkspaceBackupRestore(prepared);
+  await assert.rejects(
+    commitPreparedWorkspaceBackupRestore(prepared, "new-workspace", deps.value),
+    BackupPreparedRestoreUnavailableError,
+  );
+  assert.equal(deps.restoreTarget.state.calls, 0);
 });

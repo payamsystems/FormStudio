@@ -6,6 +6,17 @@ import { publishTemplateVersion } from "../core/template/publish-template-versio
 import type { TemplateVersion } from "../core/template/types.ts";
 import type { StorageAdapter } from "../core/storage/types.ts";
 import { IndexedDbStorageAdapterFactory } from "../platform/pwa/indexeddb-storage.ts";
+import { DEFAULT_BACKUP_ZIP_LIMITS, ZipStoreBackupPackageCodec } from "../core/backup/zip-store-codec.ts";
+import { EncryptedBackupEnvelopeCodec, isEncryptedBackupEnvelope } from "../core/backup/encrypted-envelope.ts";
+import {
+  commitPreparedWorkspaceBackupRestore,
+  discardPreparedWorkspaceBackupRestore,
+  exportWorkspaceBackup,
+  prepareWorkspaceBackupRestore,
+} from "../core/backup/workspace-backup-workflow.ts";
+import type { BackupExportResult, PreparedWorkspaceBackupRestore } from "../core/backup/workspace-backup-workflow.ts";
+import type { BackupUnlockCredential } from "../core/backup/encryption-types.ts";
+import { WebCryptoBackupEncryptionProvider } from "../platform/crypto/webcrypto-backup-provider.ts";
 import { createInvoiceTemplateDefinition, INVOICE_TEMPLATE_ID } from "./invoice-template.ts";
 
 type Locale = "fa" | "en";
@@ -39,6 +50,15 @@ const copy = {
     draft: "پیش‌نویس", emptyCustomer: "نام مشتری", documentFooter: "ساخته‌شده با FormStudio",
     switch: "English", loading: "در حال آماده‌سازی فضای کاری…",
     currencyHelp: "واحد پول را برای این فاکتور انتخاب کنید.",
+    backup: "پشتیبان‌گیری", backupAndRestore: "پشتیبان‌گیری و بازیابی", exportEncrypted: "ساخت پشتیبان رمزگذاری‌شده",
+    passphrase: "گذرواژه (حداقل ۱۲ نویسه)", confirmPassphrase: "تکرار گذرواژه", saveRecoveryKey: "کلید بازیابی را جداگانه نگهداری کنید؛ بدون آن و گذرواژه، بازیابی ممکن نیست.",
+    copyKey: "کپی کلید", downloadKey: "دریافت فایل کلید", recoverySaved: "کلید بازیابی را جداگانه ذخیره کرده‌ام.", downloadEncrypted: "دریافت پشتیبان رمزگذاری‌شده",
+    exportPlaintext: "ساخت پشتیبان بدون رمزگذاری", plaintextWarning: "این فایل رمزگذاری نمی‌شود و هرکس به آن دسترسی داشته باشد می‌تواند داده‌ها را بخواند.",
+    restoreFromFile: "بازیابی از فایل", selectBackupFile: "انتخاب فایل پشتیبان", prepareRestore: "بررسی فایل و نمایش پیش‌نمایش",
+    restorePreview: "پیش‌نمایش بازیابی", restoreAsNewWorkspace: "بازیابی در فضای کاری جدید", cancel: "انصراف", close: "بستن",
+    encryptedBackup: "رمزگذاری‌شده", unencryptedBackup: "بدون رمزگذاری", backupExportSuccess: "فایل پشتیبان آماده شد.",
+    restoreSuccess: "فضای کاری با موفقیت بازیابی شد.", backupPassphraseMismatch: "گذرواژه‌ها یکسان نیستند.",
+    backupSavedHint: "برای ادامه، تأیید کنید که کلید بازیابی را در محل جداگانه‌ای ذخیره کرده‌اید.",
   },
   en: {
     app: "FormStudio", subtitle: "Create and print documents", workspace: "Workspace",
@@ -57,6 +77,15 @@ const copy = {
     draft: "Draft", emptyCustomer: "Customer name", documentFooter: "Created with FormStudio",
     switch: "فارسی", loading: "Preparing your workspace…",
     currencyHelp: "Choose the currency for this invoice.",
+    backup: "Backup", backupAndRestore: "Backup and restore", exportEncrypted: "Create encrypted backup",
+    passphrase: "Passphrase (at least 12 characters)", confirmPassphrase: "Confirm passphrase", saveRecoveryKey: "Store the recovery key separately. Without it and the passphrase, recovery is impossible.",
+    copyKey: "Copy key", downloadKey: "Download key file", recoverySaved: "I have saved the recovery key separately.", downloadEncrypted: "Download encrypted backup",
+    exportPlaintext: "Create unencrypted backup", plaintextWarning: "This file will not be encrypted. Anyone with access to it can read its contents.",
+    restoreFromFile: "Restore from file", selectBackupFile: "Choose backup file", prepareRestore: "Validate file and preview",
+    restorePreview: "Restore preview", restoreAsNewWorkspace: "Restore as a new workspace", cancel: "Cancel", close: "Close",
+    encryptedBackup: "Encrypted", unencryptedBackup: "Unencrypted", backupExportSuccess: "Backup file is ready.",
+    restoreSuccess: "Workspace restored successfully.", backupPassphraseMismatch: "The passphrases do not match.",
+    backupSavedHint: "Confirm that you saved the recovery key in a separate location to continue.",
   },
 } as const;
 
@@ -78,6 +107,11 @@ let currentWorkspaceId = localStorage.getItem("formstudio.workspaceId") ?? "";
 let currentRecordId = "";
 let locale: Locale = localStorage.getItem("formstudio.locale") === "en" ? "en" : "fa";
 let notice = "";
+let zipCodec: ZipStoreBackupPackageCodec | undefined;
+let encryptedEnvelope: EncryptedBackupEnvelopeCodec | undefined;
+let pendingBackupExport: BackupExportResult | undefined;
+let pendingRestoreBytes: Uint8Array | undefined;
+let preparedRestore: PreparedWorkspaceBackupRestore | undefined;
 
 function t(key: keyof typeof copy.fa): string {
   return copy[locale][key];
@@ -134,6 +168,73 @@ async function ensureInvoiceTemplate(workspaceId: string): Promise<TemplateVersi
     repository: storage.templateVersions,
     fingerprint,
   });
+}
+
+const backupFingerprint = {
+  async sha256(content: Uint8Array): Promise<string> {
+    const digest = await crypto.subtle.digest("SHA-256", new Uint8Array(content));
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  },
+};
+
+function backupDependencies() {
+  if (!storage.backupSnapshots || !storage.backupRestoreTarget || !zipCodec || !encryptedEnvelope) {
+    throw new Error(locale === "fa" ? "قابلیت پشتیبان‌گیری در این فضای ذخیره‌سازی در دسترس نیست." : "Backup is unavailable for this storage adapter.");
+  }
+  return {
+    snapshotSource: storage.backupSnapshots,
+    restoreTarget: storage.backupRestoreTarget,
+    fingerprint: backupFingerprint,
+    packageCodec: zipCodec,
+    encryptedEnvelope,
+    packageLimits: DEFAULT_BACKUP_ZIP_LIMITS,
+  };
+}
+
+function downloadBytes(bytes: Uint8Array, fileName: string, mediaType: string): void {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  const blob = new Blob([buffer], { type: mediaType });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = fileName;
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function backupFileName(workspaceName: string, extension: string): string {
+  const base = workspaceName.normalize("NFC").replace(/[^A-Za-z0-9_-]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 48) || "workspace";
+  return `formstudio-${base}-${new Date().toISOString().slice(0, 10)}.${extension}`;
+}
+
+function setBackupStatus(message: string, isError = false): void {
+  const element = root!.querySelector<HTMLDivElement>("#backup-status");
+  if (!element) return;
+  element.textContent = message;
+  element.dataset.state = isError ? "error" : "success";
+  element.hidden = false;
+}
+
+function discardBackupDialogState(): void {
+  if (pendingBackupExport) {
+    pendingBackupExport.bytes.fill(0);
+    pendingBackupExport = undefined;
+  }
+  if (preparedRestore) {
+    discardPreparedWorkspaceBackupRestore(preparedRestore);
+    preparedRestore = undefined;
+  }
+  pendingRestoreBytes?.fill(0);
+  pendingRestoreBytes = undefined;
 }
 
 function renderLineItem(item: InvoiceItem, index: number): string {
@@ -313,7 +414,7 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <select id="workspace-select">${workspaces.map((item) => `<option value="${safe(item.id)}" ${item.id === workspace!.id ? "selected" : ""}>${safe(item.name)}</option>`).join("")}</select>
           <button id="new-workspace" class="button button-quiet" type="button">＋</button>
         </div>
-        <div class="topbar-actions"><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
+        <div class="topbar-actions"><button id="backup-button" class="button button-secondary" type="button">▣ ${t("backup")}</button><button id="locale-toggle" class="button button-quiet" type="button">${t("switch")}</button><button id="new-invoice" class="button button-primary" type="button">＋ ${t("newInvoice")}</button></div>
       </header>
       <div id="app-notice" class="app-notice" hidden></div>
       <main class="dashboard">
@@ -336,6 +437,51 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
           <label><span>${t("workspaceName")}</span><input name="name" maxlength="120" required /></label>
           <div class="dialog-actions"><button class="button button-quiet" value="cancel" type="button" id="cancel-workspace">${locale === "fa" ? "انصراف" : "Cancel"}</button><button class="button button-primary" type="submit">${t("createWorkspace")}</button></div>
         </form>
+      </dialog>
+      <dialog id="backup-dialog" class="backup-dialog">
+        <header class="backup-dialog-header"><div><p class="eyebrow">FormStudio</p><h2>${t("backupAndRestore")}</h2></div><button id="backup-dialog-close" class="icon-button" type="button" aria-label="${t("close")}">×</button></header>
+        <div id="backup-status" class="backup-status" hidden></div>
+        <div class="backup-dialog-grid">
+          <section class="backup-section">
+            <h3>${t("exportEncrypted")}</h3>
+            <label><span>${t("passphrase")}</span><input id="backup-passphrase" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required /></label>
+            <label><span>${t("confirmPassphrase")}</span><input id="backup-passphrase-confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required /></label>
+            <button id="export-encrypted" class="button button-primary" type="button">${t("exportEncrypted")}</button>
+            <div id="recovery-key-panel" class="recovery-key-panel" hidden>
+              <strong>${locale === "fa" ? "کلید بازیابی — فقط همین یک‌بار نمایش داده می‌شود" : "Recovery key — shown only once"}</strong>
+              <p>${t("saveRecoveryKey")}</p>
+              <code id="recovery-key-value" dir="ltr"></code>
+              <div class="backup-inline-actions"><button id="copy-recovery-key" class="button button-secondary" type="button">${t("copyKey")}</button><button id="download-recovery-key" class="button button-quiet" type="button">${t("downloadKey")}</button></div>
+              <label class="backup-check"><input id="recovery-key-saved" type="checkbox" /><span>${t("recoverySaved")}</span></label>
+              <button id="download-encrypted-backup" class="button button-primary full-width" type="button" disabled>${t("downloadEncrypted")}</button>
+            </div>
+            <div class="backup-divider"></div>
+            <h3>${t("exportPlaintext")}</h3>
+            <p class="backup-warning">${t("plaintextWarning")}</p>
+            <label class="backup-check"><input id="plaintext-export-ack" type="checkbox" /><span>${locale === "fa" ? "خطر فایل بدون رمزگذاری را می‌پذیرم." : "I understand the risk of an unencrypted backup."}</span></label>
+            <button id="export-plaintext" class="button button-quiet full-width" type="button" disabled>${t("exportPlaintext")}</button>
+          </section>
+          <section class="backup-section">
+            <h3>${t("restoreFromFile")}</h3>
+            <label><span>${t("selectBackupFile")}</span><input id="restore-file" type="file" accept=".fsb,.zip,application/zip,application/octet-stream" /></label>
+            <div id="restore-credentials" hidden>
+              <label><span>${locale === "fa" ? "روش بازگشایی" : "Unlock method"}</span><select id="restore-credential-type"><option value="passphrase">${t("passphrase")}</option><option value="recovery-key">${locale === "fa" ? "کلید بازیابی" : "Recovery key"}</option></select></label>
+              <label><span>${locale === "fa" ? "گذرواژه یا کلید بازیابی" : "Passphrase or recovery key"}</span><input id="restore-credential-value" type="password" autocomplete="off" /></label>
+            </div>
+            <div id="restore-plaintext-warning" class="backup-warning" hidden>
+              <p>${t("plaintextWarning")}</p>
+              <label class="backup-check"><input id="restore-plaintext-ack" type="checkbox" /><span>${locale === "fa" ? "می‌دانم این فایل رمزگذاری نشده است." : "I understand this backup is not encrypted."}</span></label>
+            </div>
+            <button id="prepare-restore" class="button button-secondary full-width" type="button" disabled>${t("prepareRestore")}</button>
+            <div id="restore-preview" class="restore-preview" hidden>
+              <h4>${t("restorePreview")}</h4>
+              <div id="restore-summary"></div>
+              <p class="backup-warning">${locale === "fa" ? "بازیابی در یک فضای کاری جدید انجام می‌شود و داده‌های فعلی را جایگزین نمی‌کند." : "This creates a new workspace and does not replace existing data."}</p>
+              <button id="restore-confirm" class="button button-primary full-width" type="button" disabled>${t("restoreAsNewWorkspace")}</button>
+            </div>
+            <button id="cancel-restore" class="button button-quiet full-width" type="button">${t("cancel")}</button>
+          </section>
+        </div>
       </dialog>
     </div>`;
   showNotice();
@@ -441,6 +587,263 @@ async function renderDashboard(overrideData?: InvoiceData): Promise<void> {
   root!.querySelector("#invoice-form")!.addEventListener("input", refreshPreview);
   root!.querySelector("#invoice-form")!.addEventListener("change", refreshPreview);
   root!.querySelector("#print-button")!.addEventListener("click", () => window.print());
+
+  const backupDialog = root!.querySelector<HTMLDialogElement>("#backup-dialog")!;
+  const encryptedSaved = root!.querySelector<HTMLInputElement>("#recovery-key-saved")!;
+  const downloadEncryptedButton = root!.querySelector<HTMLButtonElement>("#download-encrypted-backup")!;
+  const plaintextExportAck = root!.querySelector<HTMLInputElement>("#plaintext-export-ack")!;
+  const plaintextExportButton = root!.querySelector<HTMLButtonElement>("#export-plaintext")!;
+  const restoreFile = root!.querySelector<HTMLInputElement>("#restore-file")!;
+  const restoreCredentials = root!.querySelector<HTMLDivElement>("#restore-credentials")!;
+  const restorePlaintextWarning = root!.querySelector<HTMLDivElement>("#restore-plaintext-warning")!;
+  const restorePlaintextAck = root!.querySelector<HTMLInputElement>("#restore-plaintext-ack")!;
+  const prepareRestoreButton = root!.querySelector<HTMLButtonElement>("#prepare-restore")!;
+  const restorePreview = root!.querySelector<HTMLDivElement>("#restore-preview")!;
+  const restoreConfirmButton = root!.querySelector<HTMLButtonElement>("#restore-confirm")!;
+
+  backupDialog.addEventListener("close", () => {
+    discardBackupDialogState();
+    root!.querySelector<HTMLInputElement>("#backup-passphrase")!.value = "";
+    root!.querySelector<HTMLInputElement>("#backup-passphrase-confirm")!.value = "";
+    root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+    root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
+    encryptedSaved.checked = false;
+    downloadEncryptedButton.disabled = true;
+    plaintextExportAck.checked = false;
+    plaintextExportButton.disabled = true;
+    restoreFile.value = "";
+    root!.querySelector<HTMLInputElement>("#restore-credential-value")!.value = "";
+    root!.querySelector<HTMLDivElement>("#restore-credentials")!.hidden = true;
+    restorePlaintextWarning.hidden = true;
+    restorePlaintextAck.checked = false;
+    prepareRestoreButton.disabled = true;
+    restorePreview.hidden = true;
+    restoreConfirmButton.disabled = true;
+    root!.querySelector<HTMLDivElement>("#backup-status")!.hidden = true;
+  });
+  root!.querySelector("#backup-button")!.addEventListener("click", () => backupDialog.showModal());
+  root!.querySelector("#backup-dialog-close")!.addEventListener("click", () => backupDialog.close());
+
+  encryptedSaved.addEventListener("change", () => {
+    downloadEncryptedButton.disabled = !encryptedSaved.checked || !pendingBackupExport;
+  });
+  root!.querySelector("#export-encrypted")!.addEventListener("click", async () => {
+    const passphrase = root!.querySelector<HTMLInputElement>("#backup-passphrase")!.value;
+    const confirmation = root!.querySelector<HTMLInputElement>("#backup-passphrase-confirm")!.value;
+    if ([...passphrase].length < 12) {
+      setBackupStatus(locale === "fa" ? "گذرواژه باید حداقل ۱۲ نویسه داشته باشد." : "Passphrase must contain at least 12 characters.", true);
+      return;
+    }
+    if (passphrase !== confirmation) {
+      setBackupStatus(t("backupPassphraseMismatch"), true);
+      return;
+    }
+    try {
+      pendingBackupExport?.bytes.fill(0);
+      pendingBackupExport = undefined;
+      root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+      root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
+      encryptedSaved.checked = false;
+      downloadEncryptedButton.disabled = true;
+      pendingBackupExport = await exportWorkspaceBackup({
+        workspaceId: workspace!.id,
+        metadata: {
+          backupId: crypto.randomUUID(),
+          createdAt: clock.now().toISOString(),
+          sourceAppVersion: "0.1.0",
+        },
+        protection: { type: "encrypted", passphrase, includeRecoveryKey: true },
+      }, backupDependencies());
+      if (!pendingBackupExport.recoveryKey) throw new Error("The encrypted backup did not produce a recovery key.");
+      root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = pendingBackupExport.recoveryKey;
+      root!.querySelector<HTMLInputElement>("#backup-passphrase")!.value = "";
+      root!.querySelector<HTMLInputElement>("#backup-passphrase-confirm")!.value = "";
+      root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = false;
+      encryptedSaved.checked = false;
+      downloadEncryptedButton.disabled = true;
+      setBackupStatus(t("backupSavedHint"));
+    } catch (error) {
+      setBackupStatus(error instanceof Error ? error.message : t("error"), true);
+    }
+  });
+
+  root!.querySelector("#copy-recovery-key")!.addEventListener("click", async () => {
+    const key = pendingBackupExport?.recoveryKey;
+    if (!key) return;
+    try {
+      await navigator.clipboard.writeText(key);
+      setBackupStatus(locale === "fa" ? "کلید بازیابی کپی شد." : "Recovery key copied.");
+    } catch {
+      setBackupStatus(locale === "fa" ? "کپی خودکار ممکن نیست؛ کلید را دستی انتخاب کنید." : "Clipboard access is unavailable; select and copy the key manually.", true);
+    }
+  });
+  root!.querySelector("#download-recovery-key")!.addEventListener("click", () => {
+    const key = pendingBackupExport?.recoveryKey;
+    if (!key) return;
+    const text = `FormStudio recovery key\nStore this key separately from the backup file.\n\n${key}\n`;
+    downloadBytes(new TextEncoder().encode(text), backupFileName(workspace!.name, "recovery-key.txt"), "text/plain;charset=utf-8");
+    setBackupStatus(locale === "fa" ? "فایل کلید بازیابی دریافت شد؛ آن را جدا از فایل پشتیبان نگهداری کنید." : "Recovery key file downloaded; keep it separate from the backup.");
+  });
+  downloadEncryptedButton.addEventListener("click", () => {
+    if (!pendingBackupExport || !encryptedSaved.checked) return;
+    downloadBytes(pendingBackupExport.bytes, backupFileName(workspace!.name, "fsb"), "application/octet-stream");
+    pendingBackupExport.bytes.fill(0);
+    pendingBackupExport = undefined;
+    root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+    root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
+    root!.querySelector<HTMLInputElement>("#backup-passphrase")!.value = "";
+    root!.querySelector<HTMLInputElement>("#backup-passphrase-confirm")!.value = "";
+    encryptedSaved.checked = false;
+    downloadEncryptedButton.disabled = true;
+    setBackupStatus(t("backupExportSuccess"));
+  });
+
+  plaintextExportAck.addEventListener("change", () => {
+    plaintextExportButton.disabled = !plaintextExportAck.checked;
+  });
+  plaintextExportButton.addEventListener("click", async () => {
+    if (!plaintextExportAck.checked) return;
+    try {
+      pendingBackupExport?.bytes.fill(0);
+      pendingBackupExport = undefined;
+      root!.querySelector<HTMLElement>("#recovery-key-value")!.textContent = "";
+      root!.querySelector<HTMLDivElement>("#recovery-key-panel")!.hidden = true;
+      const result = await exportWorkspaceBackup({
+        workspaceId: workspace!.id,
+        metadata: {
+          backupId: crypto.randomUUID(),
+          createdAt: clock.now().toISOString(),
+          sourceAppVersion: "0.1.0",
+        },
+        protection: { type: "plaintext" },
+      }, backupDependencies());
+      downloadBytes(result.bytes, backupFileName(workspace!.name, "zip"), "application/zip");
+      result.bytes.fill(0);
+      plaintextExportAck.checked = false;
+      plaintextExportButton.disabled = true;
+      setBackupStatus(t("backupExportSuccess"));
+    } catch (error) {
+      setBackupStatus(error instanceof Error ? error.message : t("error"), true);
+    }
+  });
+
+  const updatePrepareEnabled = () => {
+    const hasFile = pendingRestoreBytes !== undefined;
+    const encrypted = hasFile && isEncryptedBackupEnvelope(pendingRestoreBytes!);
+    const canUnlock = encrypted
+      ? root!.querySelector<HTMLInputElement>("#restore-credential-value")!.value.trim().length > 0
+      : restorePlaintextAck.checked;
+    prepareRestoreButton.disabled = !hasFile || !canUnlock || preparedRestore !== undefined;
+  };
+  restoreFile.addEventListener("change", async () => {
+    if (preparedRestore) {
+      discardPreparedWorkspaceBackupRestore(preparedRestore);
+      preparedRestore = undefined;
+    }
+    pendingRestoreBytes?.fill(0);
+    pendingRestoreBytes = undefined;
+    restorePreview.hidden = true;
+    restoreConfirmButton.disabled = true;
+    const file = restoreFile.files?.[0];
+    if (!file) {
+      restoreCredentials.hidden = true;
+      restorePlaintextWarning.hidden = true;
+      prepareRestoreButton.disabled = true;
+      return;
+    }
+    try {
+      pendingRestoreBytes = new Uint8Array(await file.arrayBuffer());
+      const encrypted = isEncryptedBackupEnvelope(pendingRestoreBytes);
+      restoreCredentials.hidden = !encrypted;
+      restorePlaintextWarning.hidden = encrypted;
+      root!.querySelector<HTMLInputElement>("#restore-credential-value")!.value = "";
+      restorePlaintextAck.checked = false;
+      updatePrepareEnabled();
+      setBackupStatus(encrypted
+        ? (locale === "fa" ? "فایل رمزگذاری‌شده شناسایی شد؛ گذرواژه یا کلید بازیابی را وارد کنید." : "Encrypted backup detected; enter a passphrase or recovery key.")
+        : (locale === "fa" ? "فایل بدون رمزگذاری است؛ پیش از بررسی، هشدار را تأیید کنید." : "This backup is unencrypted; acknowledge the warning before inspection."));
+    } catch (error) {
+      setBackupStatus(error instanceof Error ? error.message : t("error"), true);
+    }
+  });
+  root!.querySelector("#restore-credential-value")!.addEventListener("input", updatePrepareEnabled);
+  root!.querySelector("#restore-credential-type")!.addEventListener("change", updatePrepareEnabled);
+  restorePlaintextAck.addEventListener("change", updatePrepareEnabled);
+
+  prepareRestoreButton.addEventListener("click", async () => {
+    if (!pendingRestoreBytes) return;
+    const encrypted = isEncryptedBackupEnvelope(pendingRestoreBytes);
+    let credential: BackupUnlockCredential | undefined;
+    if (encrypted) {
+      credential = {
+        type: root!.querySelector<HTMLSelectElement>("#restore-credential-type")!.value as "passphrase" | "recovery-key",
+        value: root!.querySelector<HTMLInputElement>("#restore-credential-value")!.value,
+      };
+    }
+    prepareRestoreButton.disabled = true;
+    try {
+      preparedRestore = await prepareWorkspaceBackupRestore({
+        bytes: pendingRestoreBytes,
+        credential,
+      }, backupDependencies());
+      const summary = preparedRestore.summary;
+      const kinds = summary.entriesByKind;
+      root!.querySelector<HTMLDivElement>("#restore-summary")!.innerHTML = `
+        <div class="restore-summary-grid">
+          <div><span>${locale === "fa" ? "نام فضای کاری" : "Workspace"}</span><strong>${safe(summary.workspaceName)}</strong></div>
+          <div><span>${locale === "fa" ? "تاریخ پشتیبان" : "Backup date"}</span><strong dir="ltr">${safe(summary.createdAt)}</strong></div>
+          <div><span>${locale === "fa" ? "نسخه برنامه" : "Source app version"}</span><strong>${safe(summary.sourceAppVersion)}</strong></div>
+          <div><span>${locale === "fa" ? "تعداد اجزا" : "Entries"}</span><strong>${summary.entryCount}</strong></div>
+          <div><span>${locale === "fa" ? "حجم داده‌ها" : "Payload size"}</span><strong>${formatBytes(summary.totalSizeBytes)}</strong></div>
+          <div><span>${locale === "fa" ? "قالب‌ها" : "Templates"}</span><strong>${kinds["template-version"]}</strong></div>
+          <div><span>${locale === "fa" ? "فاکتورها / اسناد" : "Records"}</span><strong>${kinds.record}</strong></div>
+          <div><span>${locale === "fa" ? "نسخه‌های سوابق" : "Record revisions"}</span><strong>${kinds["record-revision"]}</strong></div>
+          <div><span>${locale === "fa" ? "فایل‌های پیوست" : "Assets"}</span><strong>${kinds.asset}</strong></div>
+          <div><span>${locale === "fa" ? "حفاظت فایل" : "File protection"}</span><strong>${preparedRestore.protection === "encrypted" ? t("encryptedBackup") : t("unencryptedBackup")}</strong></div>
+        </div>`;
+      restorePreview.hidden = false;
+      restoreConfirmButton.disabled = false;
+      setBackupStatus(locale === "fa" ? "فایل معتبر است؛ برای ایجاد فضای کاری جدید تأیید کنید." : "Backup validated. Confirm to restore it as a new workspace.");
+    } catch (error) {
+      setBackupStatus(error instanceof Error ? error.message : t("error"), true);
+      updatePrepareEnabled();
+    }
+  });
+
+  restoreConfirmButton.addEventListener("click", async () => {
+    if (!preparedRestore) return;
+    restoreConfirmButton.disabled = true;
+    try {
+      const result = await commitPreparedWorkspaceBackupRestore(preparedRestore, "new-workspace", backupDependencies());
+      preparedRestore = undefined;
+      pendingRestoreBytes?.fill(0);
+      pendingRestoreBytes = undefined;
+      currentWorkspaceId = result.workspaceId;
+      currentRecordId = "";
+      localStorage.setItem("formstudio.workspaceId", result.workspaceId);
+      notice = t("restoreSuccess");
+      backupDialog.close();
+      await renderDashboard();
+    } catch (error) {
+      setBackupStatus(error instanceof Error ? error.message : t("error"), true);
+      restoreConfirmButton.disabled = false;
+    }
+  });
+  root!.querySelector("#cancel-restore")!.addEventListener("click", () => {
+    if (preparedRestore) {
+      discardPreparedWorkspaceBackupRestore(preparedRestore);
+      preparedRestore = undefined;
+    }
+    pendingRestoreBytes?.fill(0);
+    pendingRestoreBytes = undefined;
+    restoreFile.value = "";
+    restoreCredentials.hidden = true;
+    restorePlaintextWarning.hidden = true;
+    restorePreview.hidden = true;
+    restoreConfirmButton.disabled = true;
+    prepareRestoreButton.disabled = true;
+    setBackupStatus(locale === "fa" ? "عملیات بازیابی لغو شد." : "Restore cancelled.");
+  });
 }
 
 function readInvoiceForm(): InvoiceData {
@@ -483,6 +886,8 @@ export async function startApp(): Promise<void> {
       now: clock.now,
       idGenerator,
     }).open();
+    zipCodec = new ZipStoreBackupPackageCodec(backupFingerprint, DEFAULT_BACKUP_ZIP_LIMITS);
+    encryptedEnvelope = new EncryptedBackupEnvelopeCodec(new WebCryptoBackupEncryptionProvider());
     window.addEventListener("pagehide", () => { void storage.close(); }, { once: true });
     await renderDashboard();
   } catch (error) {

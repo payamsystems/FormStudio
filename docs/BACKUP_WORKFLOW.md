@@ -1,6 +1,6 @@
 # Workspace Backup Workflow | جریان یکپارچه پشتیبان‌گیری و بازیابی
 
-**Status:** Implemented as a platform-neutral core workflow in Draft PR #27. Core Contracts CI run #298 passed; IndexedDB Browser Validation run #67 passed the real Chromium + IndexedDB end-to-end test 1/1 (586 ms on the CI runner).
+**Status:** Core workflow implemented in Draft PR #27; PWA management UI implemented in Draft PR #29. Core Contracts run #360 and real Chromium + IndexedDB Browser Validation run #100 passed the integrated UI path.
 
 ## Export pipeline
 
@@ -27,7 +27,9 @@ The protection choice is required by the API. Encryption errors are returned to 
 5. Calls `BackupRestoreTarget.restoreAtomically` only after all preceding validation succeeds.
 6. Returns the restored workspace ID and source summary.
 
-The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. Product UX should present new-workspace as the safe default and require explicit confirmation before replacement.
+The caller must explicitly select `new-workspace` or `replace-existing`; the core API has no implicit overwrite default. The PWA UI exposes only `new-workspace`, which is the safe default; it does not expose a destructive replace-existing action.
+
+For preview-first restore, `prepareWorkspaceBackupRestore` decrypts (if needed), decodes and validates without mutating storage, then returns an opaque one-use handle. `commitPreparedWorkspaceBackupRestore` consumes that handle exactly once and invokes the atomic restore target. `discardPreparedWorkspaceBackupRestore` clears the prepared package when the user cancels or closes the dialog. The convenience `restoreWorkspaceBackup` API composes prepare and commit.
 
 ## Atomicity and identity remapping
 
@@ -41,10 +43,10 @@ The workflow clears snapshot copies, package entry buffers and temporary plainte
 
 ## Tests
 
-- `scripts/backup-workflow.test.mjs`: five tests covering explicit plaintext export, encrypted export, missing/wrong credentials, recovery-key restore, tamper/no-fallback, workspace identity mismatch, and recovery-slot omission.
-- `tests/backup-workflow.spec.ts`: real Chromium + IndexedDB end-to-end encrypted export/restore test; pending in this Draft PR.
+- `scripts/backup-workflow.test.mjs`: seven tests covering explicit plaintext export, encrypted export, missing/wrong credentials, recovery-key restore, tamper/no-fallback, workspace identity mismatch, recovery-slot omission, prepared preview, one-time commit and discard.
+- `tests/backup-workflow.spec.ts`: real Chromium + IndexedDB end-to-end encrypted export/restore test passed in Browser Validation run #67 (1/1).\n- `tests/backup-management-ui.spec.ts`: real Chromium PWA UI test passed in Browser Validation run #100 (1/1), including recovery-key acknowledgement, wrong-passphrase rejection, recovery-key restore and explicit plaintext export.
 - Existing IndexedDB tests cover snapshot consistency, asset isolation, atomic rollback, close/reopen persistence and ID remapping.
 
 ## Not implemented
 
-No file picker/download UI, restore preview UI, recovery-key save/verify confirmation, quota-aware streaming, SQLite/Tauri adapter, cross-device sync or live database encryption. The current workflow uses in-memory byte arrays bounded by the ZIP/envelope limits.
+The PWA UI now provides encrypted/plaintext export, one-time recovery-key display and download, acknowledgement before encrypted backup download, file selection, credential-based inspection, restore preview and new-workspace restore. No Tauri/Desktop file dialogs, quota-aware streaming, SQLite adapter, cross-device sync or live database encryption are implemented. The current workflow uses in-memory byte arrays bounded by the ZIP/envelope limits.

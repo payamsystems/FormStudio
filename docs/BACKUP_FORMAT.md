@@ -43,7 +43,7 @@ Optional encrypted export wraps the entire ZIP Store archive in a versioned `FSB
 
 If both passphrase and recovery key are lost, the backup cannot be recovered. The application does not provide server escrow or a hidden master key. Key-slot rotation authenticates the existing chunks and re-wraps the DEK without re-encrypting the ZIP payload.
 
-The core export/restore workflow is implemented in Draft PR #27: snapshot, package validation, strict ZIP, optional encrypted envelope and atomic restore. Real Chromium + IndexedDB Browser run #67 passed 1/1, including wrong-passphrase rejection without writes and recovery-key restore with full ID/reference remapping. Lower-memory/mobile benchmarking, user-facing export/restore UX and cross-browser validation remain release gates. Plaintext export remains explicit and must never be used as a silent fallback.
+The core export/restore workflow is implemented in Draft PR #27: snapshot, package validation, strict ZIP, optional encrypted envelope and atomic restore. Real Chromium + IndexedDB Browser run #67 passed 1/1, including wrong-passphrase rejection without writes and recovery-key restore with full ID/reference remapping. Lower-memory/mobile benchmarking, Tauri/Desktop file dialogs and cross-browser validation remain release gates; the PWA export/restore UI is implemented in Draft PR #29 and passed Core Contracts #360 and Browser Validation #100. Plaintext export remains explicit and must never be used as a silent fallback.
 
 ## Security and integrity limits
 
