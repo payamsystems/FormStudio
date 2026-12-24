@@ -585,3 +585,9 @@ export class EncryptedBackupEnvelopeCodec {
     }
   }
 }
+
+export function isEncryptedBackupEnvelope(bytes: Uint8Array): boolean {
+  return bytes instanceof Uint8Array
+    && bytes.byteLength >= MAGIC.byteLength
+    && MAGIC.every((byte, index) => bytes[index] === byte);
+}
