@@ -1,13 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-async function openAdapter(page, databaseName) {
-  return page.evaluate(async ({ databaseName }) => {
-    const { IndexedDbStorageAdapterFactory } = await import("/src/platform/pwa/indexeddb-storage.ts");
-    const factory = new IndexedDbStorageAdapterFactory({ factory: indexedDB, databaseName });
-    return factory.open();
-  }, { databaseName });
-}
-
 test("real Chromium IndexedDB data survives page reload and connection close", async ({ page }, testInfo) => {
   const databaseName = `formstudio-browser-reload-${testInfo.testId.replace(/[^A-Za-z0-9_-]/gu, "-")}`;
   await page.goto("/");
