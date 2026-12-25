@@ -47,7 +47,7 @@
 - [x] Implement PWA encrypted export/restore UI with one-time recovery-key display, separate-key acknowledgement and restore preview (PR #29; Core #360; Browser #100).
 - [ ] Benchmark KDF on lower-memory/mobile devices; define signature/trust policy and verify cross-adapter recovery.
 - [x] Deliver first bilingual no-code template editor and data-entry runtime for scalar and choice fields; publish immutable versions and save records/revisions (PRs #31–#32; PR #32 CI #113 passed).
-- [ ] Complete nested-group and typed repeatable-table authoring/runtime (implementation in Draft PR #35; core and browser acceptance pending).
+- [x] Implement nested-group and typed repeatable-table authoring/runtime in Draft PR #35 (Core Contracts #435 and Chromium #125 passed; review/integration pending).
 - [ ] Add declarative rules, calculations and page layouts.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
