@@ -26,7 +26,9 @@ export interface TemplateField {
   readonly required?: boolean;
   readonly defaultValue?: unknown;
   readonly constraints?: Readonly<Record<string, unknown>>;
-  readonly visibleWhen?: ConditionExpression;\n  readonly requiredWhen?: ConditionExpression;\n  readonly calculation?: CalculationExpression;
+  readonly visibleWhen?: ConditionExpression;
+  readonly requiredWhen?: ConditionExpression;
+  readonly calculation?: CalculationExpression;
   readonly options?: readonly { readonly value: string; readonly label: Readonly<Record<string, string>> }[];
   readonly repeatable?: boolean;
   readonly fields?: readonly TemplateField[];
