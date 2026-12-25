@@ -52,10 +52,10 @@ At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #
 - PR #32: bilingual single-/multi-select field authoring/runtime, stacked on PR #31; CI run #113 passed.
 - PR #33: roadmap/status reconciliation based on main.
 - PR #34: roadmap extension for FORM-61, stacked on PR #33.
-- PR #35: nested/repeatable groups and typed tables, stacked on PR #32; Core Contracts #435 and Chromium #125 passed.
+- PR #35: nested/repeatable groups and typed tables, stacked on PR #32; Core Contracts #438 and Chromium #126 passed.
 - PR #36: declarative visibility/requiredness and numeric calculations, Template Schema 0.2.0, Core Contracts #484 and Chromium #145 passed on bff54e9; stacked on PR #35.
 
-Do not merge PR #32 or PR #35 independently of their dependency chain, and do not reorder stacked PRs without reviewing dependencies. PR #35 is Draft/open/unmerged. No PR is authorized for merge by this status report.
+Do not merge PR #32, #35 or #36 independently of their dependency chain, and do not reorder stacked PRs without reviewing dependencies. The full chain is PR #28 → #29 → #31 → #32 → #35 → #36. Non-approving COMMENT reviews are posted on #31/#32/#35/#36; no APPROVE review or merge authorization has been granted. See [Integration Readiness](https://github.com/payamsystems/FormStudio/blob/feat/declarative-rules-calculations/docs/INTEGRATION_READINESS.md).
 
 ## Documentation reconciliation findings
 
@@ -89,6 +89,7 @@ Do not merge PR #32 or PR #35 independently of their dependency chain, and do no
 
 ## Governance
 
+- Branch-protection settings could not be read through the connected GitHub integration; confirm required checks/review rules in GitHub before merging.
 - No Sprint has been started.
 - No PR has been merged.
 - No production renderer has been selected.
