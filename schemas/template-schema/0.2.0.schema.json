@@ -1,0 +1,627 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.formstudio.dev/template-schema/0.2.0.schema.json",
+  "title": "FormStudio Template Schema 0.2.0",
+  "description": "Data-only, renderer-neutral form definition. Field IDs are stable data identity; labels are presentation metadata.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "templateId",
+    "version",
+    "defaultLocale",
+    "supportedLocales",
+    "fields"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "0.2.0"
+    },
+    "templateId": {
+      "$ref": "#/$defs/id"
+    },
+    "version": {
+      "$ref": "#/$defs/semver"
+    },
+    "defaultLocale": {
+      "$ref": "#/$defs/locale"
+    },
+    "supportedLocales": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/locale"
+      }
+    },
+    "metadata": {
+      "$ref": "#/$defs/metadata"
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/field"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "semver": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$"
+    },
+    "localizedText": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "#/$defs/locale"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "maxLength": 4096
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/localizedText"
+        },
+        "description": {
+          "$ref": "#/$defs/localizedText"
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false
+    },
+    "constraints": {
+      "type": "object",
+      "properties": {
+        "minLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxLength": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimum": {
+          "type": "number"
+        },
+        "maximum": {
+          "type": "number"
+        },
+        "pattern": {
+          "type": "string",
+          "maxLength": 512
+        }
+      },
+      "additionalProperties": false
+    },
+    "option": {
+      "type": "object",
+      "required": [
+        "value",
+        "label"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "label": {
+          "$ref": "#/$defs/localizedText"
+        }
+      },
+      "additionalProperties": false
+    },
+    "baseField": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "label"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/localizedText"
+        },
+        "helpText": {
+          "$ref": "#/$defs/localizedText"
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "defaultValue": {},
+        "constraints": {
+          "$ref": "#/$defs/constraints"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/condition"
+        },
+        "requiredWhen": {
+          "$ref": "#/$defs/condition"
+        },
+        "calculation": {
+          "$ref": "#/$defs/calculation"
+        }
+      }
+    },
+    "textField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "text",
+                "textarea"
+              ]
+            },
+            "defaultValue": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "numberField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "integer",
+                "decimal"
+              ]
+            },
+            "defaultValue": {
+              "type": "number"
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "booleanField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "boolean"
+            },
+            "defaultValue": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "dateField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "date",
+                "time",
+                "dateTime"
+              ]
+            },
+            "defaultValue": {
+              "type": "string"
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "choiceField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "required": [
+            "options"
+          ],
+          "properties": {
+            "type": {
+              "enum": [
+                "select",
+                "multiSelect"
+              ]
+            },
+            "options": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/option"
+              }
+            },
+            "defaultValue": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array"
+                }
+              ]
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "fileField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "properties": {
+            "type": {
+              "enum": [
+                "signature",
+                "image",
+                "file"
+              ]
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "groupField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "required": [
+            "fields"
+          ],
+          "properties": {
+            "type": {
+              "const": "group"
+            },
+            "repeatable": {
+              "type": "boolean"
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/field"
+              }
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "tableField": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseField"
+        },
+        {
+          "required": [
+            "columns"
+          ],
+          "properties": {
+            "type": {
+              "const": "table"
+            },
+            "repeatable": {
+              "const": true
+            },
+            "columns": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "valueType"
+                ],
+                "properties": {
+                  "id": {
+                    "$ref": "#/$defs/id"
+                  },
+                  "label": {
+                    "$ref": "#/$defs/localizedText"
+                  },
+                  "valueType": {
+                    "enum": [
+                      "text",
+                      "integer",
+                      "decimal",
+                      "date",
+                      "boolean"
+                    ]
+                  },
+                  "required": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          },
+          "type": "object"
+        }
+      ],
+      "unevaluatedProperties": false,
+      "type": "object"
+    },
+    "field": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/textField"
+        },
+        {
+          "$ref": "#/$defs/numberField"
+        },
+        {
+          "$ref": "#/$defs/booleanField"
+        },
+        {
+          "$ref": "#/$defs/dateField"
+        },
+        {
+          "$ref": "#/$defs/choiceField"
+        },
+        {
+          "$ref": "#/$defs/fileField"
+        },
+        {
+          "$ref": "#/$defs/groupField"
+        },
+        {
+          "$ref": "#/$defs/tableField"
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "equals",
+                "notEquals",
+                "contains",
+                "greaterThan",
+                "greaterThanOrEqual",
+                "lessThan",
+                "lessThanOrEqual"
+              ]
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "isEmpty",
+                "isNotEmpty"
+              ]
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "conditions"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "conditions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "condition"
+          ],
+          "properties": {
+            "op": {
+              "const": "not"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "calculation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId"
+          ],
+          "properties": {
+            "op": {
+              "const": "field"
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "add",
+                "subtract",
+                "multiply",
+                "divide"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/calculation"
+            },
+            "right": {
+              "$ref": "#/$defs/calculation"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "tableId",
+            "columnId"
+          ],
+          "properties": {
+            "op": {
+              "const": "sumTableColumn"
+            },
+            "tableId": {
+              "$ref": "#/$defs/id"
+            },
+            "columnId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "tableId"
+          ],
+          "properties": {
+            "op": {
+              "const": "countTableRows"
+            },
+            "tableId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+}
