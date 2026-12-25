@@ -154,6 +154,15 @@
         "defaultValue": {},
         "constraints": {
           "$ref": "#/$defs/constraints"
+        },
+        "visibleWhen": {
+          "$ref": "#/$defs/condition"
+        },
+        "requiredWhen": {
+          "$ref": "#/$defs/condition"
+        },
+        "calculation": {
+          "$ref": "#/$defs/calculation"
         }
       }
     },
@@ -272,8 +281,12 @@
             },
             "defaultValue": {
               "anyOf": [
-                { "type": "string" },
-                { "type": "array" }
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array"
+                }
               ]
             }
           },
@@ -415,6 +428,198 @@
         },
         {
           "$ref": "#/$defs/tableField"
+        }
+      ]
+    },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "equals",
+                "notEquals",
+                "contains",
+                "greaterThan",
+                "greaterThanOrEqual",
+                "lessThan",
+                "lessThanOrEqual"
+              ]
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            },
+            "value": {
+              "type": [
+                "string",
+                "number",
+                "boolean"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "isEmpty",
+                "isNotEmpty"
+              ]
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "conditions"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "and",
+                "or"
+              ]
+            },
+            "conditions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 50,
+              "items": {
+                "$ref": "#/$defs/condition"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "condition"
+          ],
+          "properties": {
+            "op": {
+              "const": "not"
+            },
+            "condition": {
+              "$ref": "#/$defs/condition"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "calculation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "value"
+          ],
+          "properties": {
+            "op": {
+              "const": "literal"
+            },
+            "value": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "fieldId"
+          ],
+          "properties": {
+            "op": {
+              "const": "field"
+            },
+            "fieldId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "left",
+            "right"
+          ],
+          "properties": {
+            "op": {
+              "enum": [
+                "add",
+                "subtract",
+                "multiply",
+                "divide"
+              ]
+            },
+            "left": {
+              "$ref": "#/$defs/calculation"
+            },
+            "right": {
+              "$ref": "#/$defs/calculation"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "tableId",
+            "columnId"
+          ],
+          "properties": {
+            "op": {
+              "const": "sumTableColumn"
+            },
+            "tableId": {
+              "$ref": "#/$defs/id"
+            },
+            "columnId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "tableId"
+          ],
+          "properties": {
+            "op": {
+              "const": "countTableRows"
+            },
+            "tableId": {
+              "$ref": "#/$defs/id"
+            }
+          },
+          "additionalProperties": false
         }
       ]
     }
