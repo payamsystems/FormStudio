@@ -388,7 +388,7 @@ export async function renderTemplateStudio(
       const cells = (field.columns ?? []).map((column) => {
         const inputType = column.valueType === "date" ? "date" : column.valueType === "integer" || column.valueType === "decimal" ? "number" : column.valueType === "boolean" ? "checkbox" : "text";
         const step = column.valueType === "integer" ? ' step="1"' : column.valueType === "decimal" ? ' step="any"' : "";
-        const input = '<input data-runtime-column="' + safe(column.id) + '" type="' + inputType + '"' + step + (column.required ? " required" : "") + ' />';
+        const input = '<input data-runtime-column="' + safe(column.id) + '" type="' + inputType + '"' + step + (column.required && column.valueType !== "boolean" ? " required" : "") + ' />';
         return '<td>' + input + '</td>';
       }).join("");
       return '<tr data-table-row>' + cells + '<td><button type="button" class="button button-quiet" data-remove-table-row aria-label="' + labels.removeEntry + '">×</button></td></tr>';
