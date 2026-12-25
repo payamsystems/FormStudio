@@ -1,6 +1,6 @@
 # Template Designer and Runtime | طراح قالب و فرم
 
-**Status:** The bilingual template designer/runtime now includes scalar, choice, nested-group and repeatable-table authoring in Draft PR #35. The new nested/table workflow is awaiting CI and real-browser acceptance.
+**Status:** The bilingual template designer/runtime now includes scalar, choice, nested-group and repeatable-table authoring in Draft PR #35. Core Contracts run #435 and real Chromium Browser Validation run #125 passed; PR #35 remains Draft and unmerged pending dependency-chain review.
 
 ## User flow
 
