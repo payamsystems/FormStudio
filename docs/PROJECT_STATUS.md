@@ -38,6 +38,7 @@ This is **not yet a production release**. All open PRs remain Draft and unmerged
 - [Core Contracts run #484](https://github.com/payamsystems/FormStudio/actions/runs/51712443613) passed on code/test commit bff54e9, including TypeScript build, template/schema tests, record/storage/backup suites and dependency-boundary checks.
 - [IndexedDB Browser Validation run #145](https://github.com/payamsystems/FormStudio/actions/runs/51712443628) passed on the same code/test commit, including real Chromium IndexedDB, encrypted backup, invoice, backup UI and template designer/runtime workflows.
 - The code/test increment includes semantic condition operand validation and strict numeric comparisons; subsequent PR #36 commits are documentation-only.
+- The final documentation-only PR #36 head e86d2f23 also passed [Core Contracts #488](https://github.com/payamsystems/FormStudio/actions/runs/51713174317) and [Chromium Browser Validation #149](https://github.com/payamsystems/FormStudio/actions/runs/51713174327).
 
 PR #36 introduces Template Schema 0.2.0 while preserving 0.1.0 unchanged. It adds safe data-only conditions, conditional requiredness, numeric calculations and table aggregates. The current scope is root-level fields only; nested contexts, row-local formulas and a visual rule builder remain deferred. These results are not cross-browser, desktop, security-audit or production-release certification.
 
