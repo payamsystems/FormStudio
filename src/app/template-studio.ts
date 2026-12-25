@@ -148,7 +148,7 @@ export async function renderTemplateStudio(
     const readFields = (container: ParentNode): TemplateField[] =>
       [...container.querySelectorAll<HTMLElement>(":scope > .template-field-row")].map((row): TemplateField => {
         const id = row.dataset.fieldId!;
-        const type = row.querySelector<HTMLSelectElement>(":scope > .template-field-config > [data-field-type]")!.value as TemplateField["type"];
+        const type = row.querySelector<HTMLSelectElement>(":scope > .template-field-config [data-field-type]")!.value as TemplateField["type"];
         const config = row.querySelector<HTMLElement>(":scope > .template-field-config")!;
         const fa = config.querySelector<HTMLInputElement>(':scope > label > [data-label="fa-IR"]')!.value.trim();
         const en = config.querySelector<HTMLInputElement>(':scope > label > [data-label="en-US"]')!.value.trim();
@@ -375,49 +375,172 @@ export async function renderTemplateStudio(
 
   const renderFill = async (): Promise<void> => {
     if (!activeVersion) return renderList();
-    const fields = activeVersion.definition.fields.map((field) => {
-      const label = localized(field.label, options.locale) || field.id;
-      if (field.type === "boolean") {
-        return '<label class="template-runtime-checkbox"><input type="checkbox" data-runtime-field="' + safe(field.id) + '" /><span>' + safe(label) + "</span></label>";
+    const definition = activeVersion.definition;
+
+    function renderGroupEntry(field: TemplateField): string {
+      return '<fieldset class="template-runtime-group-entry" data-group-entry><legend>'
+        + safe(localized(field.label, options.locale) || field.id) + '</legend>'
+        + '<div data-runtime-children>' + renderRuntimeFields(field.fields ?? []) + '</div>'
+        + '<button type="button" class="button button-quiet" data-remove-group-entry>' + labels.removeEntry + '</button></fieldset>';
+    }
+
+    function renderTableRow(field: TemplateField): string {
+      const cells = (field.columns ?? []).map((column) => {
+        const inputType = column.valueType === "date" ? "date" : column.valueType === "integer" || column.valueType === "decimal" ? "number" : column.valueType === "boolean" ? "checkbox" : "text";
+        const step = column.valueType === "integer" ? ' step="1"' : column.valueType === "decimal" ? ' step="any"' : "";
+        const input = '<input data-runtime-column="' + safe(column.id) + '" type="' + inputType + '"' + step + (column.required ? " required" : "") + ' />';
+        return '<td>' + input + '</td>';
+      }).join("");
+      return '<tr data-table-row>' + cells + '<td><button type="button" class="button button-quiet" data-remove-table-row aria-label="' + labels.removeEntry + '">×</button></td></tr>';
+    }
+
+    function renderRuntimeFields(fields: readonly TemplateField[]): string {
+      return fields.map((field) => {
+        const label = localized(field.label, options.locale) || field.id;
+        if (field.type === "group") {
+          if (field.repeatable) {
+            return '<section class="template-runtime-group" data-runtime-repeatable="' + safe(field.id) + '"><h3>' + safe(label) + '</h3>'
+              + '<div data-group-entries>' + renderGroupEntry(field) + '</div>'
+              + '<button type="button" class="button button-secondary" data-add-group="' + safe(field.id) + '">' + labels.addEntry + '</button></section>';
+          }
+          return '<fieldset class="template-runtime-group" data-runtime-group="' + safe(field.id) + '"><legend>' + safe(label) + '</legend>'
+            + '<div data-runtime-children>' + renderRuntimeFields(field.fields ?? []) + '</div></fieldset>';
+        }
+        if (field.type === "table") {
+          const headings = (field.columns ?? []).map((column) => '<th>' + safe(localized(column.label, options.locale) || column.id) + '</th>').join("");
+          return '<section class="template-runtime-table" data-runtime-table="' + safe(field.id) + '"><h3>' + safe(label) + '</h3>'
+            + '<div class="template-table-scroll"><table><thead><tr>' + headings + '<th></th></tr></thead>'
+            + '<tbody data-table-rows>' + renderTableRow(field) + '</tbody></table></div>'
+            + '<button type="button" class="button button-secondary" data-add-table-row="' + safe(field.id) + '">' + labels.addEntry + '</button></section>';
+        }
+        if (field.type === "boolean") {
+          return '<label class="template-runtime-checkbox" data-runtime-scalar="' + safe(field.id) + '"><input type="checkbox" data-runtime-field="' + safe(field.id) + '" /><span>' + safe(label) + '</span></label>';
+        }
+        if (field.type === "select" || field.type === "multiSelect") {
+          const choices = (field.options ?? []).map((option) => '<option value="' + safe(option.value) + '">' + safe(localized(option.label, options.locale)) + '</option>').join("");
+          return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><select data-runtime-field="' + safe(field.id) + '" '
+            + (field.type === "multiSelect" ? "multiple " : "") + (field.required ? "required" : "") + '>' + choices + '</select></label>';
+        }
+        if (field.type === "textarea") {
+          return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><textarea data-runtime-field="' + safe(field.id) + '" maxlength="5000" '
+            + (field.required ? "required" : "") + '></textarea></label>';
+        }
+        const type = field.type === "date" ? "date" : field.type === "time" ? "time" : field.type === "dateTime" ? "datetime-local"
+          : field.type === "integer" || field.type === "decimal" ? "number" : "text";
+        const step = field.type === "integer" ? ' step="1"' : field.type === "decimal" ? ' step="any"' : "";
+        const min = field.constraints?.minimum === undefined ? "" : ' min="' + safe(field.constraints.minimum) + '"';
+        const max = field.constraints?.maximum === undefined ? "" : ' max="' + safe(field.constraints.maximum) + '"';
+        const minLength = field.constraints?.minLength === undefined ? "" : ' minlength="' + safe(field.constraints.minLength) + '"';
+        const maxLength = field.constraints?.maxLength === undefined ? "" : ' maxlength="' + safe(field.constraints.maxLength) + '"';
+        return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><input data-runtime-field="' + safe(field.id) + '" type="' + type + '"'
+          + step + min + max + minLength + maxLength + (field.required ? " required" : "") + ' /></label>';
+      }).join("");
+    }
+
+    function findField(fields: readonly TemplateField[], id: string): TemplateField | undefined {
+      for (const field of fields) {
+        if (field.id === id) return field;
+        if (field.type === "group") {
+          const nested = findField(field.fields ?? [], id);
+          if (nested) return nested;
+        }
       }
-      if (field.type === "select" || field.type === "multiSelect") {
-        const choices = (field.options ?? []).map((option) => '<option value="' + safe(option.value) + '">' + safe(localized(option.label, options.locale)) + '</option>').join("");
-        return '<label><span>' + safe(label) + '</span><select data-runtime-field="' + safe(field.id) + '" ' + (field.type === "multiSelect" ? "multiple" : "") + (field.required ? " required" : "") + ">" + choices + "</select></label>";
-      }
-      if (field.type === "textarea") {
-        return '<label><span>' + safe(label) + '</span><textarea data-runtime-field="' + safe(field.id) + '" maxlength="5000" ' + (field.required ? "required" : "") + "></textarea></label>";
-      }
-      const type = field.type === "date" ? "date" : field.type === "integer" || field.type === "decimal" ? "number" : "text";
-      const step = field.type === "integer" ? ' step="1"' : field.type === "decimal" ? ' step="0.01"' : "";
-      return '<label><span>' + safe(label) + '</span><input data-runtime-field="' + safe(field.id) + '" type="' + type + '"' + step + (field.required ? " required" : "") + " /></label>";
-    }).join("");
-    renderShell('<section class="template-runtime-card"><p class="eyebrow">' + labels.fillTitle + '</p><h1>'
-      + safe(localized(activeVersion.definition.metadata?.name, options.locale) || activeVersion.templateId) + "</h1>"
-      + '<p class="template-runtime-version">' + labels.version + " " + safe(activeVersion.version) + "</p>"
-      + '<form id="template-fill-form" data-testid="template-fill-form"><div class="template-runtime-fields">' + fields + "</div>"
-      + '<div class="template-editor-actions"><button class="button button-primary" type="submit">' + labels.submit + "</button>"
-      + '<button id="template-fill-cancel" class="button button-quiet" type="button">' + labels.back + "</button></div></form></section>");
-    root.querySelector("#template-fill-cancel")!.addEventListener("click", () => { void renderList(); });
-    root.querySelector<HTMLFormElement>("#template-fill-form")!.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const form = event.currentTarget as HTMLFormElement;
-      if (!form.reportValidity()) return;
+      return undefined;
+    }
+
+    const collectRuntimeFields = (fields: readonly TemplateField[], container: ParentNode): Record<string, unknown> => {
       const data: Record<string, unknown> = {};
-      for (const field of activeVersion!.definition.fields) {
-        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-runtime-field="' + CSS.escape(field.id) + '"]')!;
+      for (const field of fields) {
+        if (field.type === "group") {
+          if (field.repeatable) {
+            const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-repeatable="' + CSS.escape(field.id) + '"]');
+            const entries = wrapper?.querySelectorAll<HTMLElement>(":scope > [data-group-entries] > [data-group-entry]") ?? [];
+            data[field.id] = [...entries].map((entry) => collectRuntimeFields(field.fields ?? [], entry.querySelector<HTMLElement>(":scope > [data-runtime-children]")!));
+          } else {
+            const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-group="' + CSS.escape(field.id) + '"]');
+            if (wrapper) data[field.id] = collectRuntimeFields(field.fields ?? [], wrapper.querySelector<HTMLElement>(":scope > [data-runtime-children]")!);
+          }
+          continue;
+        }
+        if (field.type === "table") {
+          const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-table="' + CSS.escape(field.id) + '"]');
+          const rows = wrapper?.querySelectorAll<HTMLElement>(":scope > .template-table-scroll > table > tbody > [data-table-row]") ?? [];
+          data[field.id] = [...rows].map((row) => {
+            const cells: Record<string, unknown> = {};
+            for (const column of field.columns ?? []) {
+              const input = row.querySelector<HTMLInputElement>(':scope > td > [data-runtime-column="' + CSS.escape(column.id) + '"]');
+              if (!input) continue;
+              if (column.valueType === "boolean") cells[column.id] = input.checked;
+              else if (input.value !== "") cells[column.id] = column.valueType === "integer" ? Number.parseInt(input.value, 10)
+                : column.valueType === "decimal" ? Number(input.value) : input.value;
+            }
+            return cells;
+          });
+          continue;
+        }
+        const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-scalar="' + CSS.escape(field.id) + '"]');
+        const input = wrapper?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(":scope > input, :scope > textarea, :scope > select");
+        if (!input) continue;
         if (field.type === "boolean") data[field.id] = (input as HTMLInputElement).checked;
-        else if (field.type === "select") { const value = (input as HTMLSelectElement).value; if (value !== "") data[field.id] = value; }
+        else if (field.type === "select") { if (input.value !== "") data[field.id] = input.value; }
         else if (field.type === "multiSelect") data[field.id] = [...(input as HTMLSelectElement).selectedOptions].map((option) => option.value);
         else if (input.value !== "") data[field.id] = field.type === "integer" ? Number.parseInt(input.value, 10)
           : field.type === "decimal" ? Number(input.value) : input.value;
       }
+      return data;
+    };
+
+    renderShell('<section class="template-runtime-card"><p class="eyebrow">' + labels.fillTitle + '</p><h1>'
+      + safe(localized(definition.metadata?.name, options.locale) || definition.templateId) + "</h1>"
+      + '<p class="template-runtime-version">' + labels.version + " " + safe(activeVersion.version) + "</p>"
+      + '<form id="template-fill-form" data-testid="template-fill-form"><div class="template-runtime-fields">' + renderRuntimeFields(definition.fields) + "</div>"
+      + '<div class="template-editor-actions"><button class="button button-primary" type="submit">' + labels.submit + "</button>"
+      + '<button id="template-fill-cancel" class="button button-quiet" type="button">' + labels.back + "</button></div></form></section>");
+
+    const form = root.querySelector<HTMLFormElement>("#template-fill-form")!;
+    form.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const addGroup = target.closest<HTMLButtonElement>("[data-add-group]");
+      if (addGroup) {
+        const field = findField(definition.fields, addGroup.dataset.addGroup!);
+        const entries = addGroup.parentElement?.querySelector<HTMLElement>(":scope > [data-group-entries]");
+        if (field?.type === "group" && entries) entries.insertAdjacentHTML("beforeend", renderGroupEntry(field));
+        return;
+      }
+      const addTable = target.closest<HTMLButtonElement>("[data-add-table-row]");
+      if (addTable) {
+        const field = findField(definition.fields, addTable.dataset.addTableRow!);
+        const rows = addTable.parentElement?.querySelector<HTMLElement>(":scope > .template-table-scroll > table > tbody");
+        if (field?.type === "table" && rows) rows.insertAdjacentHTML("beforeend", renderTableRow(field));
+        return;
+      }
+      const removeGroup = target.closest("[data-remove-group-entry]");
+      if (removeGroup) {
+        removeGroup.closest("[data-group-entry]")?.remove();
+        return;
+      }
+      const removeRow = target.closest("[data-remove-table-row]");
+      if (removeRow) {
+        const row = removeRow.closest("tr[data-table-row]");
+        const table = row?.closest("[data-runtime-table]");
+        const field = table ? findField(definition.fields, (table as HTMLElement).dataset.runtimeTable!) : undefined;
+        const tbody = row?.parentElement;
+        if (row && tbody && (tbody.children.length > 1 || !field?.required)) row.remove();
+      }
+    });
+
+    root.querySelector("#template-fill-cancel")!.addEventListener("click", () => { void renderList(); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = collectRuntimeFields(definition.fields, form);
       try {
         await createRecord({ workspaceId: workspace.id, templateVersion: activeVersion!, data }, {
           clock: options.clock, idGenerator: options.idGenerator, repository: storage.records,
         });
         notice = labels.recordSaved;
         renderShell('<section class="template-runtime-card"><h1>' + labels.recordSaved + '</h1><p>'
-          + safe(localized(activeVersion!.definition.metadata?.name, options.locale)) + '</p><button id="template-return" class="button button-primary" type="button">'
+          + safe(localized(definition.metadata?.name, options.locale)) + '</p><button id="template-return" class="button button-primary" type="button">'
           + labels.back + "</button></section>");
         root.querySelector("#template-return")!.addEventListener("click", () => { void renderList(); });
       } catch (error) {
