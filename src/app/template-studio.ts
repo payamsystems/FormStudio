@@ -130,12 +130,12 @@ export async function renderTemplateStudio(
       const en = row.querySelector<HTMLInputElement>('[data-label="en-US"]')!.value.trim();
       const required = row.querySelector<HTMLInputElement>("[data-required]")!.checked;
       const optionText = row.querySelector<HTMLTextAreaElement>("[data-choice-options]")?.value ?? "";
-      const options = (type === "select" || type === "multiSelect") ? optionText.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+      const parsedOptions = (type === "select" || type === "multiSelect") ? (optionText || "option_1|گزینه ۱|Option 1").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
         const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
         if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
         return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
       }) : undefined;
-      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}), ...(options ? { options } : {}) };
+      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}), ...(parsedOptions ? { options: parsedOptions } : {}) };
     });
     const definition: TemplateDefinition = {
       ...selectedDraft.definition,
@@ -262,6 +262,13 @@ export async function renderTemplateStudio(
       selectedDraft = { ...draft, definition: { ...draft.definition, fields: [...draft.definition.fields, {
         id, type: "text", label: { "fa-IR": "فیلد جدید", "en-US": "New field" },
       }] } };
+      await renderEditor();
+    });
+    root.querySelector("#template-field-list")!.addEventListener("change", async (event) => {
+      const target = event.target as HTMLElement;
+      if (!target.matches("[data-field-type]")) return;
+      const draft = readEditorDraft();
+      selectedDraft = draft;
       await renderEditor();
     });
     root.querySelector("#template-field-list")!.addEventListener("click", async (event) => {
