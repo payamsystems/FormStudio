@@ -88,14 +88,14 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   table = page.locator(".template-field-row").nth(2);
   await table.locator('[data-label="fa-IR"]').fill("اقلام");
   await table.locator('[data-label="en-US"]').fill("Items");
-  await table.locator("[data-table-columns]").fill("quantity|تعداد|Quantity|integer|required\\nitem|شرح|Description|text|required");
+  await table.locator("[data-table-columns]").fill("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
 
   await page.locator("#template-save").click();
   await page.locator("#template-studio-back").click();
   await page.locator("#templates-button").click();
   await page.locator(".template-card [data-edit-draft]").click();
   await expect(page.locator(".template-field-row").nth(1).locator("[data-nested-fields] .template-field-row")).toHaveCount(2);
-  await expect(page.locator(".template-field-row").nth(2).locator("[data-table-columns]")).toContainText("quantity|تعداد|Quantity|integer|required");
+  await expect(page.locator(".template-field-row").nth(2).locator("[data-table-columns]")).toHaveValue("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
 
   await page.locator("#template-publish").click();
   await page.locator("#template-fill").click();
