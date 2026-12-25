@@ -4,7 +4,7 @@ import { evaluateTemplateRules, validateTemplateRules } from "../src/core/templa
 import { validateTemplateDefinition } from "../src/core/template/validate.ts";
 
 const base = () => ({
-  schemaVersion: "0.1.0",
+  schemaVersion: "0.2.0",
   templateId: "rules.sample",
   version: "1.0.0",
   defaultLocale: "fa-IR",
