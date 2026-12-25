@@ -20,6 +20,8 @@
 - Decimal
 - Date
 - Boolean (yes/no)
+- Nested field groups (single object or repeatable collection)
+- Repeatable tables with typed columns (text, integer, decimal, date, boolean)
 
 ## Choice fields
 
@@ -30,7 +32,16 @@
 
 Persian and English labels are first-class. Field IDs are generated once and remain stable when labels change or fields are reordered.
 
-## Nested groups and repeatable tables\n\n- Groups contain one or more recursively nested fields and can be configured as a single object or an array of objects.\n- Nested fields retain globally unique stable IDs and bilingual labels; groups must contain at least one field.\n- Tables are repeatable row collections with stable column IDs, bilingual labels, supported scalar types and optional required-cell rules.\n- Runtime users can add/remove group entries and table rows; collected values are validated against the exact immutable TemplateVersion before record persistence.\n- Template complexity is bounded before recursive schema validation: at most 8 group levels, 250 fields and 500 table columns.\n- Templates remain declarative data only; arbitrary JavaScript, expressions and executable extensions are not accepted.\n\n## Persistence and backup
+## Nested groups and repeatable tables
+
+- Groups contain one or more recursively nested fields and can be configured as a single object or an array of objects.
+- Nested fields retain globally unique stable IDs and bilingual labels; groups must contain at least one field.
+- Tables are repeatable row collections with stable column IDs, bilingual labels, supported scalar types and optional required-cell rules.
+- Runtime users can add/remove group entries and table rows; collected values are validated against the exact immutable TemplateVersion before record persistence.
+- Template complexity is bounded before recursive schema validation: at most 8 group levels, 250 fields and 500 table columns.
+- Templates remain declarative data only; arbitrary JavaScript, expressions and executable extensions are not accepted.
+
+## Persistence and backup
 
 - One editable draft per (workspaceId, templateId).
 - Draft identity, workspace and creation timestamp are immutable; updates use a monotonic updatedAt.
