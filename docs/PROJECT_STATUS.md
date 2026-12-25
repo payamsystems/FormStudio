@@ -7,7 +7,7 @@
 
 ## Executive status
 
-FormStudio has moved beyond research and basic architecture. The current review stack contains a working PWA-first vertical workflow: local workspace, invoice creation, immutable record revisions, bilingual template design/runtime with nested/repeatable structures and declarative root-level rules/calculations, IndexedDB persistence, encrypted backup and restore UI, and browser print/PDF.
+FormStudio has moved beyond research and basic architecture. The current PWA-first review stack contains local workspace, invoice creation, immutable record revisions, bilingual template design/runtime with scalar/choice fields, nested/repeatable structures and root-level declarative rules/calculations, IndexedDB persistence, encrypted backup/restore UI and browser print/PDF. The exact feature dependency chain is PR #28 → #29 → #31 → #32 → #35 → #36.
 
 This is **not yet a production release**. All open PRs remain Draft and unmerged; the current main branch does not yet contain the implementation stack. Desktop/Tauri/SQLite is not implemented. General document layout design is not implemented. Persian PDF semantic extraction, selection/copy and ZWNJ fidelity remain a release gate.
 
@@ -25,7 +25,7 @@ This is **not yet a production release**. All open PRs remain Draft and unmerged
 | Backup UX | PWA export, restore preview, explicit confirmation and restore into new workspace | Implemented/tested in Draft stack |
 | First business workflow | Invoice create/save/reopen/revision/workspace isolation/print | Implemented/tested in Draft stack |
 | Template designer | Draft/save/reopen/publish/fill; Persian/English labels; scalar, choice, nested/repeatable groups/tables and root-level rules/calculations | Implemented in Draft PRs #31, #32, #35 and #36; PRs remain unmerged |
-| Nested groups and repeatable tables | Recursive editor/runtime, single/repeatable groups, typed rows and structured record collection | Implemented in Draft PR #35; Core Contracts #435 and Chromium #125 passed
+| Nested groups and repeatable tables | Recursive editor/runtime, single/repeatable groups, typed rows and structured record collection | Implemented in Draft PR #35; Core Contracts #438 and Chromium #126 passed |
 | General page-layout designer | Flow/Positioned model foundations only | Not implemented |
 | PDF production engine | First print/Save-as-PDF path exists; production renderer not selected | Release gate open |
 | Desktop | Tauri/SQLite candidate only | Not implemented |
@@ -35,15 +35,15 @@ This is **not yet a production release**. All open PRs remain Draft and unmerged
 
 ## Latest validation — PR #36
 
-- [Core Contracts run #470](https://github.com/payamsystems/FormStudio/actions/runs/51705512144) passed TypeScript build, template/schema tests, record/storage/backup suites and dependency-boundary checks.
-- [IndexedDB Browser Validation run #137](https://github.com/payamsystems/FormStudio/actions/runs/51705518801) passed real Chromium IndexedDB, encrypted backup, invoice, backup UI and template designer/runtime workflows, including conditional visibility and live calculated values.
-- Both runs validated code/test commit cb29ce4729ba9a10be3c33398751c3bc47516829; subsequent commits in PR #36 are documentation-only.
+- [Core Contracts run #484](https://github.com/payamsystems/FormStudio/actions/runs/51712443613) passed on code/test commit bff54e9, including TypeScript build, template/schema tests, record/storage/backup suites and dependency-boundary checks.
+- [IndexedDB Browser Validation run #145](https://github.com/payamsystems/FormStudio/actions/runs/51712443628) passed on the same code/test commit, including real Chromium IndexedDB, encrypted backup, invoice, backup UI and template designer/runtime workflows.
+- The code/test increment includes semantic condition operand validation and strict numeric comparisons; subsequent PR #36 commits are documentation-only.
 
 PR #36 introduces Template Schema 0.2.0 while preserving 0.1.0 unchanged. It adds safe data-only conditions, conditional requiredness, numeric calculations and table aggregates. The current scope is root-level fields only; nested contexts, row-local formulas and a visual rule builder remain deferred. These results are not cross-browser, desktop, security-audit or production-release certification.
 
 ## Pull request inventory
 
-At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #25 and #30 absent; all were Draft and unmerged. This reconciliation itself is PR #33, also Draft/open/unmerged. PR #34 extends the reconciled roadmap; PR #35 implements nested groups and repeatable tables, stacked on PR #32; PR #36 implements declarative rules/calculations, stacked on PR #35. All remain Draft and unmerged.
+At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #25 and #30 absent; all were Draft and unmerged. This reconciliation itself is PR #33, also Draft/open/unmerged. PR #34 extends the reconciled roadmap; PR #35 implements nested groups and repeatable tables, stacked on PR #32; PR #36 implements declarative rules/calculations, stacked on PR #35. All remain Draft and unmerged. PRs #28/#29 are upstream prerequisites for the template-authoring chain.
 
 - PRs #1–#13: early vertical-slice, rendering, pagination, research and diagnostic work. PR #7 benchmark POC is explicitly not on the active implementation path.
 - PR #14 and #16–#32: core implementation and PWA workflow stack, with many PRs stacked on prior feature branches.
@@ -53,7 +53,7 @@ At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #
 - PR #33: roadmap/status reconciliation based on main.
 - PR #34: roadmap extension for FORM-61, stacked on PR #33.
 - PR #35: nested/repeatable groups and typed tables, stacked on PR #32; Core Contracts #435 and Chromium #125 passed.
-- PR #36: declarative visibility/requiredness and numeric calculations, Template Schema 0.2.0, Core Contracts #470 and Chromium #137 passed; stacked on PR #35.
+- PR #36: declarative visibility/requiredness and numeric calculations, Template Schema 0.2.0, Core Contracts #484 and Chromium #145 passed on bff54e9; stacked on PR #35.
 
 Do not merge PR #32 or PR #35 independently of their dependency chain, and do not reorder stacked PRs without reviewing dependencies. PR #35 is Draft/open/unmerged. No PR is authorized for merge by this status report.
 
@@ -76,14 +76,14 @@ Do not merge PR #32 or PR #35 independently of their dependency chain, and do no
 - **Product breadth:** archive/search/contacts, agreements, batch import/generation and certificates remain.
 - **Governance/documentation:** Jira Epic/Story states and some Confluence status text lag implementation evidence.
 
-## Immediate next actions
+## Integration review and next actions
 
-1. Review PR #31/#32 as one template-designer increment and preserve their stacked dependency.
-2. Complete Chromium acceptance and review [PR #35](https://github.com/payamsystems/FormStudio/pull/35) for [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61); keep it stacked on PR #32.
-3. Review the dependency chain for PRs #31, #32, #35 and #36 as one coherent template-authoring increment; do not merge any PR without explicit authorization. Extend nested-context rules, row-local formulas and the visual rule builder in a later increment.
-4. Reconcile Jira stories against actual PRs and acceptance criteria; only move issues to Done after evidence and review.
-5. Keep Confluence Project Hub and detailed page status headers synchronized with PR #36 and its validation evidence.
-6. Decide the integration/merge sequence only after explicit user approval.
+1. The dependency chain PR #28 → #29 → #31 → #32 → #35 → #36 has been reviewed. Exact base/head SHA relationships align; current-head Core and Chromium checks passed for each relevant feature PR.
+2. Non-approving COMMENT reviews are posted on PRs #31, #32, #35 and #36. No APPROVE reviews or inline review threads exist. Human approval remains outstanding.
+3. Merge only in dependency order and only after explicit user authorization. Do not merge any stacked PR independently of its ancestors.
+4. Confirm branch-protection requirements in GitHub; the connected integration could not read them (HTTP 403).
+5. Keep Jira FORM-61 and FORM-19 In Progress until ordered integration and their full acceptance criteria are satisfied. FORM-19 still includes safe template import/export work not delivered by PR #36.
+6. After integration, continue with nested-context rules, row-local formulas, visual rule builder, asset fields and draft history according to the roadmap.
 7. Review PR #33 (this roadmap/status reconciliation) and keep it unmerged until explicitly approved.
 8. Continue page-layout designer, PDF semantic RTL gate and desktop adapter in the roadmap order.
 
