@@ -165,7 +165,7 @@ export async function renderTemplateStudio(
           return { ...base, type, fields, repeatable: config.querySelector<HTMLInputElement>(":scope > label > [data-repeatable]")?.checked ?? false };
         }
         if (type === "table") {
-          const raw = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-table-columns]")?.value ?? "";
+          const raw = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-table-columns]")?.value.trim() || (id + ".column_1|شرح|Description|text");
           const columns = raw.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
             const [columnId, faLabel, enLabel, valueType, requiredFlag] = line.split("|").map((part) => part.trim());
             if (!columnId || !faLabel || !enLabel || !["text", "integer", "decimal", "date", "boolean"].includes(valueType)) {
