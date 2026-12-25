@@ -77,11 +77,11 @@ export function validateTemplateRules(definition: TemplateDefinition): readonly 
         }
         if (condition.op === "greaterThan" || condition.op === "greaterThanOrEqual" || condition.op === "lessThan" || condition.op === "lessThanOrEqual") {
           if ((field.type !== "integer" && field.type !== "decimal") || typeof condition.value !== "number" || !Number.isFinite(condition.value)) {
-            issues.push({ path, message: "Numeric comparison conditions require a numeric field and a finite numeric value." });
+            issues.push({ path, message: "Numeric comparison conditions accept only numeric fields and finite numeric values." });
           }
         } else if (condition.op === "contains") {
           if (!["text", "textarea", "multiSelect"].includes(field.type) || typeof condition.value !== "string") {
-            issues.push({ path, message: "Contains conditions require a text or multi-select field and a string value." });
+            issues.push({ path, message: "Contains conditions accept text or multi-select fields with string values." });
           }
         } else if (condition.op === "equals" || condition.op === "notEquals") {
           const expectedType = field.type === "integer" || field.type === "decimal" ? "number"
