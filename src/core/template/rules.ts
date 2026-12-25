@@ -75,7 +75,7 @@ export function validateTemplateRules(definition: TemplateDefinition): readonly 
           issues.push({ path, message: `Condition references unknown field: ${condition.fieldId}` });
           return;
         }
-        if (["greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"].includes(condition.op)) {
+        if (condition.op === "greaterThan" || condition.op === "greaterThanOrEqual" || condition.op === "lessThan" || condition.op === "lessThanOrEqual") {
           if ((field.type !== "integer" && field.type !== "decimal") || typeof condition.value !== "number" || !Number.isFinite(condition.value)) {
             issues.push({ path, message: "Numeric comparison conditions require a numeric field and a finite numeric value." });
           }
