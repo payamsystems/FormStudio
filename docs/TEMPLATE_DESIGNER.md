@@ -1,6 +1,6 @@
 # Template Designer and Runtime | طراح قالب و فرم
 
-**Status:** The bilingual template designer/runtime includes scalar, choice, nested-group and repeatable-table authoring plus declarative conditional rules and calculations in Draft PR #36. Core Contracts #470 and Chromium Browser Validation #137 passed on code/test commit cb29ce4; subsequent commits are documentation-only. PR #36 is stacked on PR #35 and remains Draft/unmerged.
+**Status:** The bilingual template designer/runtime includes scalar, choice, nested-group and repeatable-table authoring plus declarative conditional rules and calculations in Draft PR #36. Core Contracts #484 and Chromium Browser Validation #145 passed on code/test commit bff54e9, including condition operand type validation and strict numeric comparisons. PR #36 is stacked on PR #35 and remains Draft/unmerged.
 
 ## User flow
 
