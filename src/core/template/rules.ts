@@ -25,7 +25,7 @@ function collectFields(fields: readonly TemplateField[], output = new Map<string
   return output;
 }
 
-function walkCondition(expression: ConditionExpression, visit: (fieldId: string) => void, depth = 1, count = { value: 0 }): void {
+function walkCondition(expression: ConditionExpression, visit: (expression: Exclude<ConditionExpression, { op: "and" | "or" | "not" }>) => void, depth = 1, count = { value: 0 }): void {
   count.value += 1;
   if (depth > MAX_EXPRESSION_DEPTH || count.value > MAX_EXPRESSION_NODES) throw new Error("Condition expression exceeds complexity limits.");
   switch (expression.op) {
@@ -37,7 +37,7 @@ function walkCondition(expression: ConditionExpression, visit: (fieldId: string)
       walkCondition(expression.condition, visit, depth + 1, count);
       return;
     default:
-      visit(expression.fieldId);
+      visit(expression);
   }
 }
 
@@ -69,8 +69,28 @@ export function validateTemplateRules(definition: TemplateDefinition): readonly 
   const validateCondition = (expression: ConditionExpression | undefined, path: string): void => {
     if (!expression) return;
     try {
-      walkCondition(expression, (fieldId) => {
-        if (!fields.has(fieldId)) issues.push({ path, message: `Condition references unknown field: ${fieldId}` });
+      walkCondition(expression, (condition) => {
+        const field = fields.get(condition.fieldId);
+        if (!field) {
+          issues.push({ path, message: `Condition references unknown field: ${condition.fieldId}` });
+          return;
+        }
+        if (["greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"].includes(condition.op)) {
+          if ((field.type !== "integer" && field.type !== "decimal") || typeof condition.value !== "number" || !Number.isFinite(condition.value)) {
+            issues.push({ path, message: "Numeric comparison conditions require a numeric field and a finite numeric value." });
+          }
+        } else if (condition.op === "contains") {
+          if (!["text", "textarea", "multiSelect"].includes(field.type) || typeof condition.value !== "string") {
+            issues.push({ path, message: "Contains conditions require a text or multi-select field and a string value." });
+          }
+        } else if (condition.op === "equals" || condition.op === "notEquals") {
+          const expectedType = field.type === "integer" || field.type === "decimal" ? "number"
+            : field.type === "boolean" ? "boolean"
+            : ["text", "textarea", "date", "time", "dateTime", "select", "multiSelect"].includes(field.type) ? "string" : "unsupported";
+          if (expectedType === "unsupported" || typeof condition.value !== expectedType) {
+            issues.push({ path, message: "Equality conditions must use a value compatible with the referenced field type." });
+          }
+        }
       });
     } catch (error) {
       issues.push({ path, message: error instanceof Error ? error.message : "Invalid condition expression." });
