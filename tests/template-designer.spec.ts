@@ -49,3 +49,74 @@ test("creates, saves, reopens, publishes and fills a bilingual custom template",
   await page.locator('#template-fill-form button[type="submit"]').click();
   await expect(page.locator(".template-runtime-card h1")).toContainText("سند با موفقیت ذخیره شد.");
 });
+
+
+test("authors nested repeatable groups and typed tables, then saves and records their values", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#first-workspace-name").fill("Nested template workspace");
+  await page.locator("#first-workspace-form button[type=submit]").click();
+  await page.locator("#templates-button").click();
+  await page.locator("#template-new").click();
+
+  await page.locator("#template-name-fa").fill("فرم اطلاعات اعضا");
+  await page.locator("#template-name-en").fill("Member details");
+  await page.locator('.template-field-row [data-label="fa-IR"]').fill("نام فرم‌ساز");
+  await page.locator('.template-field-row [data-label="en-US"]').fill("Form owner");
+
+  await page.locator("#template-add-field").click();
+  let group = page.locator(".template-field-row").nth(1);
+  await group.locator("[data-field-type]").selectOption("group");
+  group = page.locator(".template-field-row").nth(1);
+  await group.locator('[data-label="fa-IR"]').fill("اعضای خانواده");
+  await group.locator('[data-label="en-US"]').fill("Family members");
+  await group.locator("[data-repeatable]").check();
+  await group.locator("[data-add-nested-field]").click();
+
+  group = page.locator(".template-field-row").nth(1);
+  const children = group.locator(":scope > .template-field-config > [data-nested-fields] > .template-field-row");
+  await expect(children).toHaveCount(2);
+  await children.nth(0).locator('[data-label="fa-IR"]').fill("سن");
+  await children.nth(0).locator('[data-label="en-US"]').fill("Age");
+  await children.nth(0).locator("[data-field-type]").selectOption("integer");
+  await children.nth(0).locator("[data-required]").check();
+  await children.nth(1).locator('[data-label="fa-IR"]').fill("شهر");
+  await children.nth(1).locator('[data-label="en-US"]').fill("City");
+
+  await page.locator("#template-add-field").click();
+  let table = page.locator(".template-field-row").nth(2);
+  await table.locator("[data-field-type]").selectOption("table");
+  table = page.locator(".template-field-row").nth(2);
+  await table.locator('[data-label="fa-IR"]').fill("اقلام");
+  await table.locator('[data-label="en-US"]').fill("Items");
+  await table.locator("[data-table-columns]").fill("quantity|تعداد|Quantity|integer|required\\nitem|شرح|Description|text|required");
+
+  await page.locator("#template-save").click();
+  await page.locator("#template-studio-back").click();
+  await page.locator("#templates-button").click();
+  await page.locator(".template-card [data-edit-draft]").click();
+  await expect(page.locator(".template-field-row").nth(1).locator("[data-nested-fields] .template-field-row")).toHaveCount(2);
+  await expect(page.locator(".template-field-row").nth(2).locator("[data-table-columns]")).toContainText("quantity|تعداد|Quantity|integer|required");
+
+  await page.locator("#template-publish").click();
+  await page.locator("#template-fill").click();
+  await page.locator('[data-runtime-field="field_1"]').fill("مریم رضایی");
+
+  const groupRuntime = page.locator("[data-runtime-repeatable]");
+  const firstEntry = groupRuntime.locator("[data-group-entry]").first();
+  await firstEntry.locator("[data-runtime-field]").nth(0).fill("34");
+  await firstEntry.locator("[data-runtime-field]").nth(1).fill("Hamburg");
+  await groupRuntime.locator("[data-add-group]").click();
+  const secondEntry = groupRuntime.locator("[data-group-entry]").nth(1);
+  await secondEntry.locator("[data-runtime-field]").nth(0).fill("12");
+  await secondEntry.locator("[data-runtime-field]").nth(1).fill("Berlin");
+
+  const tableRuntime = page.locator("[data-runtime-table]");
+  await tableRuntime.locator('[data-runtime-column="quantity"]').fill("2");
+  await tableRuntime.locator('[data-runtime-column="item"]').fill("دفتر");
+  await tableRuntime.locator("[data-add-table-row]").click();
+  await tableRuntime.locator("[data-table-row]").nth(1).locator('[data-runtime-column="quantity"]').fill("5");
+  await tableRuntime.locator("[data-table-row]").nth(1).locator('[data-runtime-column="item"]').fill("خودکار");
+
+  await page.locator('#template-fill-form button[type="submit"]').click();
+  await expect(page.locator(".template-runtime-card h1")).toContainText("سند با موفقیت ذخیره شد.");
+});
