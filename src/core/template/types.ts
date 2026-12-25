@@ -41,7 +41,7 @@ export interface TemplateField {
 }
 
 export interface TemplateDefinition {
-  readonly schemaVersion: "0.1.0";
+  readonly schemaVersion: "0.1.0" | "0.2.0";
   readonly templateId: string;
   readonly version: string;
   readonly defaultLocale: string;
