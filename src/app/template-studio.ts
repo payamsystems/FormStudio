@@ -24,7 +24,7 @@ const text = {
     fieldType: "نوع داده", required: "الزامی", remove: "حذف", up: "بالا", down: "پایین",
     save: "ذخیره پیش‌نویس", publish: "انتشار نسخه", fillNow: "ذخیره و تکمیل فرم",
     text: "متن کوتاه", textarea: "متن بلند", integer: "عدد صحیح", decimal: "عدد اعشاری",
-    date: "تاریخ", boolean: "بله / خیر", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
+    date: "تاریخ", boolean: "بله / خیر", group: "گروه فیلدها", table: "جدول تکرارشونده", addNested: "افزودن فیلد داخلی", columns: "ستون‌ها (شناسه|فارسی|English|نوع|اختیاری: required)", repeatable: "تکرارشونده", addEntry: "افزودن ردیف", removeEntry: "حذف ردیف", choiceOptions: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
     published: "نسخه قالب منتشر شد.", fillTitle: "تکمیل فرم", submit: "ذخیره سند",
     recordSaved: "سند با موفقیت ذخیره شد.", noFields: "حداقل یک فیلد لازم است.",
     noPublished: "هنوز منتشر نشده", publishedVersion: "آخرین نسخه منتشرشده",
@@ -38,7 +38,7 @@ const text = {
     fieldType: "Data type", required: "Required", remove: "Remove", up: "Move up", down: "Move down",
     save: "Save draft", publish: "Publish version", fillNow: "Save and fill form",
     text: "Short text", textarea: "Long text", integer: "Integer", decimal: "Decimal",
-    date: "Date", boolean: "Yes / No", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
+    date: "Date", boolean: "Yes / No", group: "Field group", table: "Repeating table", addNested: "Add nested field", columns: "Columns (id|Persian|English|type|optional: required)", repeatable: "Repeatable", addEntry: "Add row", removeEntry: "Remove row", choiceOptions: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
     published: "Template version published.", fillTitle: "Fill form", submit: "Save document",
     recordSaved: "Document saved successfully.", noFields: "At least one field is required.",
     noPublished: "Not published", publishedVersion: "Latest published version",
@@ -46,8 +46,7 @@ const text = {
   },
 } as const;
 
-const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean", "select", "multiSelect"] as const;
-type SimpleFieldType = typeof fieldTypes[number];
+const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean", "select", "multiSelect", "group", "table"] as const;
 
 function safe(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -85,6 +84,27 @@ type StudioLabels = typeof text.fa | typeof text.en;
 function renderFieldRow(field: TemplateField, index: number, labels: StudioLabels): string {
   const options = fieldTypes.map((type) =>
     '<option value="' + type + '"' + (field.type === type ? " selected" : "") + ">" + labels[type] + "</option>").join("");
+  const nestedFields = field.type === "group"
+    ? (field.fields?.length ? field.fields : [{
+      id: field.id + ".field_1", type: "text" as const,
+      label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+    }])
+    : [];
+  const nested = field.type === "group"
+    ? '<div class="template-nested-fields" data-nested-fields>' + nestedFields.map((child, childIndex) => renderFieldRow(child, childIndex, labels)).join("")
+      + '</div><button type="button" class="button button-secondary" data-add-nested-field>' + labels.addNested + '</button>'
+    : "";
+  const defaultColumns = [{ id: field.id + ".column_1", label: { "fa-IR": "شرح", "en-US": "Description" }, valueType: "text" as const }];
+  const columns = field.type === "table"
+    ? '<label class="template-choice-options"><span>' + labels.columns + '</span><textarea data-table-columns rows="3" maxlength="4000">'
+      + safe((field.columns?.length ? field.columns : defaultColumns).map((column) =>
+        column.id + "|" + (column.label["fa-IR"] ?? "") + "|" + (column.label["en-US"] ?? "") + "|" + column.valueType + (column.required ? "|required" : "")
+      ).join("\n")) + '</textarea></label>'
+    : "";
+  const repeatable = field.type === "group" || field.type === "table"
+    ? '<label class="template-required"><input data-repeatable type="checkbox"' + ((field.type === "table" || field.repeatable) ? " checked" : "")
+      + (field.type === "table" ? " disabled" : "") + ' /><span>' + labels.repeatable + '</span></label>'
+    : "";
   return '<article class="template-field-row" data-field-id="' + safe(field.id) + '" data-testid="template-field">'
     + '<div class="template-field-index">' + (index + 1) + "</div>"
     + '<div class="template-field-config">'
@@ -92,6 +112,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     + '<label><span>' + labels.fieldLabelEn + '</span><input data-label="en-US" maxlength="120" value="' + safe(localized(field.label, "en")) + '" required /></label>'
     + '<label><span>' + labels.fieldType + '</span><select data-field-type>' + options + "</select></label>"
     + ((field.type === "select" || field.type === "multiSelect") ? '<label class="template-choice-options"><span>' + labels.choiceOptions + '</span><textarea data-choice-options rows="3" maxlength="4000">' + safe((field.options ?? []).map((option) => option.value + "|" + (option.label["fa-IR"] ?? "") + "|" + (option.label["en-US"] ?? "")).join("\n")) + '</textarea></label>' : "")
+    + columns + repeatable + nested
     + '<label class="template-required"><input data-required type="checkbox"' + (field.required ? " checked" : "") + ' /><span>' + labels.required + "</span></label>"
     + "</div><div class=\"template-field-actions\">"
     + '<button type="button" class="button button-quiet" data-move="-1" aria-label="' + labels.up + '">↑</button>'
@@ -123,24 +144,55 @@ export async function renderTemplateStudio(
     const nameEn = root.querySelector<HTMLInputElement>("#template-name-en")!.value.trim();
     const descriptionFa = root.querySelector<HTMLInputElement>("#template-description-fa")!.value.trim();
     const descriptionEn = root.querySelector<HTMLInputElement>("#template-description-en")!.value.trim();
-    const fields = [...root.querySelectorAll<HTMLElement>(".template-field-row")].map((row): TemplateField => {
-      const id = row.dataset.fieldId!;
-      const type = row.querySelector<HTMLSelectElement>("[data-field-type]")!.value as SimpleFieldType;
-      const fa = row.querySelector<HTMLInputElement>('[data-label="fa-IR"]')!.value.trim();
-      const en = row.querySelector<HTMLInputElement>('[data-label="en-US"]')!.value.trim();
-      const required = row.querySelector<HTMLInputElement>("[data-required]")!.checked;
-      const optionText = row.querySelector<HTMLTextAreaElement>("[data-choice-options]")?.value ?? "";
-      const parsedOptions = (type === "select" || type === "multiSelect") ? (optionText || "option_1|گزینه ۱|Option 1").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
-        const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
-        if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
-        return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
-      }) : undefined;
-      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}), ...(parsedOptions ? { options: parsedOptions } : {}) };
-    });
+
+    const readFields = (container: ParentNode): TemplateField[] =>
+      [...container.querySelectorAll<HTMLElement>(":scope > .template-field-row")].map((row): TemplateField => {
+        const id = row.dataset.fieldId!;
+        const type = row.querySelector<HTMLSelectElement>(":scope > .template-field-config > [data-field-type]")!.value as TemplateField["type"];
+        const config = row.querySelector<HTMLElement>(":scope > .template-field-config")!;
+        const fa = config.querySelector<HTMLInputElement>(':scope > label > [data-label="fa-IR"]')!.value.trim();
+        const en = config.querySelector<HTMLInputElement>(':scope > label > [data-label="en-US"]')!.value.trim();
+        const required = config.querySelector<HTMLInputElement>(":scope > label > [data-required]")!.checked;
+        const base = { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}) };
+
+        if (type === "group") {
+          const nestedContainer = config.querySelector<HTMLElement>(":scope > [data-nested-fields]");
+          const fields = nestedContainer ? readFields(nestedContainer) : [{
+            id: id + ".field_1", type: "text" as const,
+            label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+          }];
+          if (!fields.length) throw new Error(options.locale === "fa" ? "هر گروه باید دست‌کم یک فیلد داشته باشد." : "Every group must contain at least one field.");
+          return { ...base, type, fields, repeatable: config.querySelector<HTMLInputElement>(":scope > label > [data-repeatable]")?.checked ?? false };
+        }
+        if (type === "table") {
+          const raw = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-table-columns]")?.value ?? "";
+          const columns = raw.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+            const [columnId, faLabel, enLabel, valueType, requiredFlag] = line.split("|").map((part) => part.trim());
+            if (!columnId || !faLabel || !enLabel || !["text", "integer", "decimal", "date", "boolean"].includes(valueType)) {
+              throw new Error(options.locale === "fa" ? "هر ستون به شناسه، عنوان فارسی و انگلیسی و نوع معتبر نیاز دارد." : "Each column needs an ID, both labels and a supported type.");
+            }
+            return { id: columnId, label: { "fa-IR": faLabel, "en-US": enLabel }, valueType: valueType as "text" | "integer" | "decimal" | "date" | "boolean", ...(requiredFlag === "required" ? { required: true } : {}) };
+          });
+          if (!columns.length) throw new Error(options.locale === "fa" ? "جدول باید دست‌کم یک ستون داشته باشد." : "A table must contain at least one column.");
+          return { ...base, type, columns, repeatable: true };
+        }
+        if (type === "select" || type === "multiSelect") {
+          const optionText = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-choice-options]")?.value ?? "";
+          const parsedOptions = (optionText || "option_1|گزینه ۱|Option 1").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+            const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
+            if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
+            return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
+          });
+          return { ...base, type, options: parsedOptions };
+        }
+        return base;
+      });
+
+    const list = root.querySelector<HTMLElement>("#template-field-list")!;
     const definition: TemplateDefinition = {
       ...selectedDraft.definition,
       metadata: { name: { "fa-IR": nameFa, "en-US": nameEn }, description: { "fa-IR": descriptionFa, "en-US": descriptionEn } },
-      fields,
+      fields: readFields(list),
     };
     return { ...selectedDraft, definition, updatedAt: stamp() };
   };
@@ -276,20 +328,49 @@ export async function renderTemplateStudio(
       const row = target.closest<HTMLElement>(".template-field-row");
       if (!row) return;
       const draft = readEditorDraft();
-      const fields = [...draft.definition.fields];
-      const index = fields.findIndex((field) => field.id === row.dataset.fieldId);
-      if (target.closest("[data-remove-field]")) {
-        if (fields.length <= 1) { notice = labels.noFields; await renderEditor(); return; }
-        fields.splice(index, 1);
-      } else {
-        const move = Number(target.closest<HTMLButtonElement>("[data-move]")?.dataset.move ?? 0);
-        const next = index + move;
-        if (!move || next < 0 || next >= fields.length) return;
-        [fields[index], fields[next]] = [fields[next], fields[index]];
+      const targetId = row.dataset.fieldId!;
+      const action = target.closest("[data-add-nested-field]") ? "add"
+        : target.closest("[data-remove-field]") ? "remove"
+        : target.closest("[data-move]") ? "move" : "";
+      if (!action) return;
+      let blocked = false;
+      const update = (fields: readonly TemplateField[]): TemplateField[] => {
+        const nextFields = [...fields];
+        const index = nextFields.findIndex((field) => field.id === targetId);
+        if (index >= 0) {
+          const field = nextFields[index];
+          if (action === "add") {
+            if (field.type !== "group") return nextFields;
+            const childId = field.id + ".field_" + options.idGenerator.next().replace(/-/gu, "");
+            nextFields[index] = { ...field, fields: [...(field.fields ?? []), {
+              id: childId, type: "text", label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+            }] };
+            return nextFields;
+          }
+          if (action === "remove") {
+            if (nextFields.length <= 1) { blocked = true; return nextFields; }
+            nextFields.splice(index, 1);
+            return nextFields;
+          }
+          const move = Number(target.closest<HTMLButtonElement>("[data-move]")?.dataset.move ?? 0);
+          const destination = index + move;
+          if (destination >= 0 && destination < nextFields.length) {
+            [nextFields[index], nextFields[destination]] = [nextFields[destination], nextFields[index]];
+          }
+          return nextFields;
+        }
+        return nextFields.map((field) => field.type === "group" && field.fields
+          ? { ...field, fields: update(field.fields) } : field);
+      };
+      const fields = update(draft.definition.fields);
+      if (blocked) {
+        notice = labels.noFields;
+        await renderEditor();
+        return;
       }
       selectedDraft = { ...draft, definition: { ...draft.definition, fields } };
       await renderEditor();
-    });
+    });;
   };
 
   const renderFill = async (): Promise<void> => {
