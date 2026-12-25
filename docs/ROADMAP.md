@@ -209,7 +209,7 @@ This sequence prioritizes the product's core promise over speculative integratio
 
 ## Active implementation ticket — nested groups and repeatable tables
 
-Jira: [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61), child of EP04 (`FORM-4`), is In Progress. The editor/runtime implementation is in [Draft PR #35](https://github.com/payamsystems/FormStudio/pull/35): recursive group authoring, single/repeatable group values, typed repeatable table rows, required-cell validation, stable nested IDs, bilingual rendering and bounded template complexity. Core Contracts run #435 passed; Chromium run #125 is pending. No executable template code is permitted. PR #35 remains stacked on PR #32 and unmerged.
+Jira: [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61), child of EP04 (`FORM-4`), is In Progress. The editor/runtime implementation is in [Draft PR #35](https://github.com/payamsystems/FormStudio/pull/35): recursive group authoring, single/repeatable group values, typed repeatable table rows, required-cell validation, stable nested IDs, bilingual rendering and bounded template complexity. Core Contracts run #435 and Chromium run #125 passed. No executable template code is permitted. PR #35 remains stacked on PR #32 and unmerged.
 
 ## Explicit non-goals for the current MVP
 
