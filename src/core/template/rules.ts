@@ -192,10 +192,10 @@ function evaluateCondition(expression: ConditionExpression, data: Readonly<Recor
     }
     case "equals": return getFieldValue(data, expression.fieldId) === expression.value;
     case "notEquals": return getFieldValue(data, expression.fieldId) !== expression.value;
-    case "greaterThan": return Number(getFieldValue(data, expression.fieldId)) > Number(expression.value);
-    case "greaterThanOrEqual": return Number(getFieldValue(data, expression.fieldId)) >= Number(expression.value);
-    case "lessThan": return Number(getFieldValue(data, expression.fieldId)) < Number(expression.value);
-    case "lessThanOrEqual": return Number(getFieldValue(data, expression.fieldId)) <= Number(expression.value);
+    case "greaterThan": { const value = getFieldValue(data, expression.fieldId); return typeof value === "number" && Number.isFinite(value) && value > expression.value; }
+    case "greaterThanOrEqual": { const value = getFieldValue(data, expression.fieldId); return typeof value === "number" && Number.isFinite(value) && value >= expression.value; }
+    case "lessThan": { const value = getFieldValue(data, expression.fieldId); return typeof value === "number" && Number.isFinite(value) && value < expression.value; }
+    case "lessThanOrEqual": { const value = getFieldValue(data, expression.fieldId); return typeof value === "number" && Number.isFinite(value) && value <= expression.value; }
   }
 }
 
