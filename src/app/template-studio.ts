@@ -168,7 +168,7 @@ export async function renderTemplateStudio(
           const raw = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-table-columns]")?.value.trim() || (id + ".column_1|شرح|Description|text");
           const columns = raw.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
             const [columnId, faLabel, enLabel, valueType, requiredFlag] = line.split("|").map((part) => part.trim());
-            if (!columnId || !faLabel || !enLabel || !["text", "integer", "decimal", "date", "boolean"].includes(valueType)) {
+            if (!columnId || !faLabel || !enLabel || !valueType || !["text", "integer", "decimal", "date", "boolean"].includes(valueType)) {
               throw new Error(options.locale === "fa" ? "هر ستون به شناسه، عنوان فارسی و انگلیسی و نوع معتبر نیاز دارد." : "Each column needs an ID, both labels and a supported type.");
             }
             return { id: columnId, label: { "fa-IR": faLabel, "en-US": enLabel }, valueType: valueType as "text" | "integer" | "decimal" | "date" | "boolean", ...(requiredFlag === "required" ? { required: true } : {}) };
@@ -516,7 +516,11 @@ export async function renderTemplateStudio(
       }
       const removeGroup = target.closest("[data-remove-group-entry]");
       if (removeGroup) {
-        removeGroup.closest("[data-group-entry]")?.remove();
+        const entry = removeGroup.closest<HTMLElement>("[data-group-entry]");
+        const wrapper = entry?.closest<HTMLElement>("[data-runtime-repeatable]");
+        const group = wrapper ? findField(definition.fields, wrapper.dataset.runtimeRepeatable!) : undefined;
+        const entries = wrapper?.querySelectorAll(":scope > [data-group-entries] > [data-group-entry]");
+        if (entry && entries && (entries.length > 1 || !group?.required)) entry.remove();
         return;
       }
       const removeRow = target.closest("[data-remove-table-row]");
