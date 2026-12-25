@@ -32,7 +32,7 @@ PRs #28 and #29 are upstream prerequisites because the template designer is stac
 | #35 | [#438](https://github.com/payamsystems/FormStudio/actions/runs/51703629396) | [#126](https://github.com/payamsystems/FormStudio/actions/runs/51703629336) | Passed |
 | #36 | [#484](https://github.com/payamsystems/FormStudio/actions/runs/51712443613) | [#145](https://github.com/payamsystems/FormStudio/actions/runs/51712443628) | Passed |
 
-PR #36's latest code/test head, `bff54e914b8fa777010f261845d5e6bdef0a86fe`, includes additional semantic validation:
+PR #36's latest code/test head, `bff54e914b8fa777010f261845d5e6bdef0a86fe`, includes additional semantic validation. After the documentation-only updates, the current PR head `a26199de0c164e4645534f9e181b463dd419c08d` also passed [Core Contracts #487](https://github.com/payamsystems/FormStudio/actions/runs/51712896698) and [Chromium Browser Validation #148](https://github.com/payamsystems/FormStudio/actions/runs/51712896685).
 - Numeric comparisons accept only integer/decimal fields and finite numeric operands.
 - `contains` accepts text/multi-select fields with string values.
 - Equality operands must match the referenced field type.
