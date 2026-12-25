@@ -67,8 +67,8 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   let group = page.locator("#template-field-list > .template-field-row").nth(1);
   await group.locator("[data-field-type]").selectOption("group");
   group = page.locator(".template-field-row").nth(1);
-  await group.locator('[data-label="fa-IR"]').fill("اعضای خانواده");
-  await group.locator('[data-label="en-US"]').fill("Family members");
+  await group.locator(':scope > .template-field-config > label > [data-label="fa-IR"]').fill("اعضای خانواده");
+  await group.locator(':scope > .template-field-config > label > [data-label="en-US"]').fill("Family members");
   await group.locator("[data-repeatable]").check();
   await group.locator("[data-add-nested-field]").click();
 
@@ -81,8 +81,8 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await children.nth(0).locator("[data-required]").check();
   await children.nth(1).locator("[data-field-type]").selectOption("group");
   const locationGroup = children.nth(1);
-  await locationGroup.locator('[data-label="fa-IR"]').fill("اطلاعات سکونت");
-  await locationGroup.locator('[data-label="en-US"]').fill("Residence");
+  await locationGroup.locator(':scope > .template-field-config > label > [data-label="fa-IR"]').fill("اطلاعات سکونت");
+  await locationGroup.locator(':scope > .template-field-config > label > [data-label="en-US"]').fill("Residence");
   await locationGroup.locator(".template-nested-fields [data-label='fa-IR']").fill("شهر");
   await locationGroup.locator(".template-nested-fields [data-label='en-US']").fill("City");
 
@@ -90,8 +90,8 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   let table = page.locator("#template-field-list > .template-field-row").nth(2);
   await table.locator("[data-field-type]").selectOption("table");
   table = page.locator(".template-field-row").nth(2);
-  await table.locator('[data-label="fa-IR"]').fill("اقلام");
-  await table.locator('[data-label="en-US"]').fill("Items");
+  await table.locator(':scope > .template-field-config > label > [data-label="fa-IR"]').fill("اقلام");
+  await table.locator(':scope > .template-field-config > label > [data-label="en-US"]').fill("Items");
   await table.locator("[data-table-columns]").fill("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
 
   await page.locator("#template-save").click();
