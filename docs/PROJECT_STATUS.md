@@ -25,7 +25,7 @@ This is **not yet a production release**. All open PRs remain Draft and unmerged
 | Backup UX | PWA export, restore preview, explicit confirmation and restore into new workspace | Implemented/tested in Draft stack |
 | First business workflow | Invoice create/save/reopen/revision/workspace isolation/print | Implemented/tested in Draft stack |
 | Template designer | Draft/save/reopen/publish/fill; Persian/English labels; scalar and choice fields | Implemented in Draft stack; nested groups/tables are in PR #35 |
-| Nested groups and repeatable tables | Recursive editor/runtime, single/repeatable groups, typed rows and structured record collection | Implemented in Draft PR #35; Core Contracts run #435 passed; Chromium acceptance pending in run #125
+| Nested groups and repeatable tables | Recursive editor/runtime, single/repeatable groups, typed rows and structured record collection | Implemented in Draft PR #35; Core Contracts run #435 and Chromium run #125 passed
 | General page-layout designer | Flow/Positioned model foundations only | Not implemented |
 | PDF production engine | First print/Save-as-PDF path exists; production renderer not selected | Release gate open |
 | Desktop | Tauri/SQLite candidate only | Not implemented |
