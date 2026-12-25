@@ -85,7 +85,11 @@ export function validateTemplateRules(definition: TemplateDefinition): readonly 
     }
     try {
       walkCalculation(expression, (fieldId) => {
-        if (!fields.has(fieldId)) issues.push({ path, message: `Calculation references unknown field: ${fieldId}` });
+        const referencedField = fields.get(fieldId);
+        if (!referencedField) issues.push({ path, message: `Calculation references unknown field: ${fieldId}` });
+        else if (referencedField.type !== "integer" && referencedField.type !== "decimal") {
+          issues.push({ path, message: `Calculation field reference must be numeric: ${fieldId}` });
+        }
         if (fieldId === field.id) issues.push({ path, message: "A calculation cannot reference itself." });
       });
       const visitTables = (node: CalculationExpression): void => {
