@@ -1,6 +1,6 @@
 # Template Designer and Runtime | طراح قالب و فرم
 
-**Status:** First usable bilingual no-code template authoring slice is implemented in Draft PR #31; validation is pending.
+**Status:** The bilingual template designer/runtime now includes scalar, choice, nested-group and repeatable-table authoring in Draft PR #35. The new nested/table workflow is awaiting CI and real-browser acceptance.
 
 ## User flow
 
@@ -12,7 +12,7 @@
 6. Publish an immutable template version. First publication is 1.0.0; a changed draft publishes the next patch version.
 7. Fill the published template. Runtime input is validated against the exact published version and stored as a Record with an immutable initial RecordRevision.
 
-## Supported field palette in the first increment
+## Supported field palette
 
 - Short text
 - Long text
@@ -30,7 +30,7 @@
 
 Persian and English labels are first-class. Field IDs are generated once and remain stable when labels change or fields are reordered.
 
-## Persistence and backup
+## Nested groups and repeatable tables\n\n- Groups contain one or more recursively nested fields and can be configured as a single object or an array of objects.\n- Nested fields retain globally unique stable IDs and bilingual labels; groups must contain at least one field.\n- Tables are repeatable row collections with stable column IDs, bilingual labels, supported scalar types and optional required-cell rules.\n- Runtime users can add/remove group entries and table rows; collected values are validated against the exact immutable TemplateVersion before record persistence.\n- Template complexity is bounded before recursive schema validation: at most 8 group levels, 250 fields and 500 table columns.\n- Templates remain declarative data only; arbitrary JavaScript, expressions and executable extensions are not accepted.\n\n## Persistence and backup
 
 - One editable draft per (workspaceId, templateId).
 - Draft identity, workspace and creation timestamp are immutable; updates use a monotonic updatedAt.
@@ -47,4 +47,4 @@ Persian and English labels are first-class. Field IDs are generated once and rem
 
 ## Deliberate limitations
 
-This is a form designer/runtime foundation, not the full page/document designer. It does not yet support drag-and-drop canvas positioning, Flow/Positioned page layouts, groups, repeating tables, select options, conditional rules, calculations, signature/file/image fields, template package import/export, draft revision history, collaborative editing or a general PDF renderer. The first UI stores submitted data as records; a document layout and print/export path will be added separately.
+This is a form designer/runtime foundation, not the full page/document designer. It does not yet support drag-and-drop canvas positioning, Flow/Positioned page layouts, conditional rules, calculations, signature/file/image fields, template package import/export, draft revision history, collaborative editing or a general PDF renderer. The first UI stores submitted data as records; a document layout and print/export path will be added separately.
