@@ -1,6 +1,7 @@
 import { createRecord } from "../core/record/create-record.ts";
 import { publishTemplateVersion } from "../core/template/publish-template-version.ts";
 import { validateTemplateDefinition } from "../core/template/validate.ts";
+import { evaluateTemplateRules } from "../core/template/rules.ts";
 import type { TemplateDefinition, TemplateDraft, TemplateField, TemplateVersion } from "../core/template/types.ts";
 import type { StorageAdapter } from "../core/storage/types.ts";
 import type { Workspace } from "../core/workspace/types.ts";
@@ -24,7 +25,7 @@ const text = {
     fieldType: "نوع داده", required: "الزامی", remove: "حذف", up: "بالا", down: "پایین",
     save: "ذخیره پیش‌نویس", publish: "انتشار نسخه", fillNow: "ذخیره و تکمیل فرم",
     text: "متن کوتاه", textarea: "متن بلند", integer: "عدد صحیح", decimal: "عدد اعشاری",
-    date: "تاریخ", boolean: "بله / خیر", group: "گروه فیلدها", table: "جدول تکرارشونده", addNested: "افزودن فیلد داخلی", columns: "ستون‌ها (شناسه|فارسی|English|نوع|اختیاری: required)", repeatable: "تکرارشونده", addEntry: "افزودن ردیف", removeEntry: "حذف ردیف", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
+    date: "تاریخ", boolean: "بله / خیر", group: "گروه فیلدها", table: "جدول تکرارشونده", addNested: "افزودن فیلد داخلی", columns: "ستون‌ها (شناسه|فارسی|English|نوع|اختیاری: required)", repeatable: "تکرارشونده", addEntry: "افزودن ردیف", removeEntry: "حذف ردیف", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", visibleWhen: "شرط نمایش (JSON)", requiredWhen: "شرط الزامی بودن (JSON)", calculation: "فرمول محاسبه (JSON)", saved: "پیش‌نویس ذخیره شد.",
     published: "نسخه قالب منتشر شد.", fillTitle: "تکمیل فرم", submit: "ذخیره سند",
     recordSaved: "سند با موفقیت ذخیره شد.", noFields: "حداقل یک فیلد لازم است.",
     noPublished: "هنوز منتشر نشده", publishedVersion: "آخرین نسخه منتشرشده",
@@ -38,7 +39,7 @@ const text = {
     fieldType: "Data type", required: "Required", remove: "Remove", up: "Move up", down: "Move down",
     save: "Save draft", publish: "Publish version", fillNow: "Save and fill form",
     text: "Short text", textarea: "Long text", integer: "Integer", decimal: "Decimal",
-    date: "Date", boolean: "Yes / No", group: "Field group", table: "Repeating table", addNested: "Add nested field", columns: "Columns (id|Persian|English|type|optional: required)", repeatable: "Repeatable", addEntry: "Add row", removeEntry: "Remove row", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
+    date: "Date", boolean: "Yes / No", group: "Field group", table: "Repeating table", addNested: "Add nested field", columns: "Columns (id|Persian|English|type|optional: required)", repeatable: "Repeatable", addEntry: "Add row", removeEntry: "Remove row", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", visibleWhen: "Visibility condition (JSON)", requiredWhen: "Conditional required (JSON)", calculation: "Calculation formula (JSON)", saved: "Draft saved.",
     published: "Template version published.", fillTitle: "Fill form", submit: "Save document",
     recordSaved: "Document saved successfully.", noFields: "At least one field is required.",
     noPublished: "Not published", publishedVersion: "Latest published version",
@@ -81,7 +82,7 @@ function createDefinition(templateId: string): TemplateDefinition {
 
 type StudioLabels = typeof text.fa | typeof text.en;
 
-function renderFieldRow(field: TemplateField, index: number, labels: StudioLabels): string {
+function renderFieldRow(field: TemplateField, index: number, labels: StudioLabels, depth = 0): string {
   const options = fieldTypes.map((type) =>
     '<option value="' + type + '"' + (field.type === type ? " selected" : "") + ">" + labels[type] + "</option>").join("");
   const nestedFields = field.type === "group"
@@ -91,7 +92,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     }])
     : [];
   const nested = field.type === "group"
-    ? '<div class="template-nested-fields" data-nested-fields>' + nestedFields.map((child, childIndex) => renderFieldRow(child, childIndex, labels)).join("")
+    ? '<div class="template-nested-fields" data-nested-fields>' + nestedFields.map((child, childIndex) => renderFieldRow(child, childIndex, labels, depth + 1)).join("")
       + '</div><button type="button" class="button button-secondary" data-add-nested-field>' + labels.addNested + '</button>'
     : "";
   const defaultColumns: NonNullable<TemplateField["columns"]> = [{ id: field.id + ".column_1", label: { "fa-IR": "شرح", "en-US": "Description" }, valueType: "text" }];
@@ -100,6 +101,11 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
       + safe((field.columns?.length ? field.columns : defaultColumns).map((column) =>
         column.id + "|" + (column.label["fa-IR"] ?? "") + "|" + (column.label["en-US"] ?? "") + "|" + column.valueType + (column.required ? "|required" : "")
       ).join("\n")) + '</textarea></label>'
+    : "";
+  const ruleConfig = depth === 0
+    ? '<label class="template-choice-options"><span>' + labels.visibleWhen + '</span><textarea data-visible-when rows="2" maxlength="4000">' + safe(field.visibleWhen ? JSON.stringify(field.visibleWhen) : "") + '</textarea></label>'
+      + '<label class="template-choice-options"><span>' + labels.requiredWhen + '</span><textarea data-required-when rows="2" maxlength="4000">' + safe(field.requiredWhen ? JSON.stringify(field.requiredWhen) : "") + '</textarea></label>'
+      + '<label class="template-choice-options"><span>' + labels.calculation + '</span><textarea data-calculation rows="2" maxlength="4000">' + safe(field.calculation ? JSON.stringify(field.calculation) : "") + '</textarea></label>'
     : "";
   const repeatable = field.type === "group" || field.type === "table"
     ? '<label class="template-required"><input data-repeatable type="checkbox"' + ((field.type === "table" || field.repeatable) ? " checked" : "")
@@ -112,7 +118,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     + '<label><span>' + labels.fieldLabelEn + '</span><input data-label="en-US" maxlength="120" value="' + safe(localized(field.label, "en")) + '" required /></label>'
     + '<label><span>' + labels.fieldType + '</span><select data-field-type>' + options + "</select></label>"
     + ((field.type === "select" || field.type === "multiSelect") ? '<label class="template-choice-options"><span>' + labels.choiceOptions + '</span><textarea data-choice-options rows="3" maxlength="4000">' + safe((field.options ?? []).map((option) => option.value + "|" + (option.label["fa-IR"] ?? "") + "|" + (option.label["en-US"] ?? "")).join("\n")) + '</textarea></label>' : "")
-    + columns + repeatable + nested
+    + columns + repeatable + ruleConfig + nested
     + '<label class="template-required"><input data-required type="checkbox"' + (field.required ? " checked" : "") + ' /><span>' + labels.required + "</span></label>"
     + "</div><div class=\"template-field-actions\">"
     + '<button type="button" class="button button-quiet" data-move="-1" aria-label="' + labels.up + '">↑</button>'
@@ -153,7 +159,17 @@ export async function renderTemplateStudio(
         const fa = config.querySelector<HTMLInputElement>(':scope > label > [data-label="fa-IR"]')!.value.trim();
         const en = config.querySelector<HTMLInputElement>(':scope > label > [data-label="en-US"]')!.value.trim();
         const required = config.querySelector<HTMLInputElement>(":scope > label > [data-required]")!.checked;
-        const base = { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}) };
+        const readExpression = <T>(selector: string): T | undefined => {
+          const raw = config.querySelector<HTMLTextAreaElement>(selector)?.value.trim();
+          if (!raw) return undefined;
+          try { return JSON.parse(raw) as T; }
+          catch { throw new Error(options.locale === "fa" ? "ساختار JSON قوانین یا فرمول معتبر نیست." : "A rule or calculation is not valid JSON."); }
+        };
+        const visibleWhen = readExpression<NonNullable<TemplateField["visibleWhen"]>>(":scope > label > [data-visible-when]");
+        const requiredWhen = readExpression<NonNullable<TemplateField["requiredWhen"]>>(":scope > label > [data-required-when]");
+        const calculation = readExpression<NonNullable<TemplateField["calculation"]>>(":scope > label > [data-calculation]");
+        const base = { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}),
+          ...(visibleWhen ? { visibleWhen } : {}), ...(requiredWhen ? { requiredWhen } : {}), ...(calculation ? { calculation } : {}) };
 
         if (type === "group") {
           const nestedContainer = config.querySelector<HTMLElement>(":scope > [data-nested-fields]");
@@ -433,7 +449,7 @@ export async function renderTemplateStudio(
         const minLength = field.constraints?.minLength === undefined ? "" : ' minlength="' + safe(field.constraints.minLength) + '"';
         const maxLength = field.constraints?.maxLength === undefined ? "" : ' maxlength="' + safe(field.constraints.maxLength) + '"';
         return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><input data-runtime-field="' + safe(field.id) + '" type="' + type + '"'
-          + step + min + max + minLength + maxLength + (field.required ? " required" : "") + ' /></label>';
+          + step + min + max + minLength + maxLength + (field.required ? " required" : "") + (field.calculation ? " readonly" : "") + ' /></label>';
       }).join("");
     }
 
@@ -490,6 +506,32 @@ export async function renderTemplateStudio(
       return data;
     };
 
+    const applyRuntimeRules = (): void => {
+      const container = form.querySelector<HTMLElement>(".template-runtime-fields");
+      if (!container) return;
+      const data = collectRuntimeFields(definition.fields, container);
+      const evaluation = evaluateTemplateRules(definition, data);
+      for (const field of definition.fields) {
+        const selector = field.type === "group" ? (field.repeatable ? "[data-runtime-repeatable]" : "[data-runtime-group]")
+          : field.type === "table" ? "[data-runtime-table]" : "[data-runtime-scalar]";
+        const wrapper = [...form.querySelectorAll<HTMLElement>(selector)].find((item) =>
+          item.dataset.runtimeScalar === field.id || item.dataset.runtimeGroup === field.id
+          || item.dataset.runtimeRepeatable === field.id || item.dataset.runtimeTable === field.id);
+        if (!wrapper) continue;
+        const visible = evaluation.visibleFieldIds.has(field.id);
+        wrapper.hidden = !visible;
+        wrapper.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>("input, textarea, select").forEach((input) => {
+          input.disabled = !visible;
+          input.required = visible && evaluation.requiredFieldIds.has(field.id) && input.type !== "checkbox";
+        });
+        if (field.calculation) {
+          const calculated = evaluation.computedValues[field.id];
+          const input = wrapper.querySelector<HTMLInputElement>("[data-runtime-field]");
+          if (input) input.value = calculated === null || calculated === undefined ? "" : String(calculated);
+        }
+      }
+    };
+
     renderShell('<section class="template-runtime-card"><p class="eyebrow">' + labels.fillTitle + '</p><h1>'
       + safe(localized(definition.metadata?.name, options.locale) || definition.templateId) + "</h1>"
       + '<p class="template-runtime-version">' + labels.version + " " + safe(activeVersion.version) + "</p>"
@@ -498,6 +540,9 @@ export async function renderTemplateStudio(
       + '<button id="template-fill-cancel" class="button button-quiet" type="button">' + labels.back + "</button></div></form></section>");
 
     const form = root.querySelector<HTMLFormElement>("#template-fill-form")!;
+    form.addEventListener("input", applyRuntimeRules);
+    form.addEventListener("change", applyRuntimeRules);
+    applyRuntimeRules();
     form.addEventListener("click", (event) => {
       const target = event.target as HTMLElement;
       const addGroup = target.closest<HTMLButtonElement>("[data-add-group]");
@@ -536,8 +581,17 @@ export async function renderTemplateStudio(
     root.querySelector("#template-fill-cancel")!.addEventListener("click", () => { void renderList(); });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
+      applyRuntimeRules();
       if (!form.reportValidity()) return;
       const data = collectRuntimeFields(definition.fields, form.querySelector<HTMLElement>(".template-runtime-fields")!);
+      const evaluation = evaluateTemplateRules(definition, data);
+      for (const field of definition.fields) {
+        if (!evaluation.visibleFieldIds.has(field.id)) delete data[field.id];
+        if (Object.prototype.hasOwnProperty.call(evaluation.computedValues, field.id)) {
+          const value = evaluation.computedValues[field.id];
+          if (value !== null) data[field.id] = value;
+        }
+      }
       try {
         await createRecord({ workspaceId: workspace.id, templateVersion: activeVersion!, data }, {
           clock: options.clock, idGenerator: options.idGenerator, repository: storage.records,
