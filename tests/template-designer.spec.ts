@@ -98,7 +98,7 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator("#template-studio-back").click();
   await page.locator("#templates-button").click();
   await page.locator(".template-card [data-edit-draft]").click();
-  await expect(page.locator("#template-field-list > .template-field-row").nth(1).locator("[data-nested-fields] > .template-field-row")).toHaveCount(2);
+  await expect(page.locator("#template-field-list > .template-field-row").nth(1).locator(":scope > .template-field-config > [data-nested-fields] > .template-field-row")).toHaveCount(2);
   await expect(page.locator("#template-field-list > .template-field-row").nth(2).locator("[data-table-columns]")).toHaveValue("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
 
   await page.locator("#template-publish").click();
