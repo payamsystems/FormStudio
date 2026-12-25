@@ -44,15 +44,18 @@ This result validates the tested PR head and covered workflows; it is not cross-
 
 ## Pull request inventory
 
-At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #25 and #30 absent; all were Draft and unmerged. This reconciliation itself is PR #33, also Draft/open/unmerged.
+At initial reconciliation, GitHub reported 30 open PRs numbered #1–#32, with #25 and #30 absent; all were Draft and unmerged. This reconciliation itself is PR #33, also Draft/open/unmerged. PR #34 extends the reconciled roadmap; PR #35 implements nested groups and repeatable tables, stacked on PR #32. All remain Draft and unmerged.
 
 - PRs #1–#13: early vertical-slice, rendering, pagination, research and diagnostic work. PR #7 benchmark POC is explicitly not on the active implementation path.
 - PR #14 and #16–#32: core implementation and PWA workflow stack, with many PRs stacked on prior feature branches.
 - PR #15: independent Architecture Baseline 1.0 documentation PR based on main.
 - PR #31: first bilingual no-code template designer/runtime, stacked on backup UI.
 - PR #32: bilingual single-/multi-select field authoring/runtime, stacked on PR #31; CI run #113 passed.
+- PR #33: roadmap/status reconciliation based on main.
+- PR #34: roadmap extension for FORM-61, stacked on PR #33.
+- PR #35: nested/repeatable groups and typed tables, stacked on PR #32; Core Contracts run #435 passed and Chromium run #125 is validating the end-to-end designer/runtime workflow.
 
-Do not merge PR #32 alone or reorder stacked PRs without first reviewing the dependency chain. No PR is authorized for merge by this status report.
+Do not merge PR #32 or PR #35 independently of their dependency chain, and do not reorder stacked PRs without reviewing dependencies. PR #35 is Draft/open/unmerged. No PR is authorized for merge by this status report.
 
 ## Documentation reconciliation findings
 
