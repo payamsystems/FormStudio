@@ -48,7 +48,7 @@
 - [ ] Benchmark KDF on lower-memory/mobile devices; define signature/trust policy and verify cross-adapter recovery.
 - [x] Deliver first bilingual no-code template editor and data-entry runtime for scalar and choice fields; publish immutable versions and save records/revisions (PRs #31–#32; PR #32 CI #113 passed).
 - [x] Implement nested-group and typed repeatable-table authoring/runtime in Draft PR #35 (Core Contracts #435 and Chromium #125 passed; review/integration pending).
-- [x] Implement the first safe declarative rules/calculation engine and PWA authoring/runtime slice in Draft PR #36 (CI and dependency-chain review pending); Template Schema 0.2.0 adds root-level conditions and numeric calculations while 0.1.0 remains unchanged.\n- [ ] Extend rules into nested-group contexts and row-local table formulas; add a visual rule builder and page layouts.
+- [x] Implement the first safe declarative rules/calculation engine and PWA authoring/runtime slice in Draft PR #36 (Core Contracts #470 passed; Chromium #137 in progress; dependency-chain review pending); Template Schema 0.2.0 adds root-level conditions and numeric calculations while 0.1.0 remains unchanged.\n- [ ] Extend rules into nested-group contexts and row-local table formulas; add a visual rule builder and page layouts.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).
