@@ -24,8 +24,8 @@ This is **not yet a production release**. All open PRs remain Draft and unmerged
 | Backup security | Encrypted envelope, passphrase/recovery-key path and explicit plaintext warning | Implemented/tested; independent security review remains |
 | Backup UX | PWA export, restore preview, explicit confirmation and restore into new workspace | Implemented/tested in Draft stack |
 | First business workflow | Invoice create/save/reopen/revision/workspace isolation/print | Implemented/tested in Draft stack |
-| Template designer | Draft/save/reopen/publish/fill; Persian/English labels; select/multi-select | Implemented/tested in Draft stack; nested groups/tables tracked by FORM-61 |
-| Nested groups and repeatable tables | Schema and record-validation shapes exist; editor/runtime integration and browser acceptance are pending | Planned; FORM-61 created
+| Template designer | Draft/save/reopen/publish/fill; Persian/English labels; scalar and choice fields | Implemented in Draft stack; nested groups/tables are in PR #35 |
+| Nested groups and repeatable tables | Recursive editor/runtime, single/repeatable groups, typed rows and structured record collection | Implemented in Draft PR #35; Core Contracts run #435 passed; Chromium acceptance pending in run #125
 | General page-layout designer | Flow/Positioned model foundations only | Not implemented |
 | PDF production engine | First print/Save-as-PDF path exists; production renderer not selected | Release gate open |
 | Desktop | Tauri/SQLite candidate only | Not implemented |
@@ -76,7 +76,7 @@ Do not merge PR #32 alone or reorder stacked PRs without first reviewing the dep
 ## Immediate next actions
 
 1. Review PR #31/#32 as one template-designer increment and preserve their stacked dependency.
-2. Implement [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61): nested/repeating groups and table fields with runtime, persistence and real-browser acceptance tests.
+2. Complete Chromium acceptance and review [PR #35](https://github.com/payamsystems/FormStudio/pull/35) for [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61); keep it stacked on PR #32.
 3. Add restricted deterministic rules and calculations; no arbitrary script evaluation.
 4. Reconcile Jira stories against actual PRs and acceptance criteria; only move issues to Done after evidence and review.
 5. Update Confluence Project Hub and detailed page status headers to reference this reconciliation.
