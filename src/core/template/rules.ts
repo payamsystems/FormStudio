@@ -63,7 +63,7 @@ function walkCalculation(expression: CalculationExpression, visit: (fieldId: str
 
 export function validateTemplateRules(definition: TemplateDefinition): readonly RuleValidationIssue[] {
   const issues: RuleValidationIssue[] = [];
-  const fields = collectFields(definition.fields);
+  const fields = new Map(definition.fields.map((field) => [field.id, field]));
   const calculations = new Map<string, CalculationExpression>();
 
   const validateCondition = (expression: ConditionExpression | undefined, path: string): void => {
@@ -111,9 +111,13 @@ export function validateTemplateRules(definition: TemplateDefinition): readonly 
   const visit = (items: readonly TemplateField[], path: string): void => {
     items.forEach((field, index) => {
       const fieldPath = `${path}/${index}`;
-      validateCondition(field.visibleWhen, fieldPath + "/visibleWhen");
-      validateCondition(field.requiredWhen, fieldPath + "/requiredWhen");
-      validateCalculation(field, fieldPath + "/calculation");
+      if (path !== "/fields" && (field.visibleWhen || field.requiredWhen || field.calculation)) {
+        issues.push({ path: fieldPath, message: "Schema 0.1.0 rules and calculations currently target top-level fields only." });
+      } else {
+        validateCondition(field.visibleWhen, fieldPath + "/visibleWhen");
+        validateCondition(field.requiredWhen, fieldPath + "/requiredWhen");
+        validateCalculation(field, fieldPath + "/calculation");
+      }
       if (field.type === "group") visit(field.fields ?? [], fieldPath + "/fields");
     });
   };
