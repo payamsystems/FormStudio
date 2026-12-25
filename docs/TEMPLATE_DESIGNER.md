@@ -1,6 +1,6 @@
 # Template Designer and Runtime | طراح قالب و فرم
 
-**Status:** The bilingual template designer/runtime includes scalar, choice, nested-group and repeatable-table authoring plus the first declarative conditional-rule/calculation slice in Draft PR #36. Rule engine and browser validation are pending CI; PR #36 is stacked on PR #35 and remains Draft/unmerged.
+**Status:** The bilingual template designer/runtime includes scalar, choice, nested-group and repeatable-table authoring plus declarative conditional rules and calculations in Draft PR #36. Core Contracts run #470 passed; Chromium Browser Validation run #137 is in progress. PR #36 is stacked on PR #35 and remains Draft/unmerged.
 
 ## User flow
 
