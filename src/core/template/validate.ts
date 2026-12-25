@@ -1,7 +1,8 @@
 import Ajv2020 from "ajv/dist/2020.js";
 import type { AnySchema } from "ajv";
 import schema from "../../../schemas/template-schema/0.1.0.schema.json" with { type: "json" };
-import type { TemplateDefinition, TemplateField } from "./types.ts";\nimport { validateTemplateRules } from "./rules.ts";
+import type { TemplateDefinition, TemplateField } from "./types.ts";
+import { validateTemplateRules } from "./rules.ts";
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
 const validateSchema = ajv.compile(schema as AnySchema);
