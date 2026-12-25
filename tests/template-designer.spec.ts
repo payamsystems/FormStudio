@@ -66,7 +66,7 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator("#template-add-field").click();
   let group = page.locator("#template-field-list > .template-field-row").nth(1);
   await group.locator("[data-field-type]").selectOption("group");
-  group = page.locator(".template-field-row").nth(1);
+  group = page.locator("#template-field-list > .template-field-row").nth(1);
   await group.locator(':scope > .template-field-config > label > [data-label="fa-IR"]').fill("اعضای خانواده");
   await group.locator(':scope > .template-field-config > label > [data-label="en-US"]').fill("Family members");
   await group.locator("[data-repeatable]").check();
@@ -89,7 +89,7 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator("#template-add-field").click();
   let table = page.locator("#template-field-list > .template-field-row").nth(2);
   await table.locator("[data-field-type]").selectOption("table");
-  table = page.locator(".template-field-row").nth(2);
+  table = page.locator("#template-field-list > .template-field-row").nth(2);
   await table.locator(':scope > .template-field-config > label > [data-label="fa-IR"]').fill("اقلام");
   await table.locator(':scope > .template-field-config > label > [data-label="en-US"]').fill("Items");
   await table.locator("[data-table-columns]").fill("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
