@@ -49,7 +49,7 @@ Persian and English labels are first-class. Field IDs are generated once and rem
 - Calculations are evaluated deterministically in the core; division by zero or missing/non-finite operands produce a safe null and a validation/evaluation issue.
 - Circular calculation dependencies, unknown field/table/column references, non-numeric targets and excessive expression complexity are rejected.
 - The evaluator never uses eval, Function, dynamic imports or template-supplied executable code.
-- Schema 0.1.0 supports root-level rule targets/references only. Nested-group rule contexts and row-local table formulas are intentionally deferred.
+- Template Schema 0.2.0 supports root-level rule targets/references only; Schema 0.1.0 remains unchanged and is still validated separately. Nested-group rule contexts and row-local table formulas are intentionally deferred.
 - The authoring UI currently exposes the AST as JSON text so the contract can be tested and evolved before a richer visual rule builder is introduced.
 
 ## Persistence and backup
@@ -62,7 +62,7 @@ Persian and English labels are first-class. Field IDs are generated once and rem
 
 ## Safety and validation
 
-- Template definitions are validated against the existing versioned declarative schema before save and publish.
+- Template definitions are validated against their exact versioned schema before save and publish (0.1.0 remains unchanged; 0.2.0 adds declarative expressions).
 - The runtime only renders supported data types and evaluates the allow-listed declarative AST; no arbitrary script, eval, Function or executable extension is accepted.
 - Record data is validated by the core against the exact published TemplateVersion before persistence.
 - Repository contracts enforce one draft per template per workspace and prevent draft identity changes.
