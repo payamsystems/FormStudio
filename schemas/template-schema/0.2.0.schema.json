@@ -456,10 +456,16 @@
               "$ref": "#/$defs/id"
             },
             "value": {
-              "type": [
-                "string",
-                "number",
-                "boolean"
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
               ]
             }
           },
