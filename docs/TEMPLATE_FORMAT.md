@@ -5,7 +5,7 @@
 ## 1. Independent version dimensions
 
 FormStudio keeps four independent version numbers:
-- Template schema version describes the structure and meaning of a template definition (currently 0.1.0).
+- Template schema version describes the structure and meaning of a template definition (0.1.0 baseline; 0.2.0 adds declarative rules/calculations).
 - Template version is the semantic version of one template identity (for example 1.2.0).
 - Package format version describes the portable .fspkg container and manifest contract (currently 0.1.0).
 - Application version is independent of all three.
@@ -20,7 +20,7 @@ Publisher/author text is descriptive metadata, not proof of identity. Signing an
 
 ## 3. Template definition
 
-The initial schema is schemas/template-schema/0.1.0.schema.json (JSON Schema Draft 2020-12). The definition is data-only and includes stable template ID and semantic version; default and supported BCP 47 locales; localized metadata; stable field IDs, localized labels/help text and required/default/constraint metadata; text, textarea, integer, decimal, boolean, date, time, date-time, select, multi-select, signature, image, file, group and table field types; nested groups and repeatable groups/tables.
+Schema 0.1.0 is preserved at schemas/template-schema/0.1.0.schema.json; Schema 0.2.0 is defined at schemas/template-schema/0.2.0.schema.json (JSON Schema Draft 2020-12). Validators select the exact schema from the definition's schemaVersion; 0.1.0 is not silently reinterpreted as 0.2.0. The definition is data-only and includes stable template ID and semantic version; default and supported BCP 47 locales; localized metadata; stable field IDs, localized labels/help text and required/default/constraint metadata; text, textarea, integer, decimal, boolean, date, time, date-time, select, multi-select, signature, image, file, group and table field types; nested groups and repeatable groups/tables.
 
 Stable IDs are data identity. Labels, translated strings and layout positions are presentation. Renaming a label must not change stored field identity.
 
@@ -45,7 +45,7 @@ A published version carries a SHA-256 fingerprint. The core depends on a fingerp
 
 ## 6. Safe package boundary
 
-Templates remain data-only. Arbitrary JavaScript, WASM, SQL, shell commands, event handlers or dynamically loaded code are prohibited. The initial schema rejects unknown properties. Future rules must be a restricted, typed, deterministic expression language with bounded evaluation cost.
+Templates remain data-only. Arbitrary JavaScript, WASM, SQL, shell commands, event handlers or dynamically loaded code are prohibited. The initial schema rejects unknown properties. Schema 0.2.0 adds a restricted, typed, deterministic expression AST with bounded evaluation cost. Conditions support comparisons, contains, empty checks and compound boolean logic; calculations support arithmetic, numeric field references, table-column sums and row counts. The first implementation targets top-level fields only. No eval/Function or executable template code is permitted.
 
 Before package import is production-ready, the importer must reject path traversal, duplicate/ambiguous paths, unsupported archive features, symlinks, decompression bombs, oversized assets, undeclared files and checksum mismatches. JSON Schema validation alone is not a complete archive-security boundary.
 
@@ -57,9 +57,9 @@ Before package import is production-ready, the importer must reject path travers
 - Full constraints/default-value semantics and decimal precision.
 - Trust/signature and publisher identity model.
 - Asset licensing and redistribution evidence.
-- Layout binding and declarative rules schema.
+- Nested-context rules, row-local formulas, visual rule builder and layout binding.
 - Draft editing/history persistence strategy.
 
 ## 8. Validation approach
 
-Ajv 8.17.1 with the dedicated Draft 2020-12 implementation compiles the schemas in strict mode. Focused tests cover bilingual definitions, nested/repeatable structures, stable-ID uniqueness, rejection of unknown executable properties, immutable publication, and version monotonicity. The focused CI workflow runs the template suite alongside existing model/workspace checks.
+Ajv 8.17.1 with the dedicated Draft 2020-12 implementation compiles the schemas in strict mode. Focused tests cover bilingual definitions, nested/repeatable structures, stable-ID uniqueness, rejection of unknown executable properties, schema-version compatibility, condition evaluation, arithmetic/table aggregates, invalid references, cycle detection, immutable publication and version monotonicity. The focused CI workflow runs the template suite alongside existing model/workspace checks.
