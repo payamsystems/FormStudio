@@ -96,3 +96,27 @@ test("rejects non-numeric calculation targets and invalid rule schema", () => {
   assert.equal(validateTemplateDefinition(definition).valid, false);
   assert.ok(validateTemplateRules(definition).some((issue) => /integer or decimal/u.test(issue.message)));
 });
+
+
+test("rejects condition operators and values incompatible with referenced field types", () => {
+  const definition = base();
+  definition.fields[1].visibleWhen = { op: "greaterThan", fieldId: "kind", value: 1 };
+  let issues = validateTemplateRules(definition);
+  assert.ok(issues.some((issue) => /numeric comparison conditions require/u.test(issue.message)));
+
+  definition.fields[1].visibleWhen = { op: "contains", fieldId: "quantity", value: "2" };
+  issues = validateTemplateRules(definition);
+  assert.ok(issues.some((issue) => /contains conditions require/u.test(issue.message)));
+
+  definition.fields[1].visibleWhen = { op: "equals", fieldId: "quantity", value: "2" };
+  issues = validateTemplateRules(definition);
+  assert.ok(issues.some((issue) => /equality conditions must use/u.test(issue.message)));
+});
+
+test("numeric comparisons do not coerce missing or non-numeric runtime values to zero", () => {
+  const definition = base();
+  definition.fields[1].visibleWhen = { op: "greaterThan", fieldId: "quantity", value: -1 };
+  assert.equal(evaluateTemplateRules(definition, {}).visibleFieldIds.has("companyName"), false);
+  assert.equal(evaluateTemplateRules(definition, { quantity: "0" }).visibleFieldIds.has("companyName"), false);
+  assert.equal(evaluateTemplateRules(definition, { quantity: 0 }).visibleFieldIds.has("companyName"), true);
+});
