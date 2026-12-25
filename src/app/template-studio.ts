@@ -537,7 +537,7 @@ export async function renderTemplateStudio(
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (!form.reportValidity()) return;
-      const data = collectRuntimeFields(definition.fields, form);
+      const data = collectRuntimeFields(definition.fields, form.querySelector<HTMLElement>(".template-runtime-fields")!);
       try {
         await createRecord({ workspaceId: workspace.id, templateVersion: activeVersion!, data }, {
           clock: options.clock, idGenerator: options.idGenerator, repository: storage.records,
