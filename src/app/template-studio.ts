@@ -94,7 +94,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     ? '<div class="template-nested-fields" data-nested-fields>' + nestedFields.map((child, childIndex) => renderFieldRow(child, childIndex, labels)).join("")
       + '</div><button type="button" class="button button-secondary" data-add-nested-field>' + labels.addNested + '</button>'
     : "";
-  const defaultColumns = [{ id: field.id + ".column_1", label: { "fa-IR": "شرح", "en-US": "Description" }, valueType: "text" as const }];
+  const defaultColumns: NonNullable<TemplateField["columns"]> = [{ id: field.id + ".column_1", label: { "fa-IR": "شرح", "en-US": "Description" }, valueType: "text" }];
   const columns = field.type === "table"
     ? '<label class="template-choice-options"><span>' + labels.columns + '</span><textarea data-table-columns rows="3" maxlength="4000">'
       + safe((field.columns?.length ? field.columns : defaultColumns).map((column) =>
