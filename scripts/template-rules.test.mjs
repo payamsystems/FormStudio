@@ -102,15 +102,15 @@ test("rejects condition operators and values incompatible with referenced field 
   const definition = base();
   definition.fields[1].visibleWhen = { op: "greaterThan", fieldId: "kind", value: 1 };
   let issues = validateTemplateRules(definition);
-  assert.ok(issues.some((issue) => /numeric comparison conditions require/u.test(issue.message)));
+  assert.ok(issues.some((issue) => /numeric comparison conditions require/iu.test(issue.message)));
 
   definition.fields[1].visibleWhen = { op: "contains", fieldId: "quantity", value: "2" };
   issues = validateTemplateRules(definition);
-  assert.ok(issues.some((issue) => /contains conditions require/u.test(issue.message)));
+  assert.ok(issues.some((issue) => /contains conditions require/iu.test(issue.message)));
 
   definition.fields[1].visibleWhen = { op: "equals", fieldId: "quantity", value: "2" };
   issues = validateTemplateRules(definition);
-  assert.ok(issues.some((issue) => /equality conditions must use/u.test(issue.message)));
+  assert.ok(issues.some((issue) => /equality conditions must use/iu.test(issue.message)));
 });
 
 test("numeric comparisons do not coerce missing or non-numeric runtime values to zero", () => {
