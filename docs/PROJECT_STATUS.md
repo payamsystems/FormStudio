@@ -43,7 +43,7 @@ This result validates the tested PR head and covered workflows; it is not cross-
 
 ## Pull request inventory
 
-At reconciliation time, GitHub reports 30 open PRs, all Draft and unmerged.
+At initial reconciliation, GitHub reported 30 open PRs (#1–#32 excluding no numbers? #1–#32 with #30 absent), all Draft and unmerged. This reconciliation itself is PR #33, also Draft/open/unmerged.
 
 - PRs #1–#13: early vertical-slice, rendering, pagination, research and diagnostic work. PR #7 benchmark POC is explicitly not on the active implementation path.
 - PR #14 and #16–#32: core implementation and PWA workflow stack, with many PRs stacked on prior feature branches.
@@ -80,6 +80,7 @@ Do not merge PR #32 alone or reorder stacked PRs without first reviewing the dep
 4. Reconcile Jira stories against actual PRs and acceptance criteria; only move issues to Done after evidence and review.
 5. Update Confluence Project Hub and detailed page status headers to reference this reconciliation.
 6. Decide the integration/merge sequence only after explicit user approval.
+7. Review PR #33 (this roadmap/status reconciliation) and keep it unmerged until explicitly approved.
 7. Continue page-layout designer, PDF semantic RTL gate and desktop adapter in the roadmap order.
 
 ## Governance
