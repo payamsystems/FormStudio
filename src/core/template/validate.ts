@@ -17,6 +17,41 @@ export interface TemplateValidationResult {
 }
 
 export function validateTemplateDefinition(value: unknown): TemplateValidationResult {
+  // Bound recursive authoring structures before Ajv traverses the recursive schema.
+  const complexityIssues: TemplateValidationIssue[] = [];
+  let fieldCount = 0;
+  let columnCount = 0;
+  const inspect = (fields: unknown, depth: number, path: string): void => {
+    if (!Array.isArray(fields)) return;
+    if (depth > 8) {
+      complexityIssues.push({ path, message: "Template groups cannot be nested more than 8 levels." });
+      return;
+    }
+    for (const [index, candidate] of fields.entries()) {
+      fieldCount += 1;
+      const fieldPath = path + "/" + index;
+      if (fieldCount > 250) {
+        complexityIssues.push({ path: fieldPath, message: "A template cannot contain more than 250 fields." });
+        return;
+      }
+      if (candidate === null || typeof candidate !== "object" || Array.isArray(candidate)) continue;
+      const field = candidate as Record<string, unknown>;
+      if (Array.isArray(field.columns)) {
+        columnCount += field.columns.length;
+        if (columnCount > 500) {
+          complexityIssues.push({ path: fieldPath + "/columns", message: "A template cannot contain more than 500 table columns." });
+          return;
+        }
+      }
+      if (field.type === "group") inspect(field.fields, depth + 1, fieldPath + "/fields");
+      if (complexityIssues.length) return;
+    }
+  };
+  if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+    inspect((value as Record<string, unknown>).fields, 1, "/fields");
+  }
+  if (complexityIssues.length) return { valid: false, issues: complexityIssues };
+
   if (!validateSchema(value)) {
     return {
       valid: false,

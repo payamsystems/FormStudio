@@ -24,7 +24,7 @@ const text = {
     fieldType: "نوع داده", required: "الزامی", remove: "حذف", up: "بالا", down: "پایین",
     save: "ذخیره پیش‌نویس", publish: "انتشار نسخه", fillNow: "ذخیره و تکمیل فرم",
     text: "متن کوتاه", textarea: "متن بلند", integer: "عدد صحیح", decimal: "عدد اعشاری",
-    date: "تاریخ", boolean: "بله / خیر", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
+    date: "تاریخ", boolean: "بله / خیر", group: "گروه فیلدها", table: "جدول تکرارشونده", addNested: "افزودن فیلد داخلی", columns: "ستون‌ها (شناسه|فارسی|English|نوع|اختیاری: required)", repeatable: "تکرارشونده", addEntry: "افزودن ردیف", removeEntry: "حذف ردیف", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
     published: "نسخه قالب منتشر شد.", fillTitle: "تکمیل فرم", submit: "ذخیره سند",
     recordSaved: "سند با موفقیت ذخیره شد.", noFields: "حداقل یک فیلد لازم است.",
     noPublished: "هنوز منتشر نشده", publishedVersion: "آخرین نسخه منتشرشده",
@@ -38,7 +38,7 @@ const text = {
     fieldType: "Data type", required: "Required", remove: "Remove", up: "Move up", down: "Move down",
     save: "Save draft", publish: "Publish version", fillNow: "Save and fill form",
     text: "Short text", textarea: "Long text", integer: "Integer", decimal: "Decimal",
-    date: "Date", boolean: "Yes / No", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
+    date: "Date", boolean: "Yes / No", group: "Field group", table: "Repeating table", addNested: "Add nested field", columns: "Columns (id|Persian|English|type|optional: required)", repeatable: "Repeatable", addEntry: "Add row", removeEntry: "Remove row", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
     published: "Template version published.", fillTitle: "Fill form", submit: "Save document",
     recordSaved: "Document saved successfully.", noFields: "At least one field is required.",
     noPublished: "Not published", publishedVersion: "Latest published version",
@@ -46,8 +46,7 @@ const text = {
   },
 } as const;
 
-const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean", "select", "multiSelect"] as const;
-type SimpleFieldType = typeof fieldTypes[number];
+const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean", "select", "multiSelect", "group", "table"] as const;
 
 function safe(value: unknown): string {
   return String(value ?? "").replace(/[&<>"']/g, (char) => ({
@@ -85,6 +84,27 @@ type StudioLabels = typeof text.fa | typeof text.en;
 function renderFieldRow(field: TemplateField, index: number, labels: StudioLabels): string {
   const options = fieldTypes.map((type) =>
     '<option value="' + type + '"' + (field.type === type ? " selected" : "") + ">" + labels[type] + "</option>").join("");
+  const nestedFields = field.type === "group"
+    ? (field.fields?.length ? field.fields : [{
+      id: field.id + ".field_1", type: "text" as const,
+      label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+    }])
+    : [];
+  const nested = field.type === "group"
+    ? '<div class="template-nested-fields" data-nested-fields>' + nestedFields.map((child, childIndex) => renderFieldRow(child, childIndex, labels)).join("")
+      + '</div><button type="button" class="button button-secondary" data-add-nested-field>' + labels.addNested + '</button>'
+    : "";
+  const defaultColumns: NonNullable<TemplateField["columns"]> = [{ id: field.id + ".column_1", label: { "fa-IR": "شرح", "en-US": "Description" }, valueType: "text" }];
+  const columns = field.type === "table"
+    ? '<label class="template-choice-options"><span>' + labels.columns + '</span><textarea data-table-columns rows="3" maxlength="4000">'
+      + safe((field.columns?.length ? field.columns : defaultColumns).map((column) =>
+        column.id + "|" + (column.label["fa-IR"] ?? "") + "|" + (column.label["en-US"] ?? "") + "|" + column.valueType + (column.required ? "|required" : "")
+      ).join("\n")) + '</textarea></label>'
+    : "";
+  const repeatable = field.type === "group" || field.type === "table"
+    ? '<label class="template-required"><input data-repeatable type="checkbox"' + ((field.type === "table" || field.repeatable) ? " checked" : "")
+      + (field.type === "table" ? " disabled" : "") + ' /><span>' + labels.repeatable + '</span></label>'
+    : "";
   return '<article class="template-field-row" data-field-id="' + safe(field.id) + '" data-testid="template-field">'
     + '<div class="template-field-index">' + (index + 1) + "</div>"
     + '<div class="template-field-config">'
@@ -92,6 +112,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     + '<label><span>' + labels.fieldLabelEn + '</span><input data-label="en-US" maxlength="120" value="' + safe(localized(field.label, "en")) + '" required /></label>'
     + '<label><span>' + labels.fieldType + '</span><select data-field-type>' + options + "</select></label>"
     + ((field.type === "select" || field.type === "multiSelect") ? '<label class="template-choice-options"><span>' + labels.choiceOptions + '</span><textarea data-choice-options rows="3" maxlength="4000">' + safe((field.options ?? []).map((option) => option.value + "|" + (option.label["fa-IR"] ?? "") + "|" + (option.label["en-US"] ?? "")).join("\n")) + '</textarea></label>' : "")
+    + columns + repeatable + nested
     + '<label class="template-required"><input data-required type="checkbox"' + (field.required ? " checked" : "") + ' /><span>' + labels.required + "</span></label>"
     + "</div><div class=\"template-field-actions\">"
     + '<button type="button" class="button button-quiet" data-move="-1" aria-label="' + labels.up + '">↑</button>'
@@ -123,24 +144,55 @@ export async function renderTemplateStudio(
     const nameEn = root.querySelector<HTMLInputElement>("#template-name-en")!.value.trim();
     const descriptionFa = root.querySelector<HTMLInputElement>("#template-description-fa")!.value.trim();
     const descriptionEn = root.querySelector<HTMLInputElement>("#template-description-en")!.value.trim();
-    const fields = [...root.querySelectorAll<HTMLElement>(".template-field-row")].map((row): TemplateField => {
-      const id = row.dataset.fieldId!;
-      const type = row.querySelector<HTMLSelectElement>("[data-field-type]")!.value as SimpleFieldType;
-      const fa = row.querySelector<HTMLInputElement>('[data-label="fa-IR"]')!.value.trim();
-      const en = row.querySelector<HTMLInputElement>('[data-label="en-US"]')!.value.trim();
-      const required = row.querySelector<HTMLInputElement>("[data-required]")!.checked;
-      const optionText = row.querySelector<HTMLTextAreaElement>("[data-choice-options]")?.value ?? "";
-      const parsedOptions = (type === "select" || type === "multiSelect") ? (optionText || "option_1|گزینه ۱|Option 1").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
-        const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
-        if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
-        return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
-      }) : undefined;
-      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}), ...(parsedOptions ? { options: parsedOptions } : {}) };
-    });
+
+    const readFields = (container: ParentNode): TemplateField[] =>
+      [...container.querySelectorAll<HTMLElement>(":scope > .template-field-row")].map((row): TemplateField => {
+        const id = row.dataset.fieldId!;
+        const type = row.querySelector<HTMLSelectElement>(":scope > .template-field-config [data-field-type]")!.value as TemplateField["type"];
+        const config = row.querySelector<HTMLElement>(":scope > .template-field-config")!;
+        const fa = config.querySelector<HTMLInputElement>(':scope > label > [data-label="fa-IR"]')!.value.trim();
+        const en = config.querySelector<HTMLInputElement>(':scope > label > [data-label="en-US"]')!.value.trim();
+        const required = config.querySelector<HTMLInputElement>(":scope > label > [data-required]")!.checked;
+        const base = { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}) };
+
+        if (type === "group") {
+          const nestedContainer = config.querySelector<HTMLElement>(":scope > [data-nested-fields]");
+          const fields = nestedContainer ? readFields(nestedContainer) : [{
+            id: id + ".field_1", type: "text" as const,
+            label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+          }];
+          if (!fields.length) throw new Error(options.locale === "fa" ? "هر گروه باید دست‌کم یک فیلد داشته باشد." : "Every group must contain at least one field.");
+          return { ...base, type, fields, repeatable: config.querySelector<HTMLInputElement>(":scope > label > [data-repeatable]")?.checked ?? false };
+        }
+        if (type === "table") {
+          const raw = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-table-columns]")?.value.trim() || (id + ".column_1|شرح|Description|text");
+          const columns = raw.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+            const [columnId, faLabel, enLabel, valueType, requiredFlag] = line.split("|").map((part) => part.trim());
+            if (!columnId || !faLabel || !enLabel || !valueType || !["text", "integer", "decimal", "date", "boolean"].includes(valueType)) {
+              throw new Error(options.locale === "fa" ? "هر ستون به شناسه، عنوان فارسی و انگلیسی و نوع معتبر نیاز دارد." : "Each column needs an ID, both labels and a supported type.");
+            }
+            return { id: columnId, label: { "fa-IR": faLabel, "en-US": enLabel }, valueType: valueType as "text" | "integer" | "decimal" | "date" | "boolean", ...(requiredFlag === "required" ? { required: true } : {}) };
+          });
+          if (!columns.length) throw new Error(options.locale === "fa" ? "جدول باید دست‌کم یک ستون داشته باشد." : "A table must contain at least one column.");
+          return { ...base, type, columns, repeatable: true };
+        }
+        if (type === "select" || type === "multiSelect") {
+          const optionText = config.querySelector<HTMLTextAreaElement>(":scope > label > [data-choice-options]")?.value ?? "";
+          const parsedOptions = (optionText || "option_1|گزینه ۱|Option 1").split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+            const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
+            if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
+            return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
+          });
+          return { ...base, type, options: parsedOptions };
+        }
+        return base;
+      });
+
+    const list = root.querySelector<HTMLElement>("#template-field-list")!;
     const definition: TemplateDefinition = {
       ...selectedDraft.definition,
       metadata: { name: { "fa-IR": nameFa, "en-US": nameEn }, description: { "fa-IR": descriptionFa, "en-US": descriptionEn } },
-      fields,
+      fields: readFields(list),
     };
     return { ...selectedDraft, definition, updatedAt: stamp() };
   };
@@ -276,67 +328,223 @@ export async function renderTemplateStudio(
       const row = target.closest<HTMLElement>(".template-field-row");
       if (!row) return;
       const draft = readEditorDraft();
-      const fields = [...draft.definition.fields];
-      const index = fields.findIndex((field) => field.id === row.dataset.fieldId);
-      if (target.closest("[data-remove-field]")) {
-        if (fields.length <= 1) { notice = labels.noFields; await renderEditor(); return; }
-        fields.splice(index, 1);
-      } else {
-        const move = Number(target.closest<HTMLButtonElement>("[data-move]")?.dataset.move ?? 0);
-        const next = index + move;
-        if (!move || next < 0 || next >= fields.length) return;
-        [fields[index], fields[next]] = [fields[next], fields[index]];
+      const targetId = row.dataset.fieldId!;
+      const action = target.closest("[data-add-nested-field]") ? "add"
+        : target.closest("[data-remove-field]") ? "remove"
+        : target.closest("[data-move]") ? "move" : "";
+      if (!action) return;
+      let blocked = false;
+      const update = (fields: readonly TemplateField[]): TemplateField[] => {
+        const nextFields = [...fields];
+        const index = nextFields.findIndex((field) => field.id === targetId);
+        if (index >= 0) {
+          const field = nextFields[index];
+          if (action === "add") {
+            if (field.type !== "group") return nextFields;
+            const childId = field.id + ".field_" + options.idGenerator.next().replace(/-/gu, "");
+            nextFields[index] = { ...field, fields: [...(field.fields ?? []), {
+              id: childId, type: "text", label: { "fa-IR": "فیلد داخلی", "en-US": "Nested field" },
+            }] };
+            return nextFields;
+          }
+          if (action === "remove") {
+            if (nextFields.length <= 1) { blocked = true; return nextFields; }
+            nextFields.splice(index, 1);
+            return nextFields;
+          }
+          const move = Number(target.closest<HTMLButtonElement>("[data-move]")?.dataset.move ?? 0);
+          const destination = index + move;
+          if (destination >= 0 && destination < nextFields.length) {
+            [nextFields[index], nextFields[destination]] = [nextFields[destination], nextFields[index]];
+          }
+          return nextFields;
+        }
+        return nextFields.map((field) => field.type === "group" && field.fields
+          ? { ...field, fields: update(field.fields) } : field);
+      };
+      const fields = update(draft.definition.fields);
+      if (blocked) {
+        notice = labels.noFields;
+        await renderEditor();
+        return;
       }
       selectedDraft = { ...draft, definition: { ...draft.definition, fields } };
       await renderEditor();
-    });
+    });;
   };
 
   const renderFill = async (): Promise<void> => {
     if (!activeVersion) return renderList();
-    const fields = activeVersion.definition.fields.map((field) => {
-      const label = localized(field.label, options.locale) || field.id;
-      if (field.type === "boolean") {
-        return '<label class="template-runtime-checkbox"><input type="checkbox" data-runtime-field="' + safe(field.id) + '" /><span>' + safe(label) + "</span></label>";
+    const definition = activeVersion.definition;
+
+    function renderGroupEntry(field: TemplateField): string {
+      return '<fieldset class="template-runtime-group-entry" data-group-entry><legend>'
+        + safe(localized(field.label, options.locale) || field.id) + '</legend>'
+        + '<div data-runtime-children>' + renderRuntimeFields(field.fields ?? []) + '</div>'
+        + '<button type="button" class="button button-quiet" data-remove-group-entry>' + labels.removeEntry + '</button></fieldset>';
+    }
+
+    function renderTableRow(field: TemplateField): string {
+      const cells = (field.columns ?? []).map((column) => {
+        const inputType = column.valueType === "date" ? "date" : column.valueType === "integer" || column.valueType === "decimal" ? "number" : column.valueType === "boolean" ? "checkbox" : "text";
+        const step = column.valueType === "integer" ? ' step="1"' : column.valueType === "decimal" ? ' step="any"' : "";
+        const input = '<input data-runtime-column="' + safe(column.id) + '" type="' + inputType + '"' + step + (column.required && column.valueType !== "boolean" ? " required" : "") + ' />';
+        return '<td>' + input + '</td>';
+      }).join("");
+      return '<tr data-table-row>' + cells + '<td><button type="button" class="button button-quiet" data-remove-table-row aria-label="' + labels.removeEntry + '">×</button></td></tr>';
+    }
+
+    function renderRuntimeFields(fields: readonly TemplateField[]): string {
+      return fields.map((field) => {
+        const label = localized(field.label, options.locale) || field.id;
+        if (field.type === "group") {
+          if (field.repeatable) {
+            return '<section class="template-runtime-group" data-runtime-repeatable="' + safe(field.id) + '"><h3>' + safe(label) + '</h3>'
+              + '<div data-group-entries>' + renderGroupEntry(field) + '</div>'
+              + '<button type="button" class="button button-secondary" data-add-group="' + safe(field.id) + '">' + labels.addEntry + '</button></section>';
+          }
+          return '<fieldset class="template-runtime-group" data-runtime-group="' + safe(field.id) + '"><legend>' + safe(label) + '</legend>'
+            + '<div data-runtime-children>' + renderRuntimeFields(field.fields ?? []) + '</div></fieldset>';
+        }
+        if (field.type === "table") {
+          const headings = (field.columns ?? []).map((column) => '<th>' + safe(localized(column.label, options.locale) || column.id) + '</th>').join("");
+          return '<section class="template-runtime-table" data-runtime-table="' + safe(field.id) + '"><h3>' + safe(label) + '</h3>'
+            + '<div class="template-table-scroll"><table><thead><tr>' + headings + '<th></th></tr></thead>'
+            + '<tbody data-table-rows>' + renderTableRow(field) + '</tbody></table></div>'
+            + '<button type="button" class="button button-secondary" data-add-table-row="' + safe(field.id) + '">' + labels.addEntry + '</button></section>';
+        }
+        if (field.type === "boolean") {
+          return '<label class="template-runtime-checkbox" data-runtime-scalar="' + safe(field.id) + '"><input type="checkbox" data-runtime-field="' + safe(field.id) + '" /><span>' + safe(label) + '</span></label>';
+        }
+        if (field.type === "select" || field.type === "multiSelect") {
+          const choices = (field.options ?? []).map((option) => '<option value="' + safe(option.value) + '">' + safe(localized(option.label, options.locale)) + '</option>').join("");
+          return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><select data-runtime-field="' + safe(field.id) + '" '
+            + (field.type === "multiSelect" ? "multiple " : "") + (field.required ? "required" : "") + '>' + choices + '</select></label>';
+        }
+        if (field.type === "textarea") {
+          return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><textarea data-runtime-field="' + safe(field.id) + '" maxlength="5000" '
+            + (field.required ? "required" : "") + '></textarea></label>';
+        }
+        const type = field.type === "date" ? "date" : field.type === "time" ? "time" : field.type === "dateTime" ? "datetime-local"
+          : field.type === "integer" || field.type === "decimal" ? "number" : "text";
+        const step = field.type === "integer" ? ' step="1"' : field.type === "decimal" ? ' step="any"' : "";
+        const min = field.constraints?.minimum === undefined ? "" : ' min="' + safe(field.constraints.minimum) + '"';
+        const max = field.constraints?.maximum === undefined ? "" : ' max="' + safe(field.constraints.maximum) + '"';
+        const minLength = field.constraints?.minLength === undefined ? "" : ' minlength="' + safe(field.constraints.minLength) + '"';
+        const maxLength = field.constraints?.maxLength === undefined ? "" : ' maxlength="' + safe(field.constraints.maxLength) + '"';
+        return '<label data-runtime-scalar="' + safe(field.id) + '"><span>' + safe(label) + '</span><input data-runtime-field="' + safe(field.id) + '" type="' + type + '"'
+          + step + min + max + minLength + maxLength + (field.required ? " required" : "") + ' /></label>';
+      }).join("");
+    }
+
+    function findField(fields: readonly TemplateField[], id: string): TemplateField | undefined {
+      for (const field of fields) {
+        if (field.id === id) return field;
+        if (field.type === "group") {
+          const nested = findField(field.fields ?? [], id);
+          if (nested) return nested;
+        }
       }
-      if (field.type === "select" || field.type === "multiSelect") {
-        const choices = (field.options ?? []).map((option) => '<option value="' + safe(option.value) + '">' + safe(localized(option.label, options.locale)) + '</option>').join("");
-        return '<label><span>' + safe(label) + '</span><select data-runtime-field="' + safe(field.id) + '" ' + (field.type === "multiSelect" ? "multiple" : "") + (field.required ? " required" : "") + ">" + choices + "</select></label>";
-      }
-      if (field.type === "textarea") {
-        return '<label><span>' + safe(label) + '</span><textarea data-runtime-field="' + safe(field.id) + '" maxlength="5000" ' + (field.required ? "required" : "") + "></textarea></label>";
-      }
-      const type = field.type === "date" ? "date" : field.type === "integer" || field.type === "decimal" ? "number" : "text";
-      const step = field.type === "integer" ? ' step="1"' : field.type === "decimal" ? ' step="0.01"' : "";
-      return '<label><span>' + safe(label) + '</span><input data-runtime-field="' + safe(field.id) + '" type="' + type + '"' + step + (field.required ? " required" : "") + " /></label>";
-    }).join("");
-    renderShell('<section class="template-runtime-card"><p class="eyebrow">' + labels.fillTitle + '</p><h1>'
-      + safe(localized(activeVersion.definition.metadata?.name, options.locale) || activeVersion.templateId) + "</h1>"
-      + '<p class="template-runtime-version">' + labels.version + " " + safe(activeVersion.version) + "</p>"
-      + '<form id="template-fill-form" data-testid="template-fill-form"><div class="template-runtime-fields">' + fields + "</div>"
-      + '<div class="template-editor-actions"><button class="button button-primary" type="submit">' + labels.submit + "</button>"
-      + '<button id="template-fill-cancel" class="button button-quiet" type="button">' + labels.back + "</button></div></form></section>");
-    root.querySelector("#template-fill-cancel")!.addEventListener("click", () => { void renderList(); });
-    root.querySelector<HTMLFormElement>("#template-fill-form")!.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const form = event.currentTarget as HTMLFormElement;
-      if (!form.reportValidity()) return;
+      return undefined;
+    }
+
+    const collectRuntimeFields = (fields: readonly TemplateField[], container: ParentNode): Record<string, unknown> => {
       const data: Record<string, unknown> = {};
-      for (const field of activeVersion!.definition.fields) {
-        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-runtime-field="' + CSS.escape(field.id) + '"]')!;
+      for (const field of fields) {
+        if (field.type === "group") {
+          if (field.repeatable) {
+            const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-repeatable="' + CSS.escape(field.id) + '"]');
+            const entries = wrapper?.querySelectorAll<HTMLElement>(":scope > [data-group-entries] > [data-group-entry]") ?? [];
+            data[field.id] = [...entries].map((entry) => collectRuntimeFields(field.fields ?? [], entry.querySelector<HTMLElement>(":scope > [data-runtime-children]")!));
+          } else {
+            const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-group="' + CSS.escape(field.id) + '"]');
+            if (wrapper) data[field.id] = collectRuntimeFields(field.fields ?? [], wrapper.querySelector<HTMLElement>(":scope > [data-runtime-children]")!);
+          }
+          continue;
+        }
+        if (field.type === "table") {
+          const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-table="' + CSS.escape(field.id) + '"]');
+          const rows = wrapper?.querySelectorAll<HTMLElement>(":scope > .template-table-scroll > table > tbody > [data-table-row]") ?? [];
+          data[field.id] = [...rows].map((row) => {
+            const cells: Record<string, unknown> = {};
+            for (const column of field.columns ?? []) {
+              const input = row.querySelector<HTMLInputElement>(':scope > td > [data-runtime-column="' + CSS.escape(column.id) + '"]');
+              if (!input) continue;
+              if (column.valueType === "boolean") cells[column.id] = input.checked;
+              else if (input.value !== "") cells[column.id] = column.valueType === "integer" ? Number.parseInt(input.value, 10)
+                : column.valueType === "decimal" ? Number(input.value) : input.value;
+            }
+            return cells;
+          });
+          continue;
+        }
+        const wrapper = container.querySelector<HTMLElement>(':scope > [data-runtime-scalar="' + CSS.escape(field.id) + '"]');
+        const input = wrapper?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(":scope > input, :scope > textarea, :scope > select");
+        if (!input) continue;
         if (field.type === "boolean") data[field.id] = (input as HTMLInputElement).checked;
-        else if (field.type === "select") { const value = (input as HTMLSelectElement).value; if (value !== "") data[field.id] = value; }
+        else if (field.type === "select") { if (input.value !== "") data[field.id] = input.value; }
         else if (field.type === "multiSelect") data[field.id] = [...(input as HTMLSelectElement).selectedOptions].map((option) => option.value);
         else if (input.value !== "") data[field.id] = field.type === "integer" ? Number.parseInt(input.value, 10)
           : field.type === "decimal" ? Number(input.value) : input.value;
       }
+      return data;
+    };
+
+    renderShell('<section class="template-runtime-card"><p class="eyebrow">' + labels.fillTitle + '</p><h1>'
+      + safe(localized(definition.metadata?.name, options.locale) || definition.templateId) + "</h1>"
+      + '<p class="template-runtime-version">' + labels.version + " " + safe(activeVersion.version) + "</p>"
+      + '<form id="template-fill-form" data-testid="template-fill-form"><div class="template-runtime-fields">' + renderRuntimeFields(definition.fields) + "</div>"
+      + '<div class="template-editor-actions"><button class="button button-primary" type="submit">' + labels.submit + "</button>"
+      + '<button id="template-fill-cancel" class="button button-quiet" type="button">' + labels.back + "</button></div></form></section>");
+
+    const form = root.querySelector<HTMLFormElement>("#template-fill-form")!;
+    form.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement;
+      const addGroup = target.closest<HTMLButtonElement>("[data-add-group]");
+      if (addGroup) {
+        const field = findField(definition.fields, addGroup.dataset.addGroup!);
+        const entries = addGroup.parentElement?.querySelector<HTMLElement>(":scope > [data-group-entries]");
+        if (field?.type === "group" && entries) entries.insertAdjacentHTML("beforeend", renderGroupEntry(field));
+        return;
+      }
+      const addTable = target.closest<HTMLButtonElement>("[data-add-table-row]");
+      if (addTable) {
+        const field = findField(definition.fields, addTable.dataset.addTableRow!);
+        const rows = addTable.parentElement?.querySelector<HTMLElement>(":scope > .template-table-scroll > table > tbody");
+        if (field?.type === "table" && rows) rows.insertAdjacentHTML("beforeend", renderTableRow(field));
+        return;
+      }
+      const removeGroup = target.closest("[data-remove-group-entry]");
+      if (removeGroup) {
+        const entry = removeGroup.closest<HTMLElement>("[data-group-entry]");
+        const wrapper = entry?.closest<HTMLElement>("[data-runtime-repeatable]");
+        const group = wrapper ? findField(definition.fields, wrapper.dataset.runtimeRepeatable!) : undefined;
+        const entries = wrapper?.querySelectorAll(":scope > [data-group-entries] > [data-group-entry]");
+        if (entry && entries && (entries.length > 1 || !group?.required)) entry.remove();
+        return;
+      }
+      const removeRow = target.closest("[data-remove-table-row]");
+      if (removeRow) {
+        const row = removeRow.closest("tr[data-table-row]");
+        const table = row?.closest("[data-runtime-table]");
+        const field = table ? findField(definition.fields, (table as HTMLElement).dataset.runtimeTable!) : undefined;
+        const tbody = row?.parentElement;
+        if (row && tbody && (tbody.children.length > 1 || !field?.required)) row.remove();
+      }
+    });
+
+    root.querySelector("#template-fill-cancel")!.addEventListener("click", () => { void renderList(); });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const data = collectRuntimeFields(definition.fields, form.querySelector<HTMLElement>(".template-runtime-fields")!);
       try {
         await createRecord({ workspaceId: workspace.id, templateVersion: activeVersion!, data }, {
           clock: options.clock, idGenerator: options.idGenerator, repository: storage.records,
         });
         notice = labels.recordSaved;
         renderShell('<section class="template-runtime-card"><h1>' + labels.recordSaved + '</h1><p>'
-          + safe(localized(activeVersion!.definition.metadata?.name, options.locale)) + '</p><button id="template-return" class="button button-primary" type="button">'
+          + safe(localized(definition.metadata?.name, options.locale)) + '</p><button id="template-return" class="button button-primary" type="button">'
           + labels.back + "</button></section>");
         root.querySelector("#template-return")!.addEventListener("click", () => { void renderList(); });
       } catch (error) {

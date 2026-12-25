@@ -112,3 +112,19 @@ test("propagates repository uniqueness/transaction conflicts", async () => {
     /unique version conflict/u,
   );
 });
+
+
+test("rejects recursive group nesting beyond the supported depth", () => {
+  const value = definition();
+  let nestedFields = [];
+  value.fields = [{ id: "group.level.1", type: "group", label: { "fa-IR": "گروه", "en-US": "Group" }, fields: nestedFields }];
+  for (let depth = 2; depth <= 9; depth += 1) {
+    const child = { id: "group.level." + depth, type: "group", label: { "fa-IR": "گروه", "en-US": "Group" }, fields: [] };
+    nestedFields.push(child);
+    nestedFields = child.fields;
+  }
+  nestedFields.push({ id: "group.leaf", type: "text", label: { "fa-IR": "متن", "en-US": "Text" } });
+  const result = validateTemplateDefinition(value);
+  assert.equal(result.valid, false);
+  assert.match(result.issues[0].message, /8 levels/u);
+});
