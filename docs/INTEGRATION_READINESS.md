@@ -44,7 +44,8 @@ Earlier failed CI runs during this hardening were diagnosed and corrected. The c
 ## Review and mergeability
 
 - GitHub reports PRs #28, #29, #31, #32, #35 and #36 as open, Draft, unmerged and mergeable at the time of this review.
-- No submitted review approvals, inline review threads or PR discussion comments were present on PRs #31, #32, #35 or #36.
+- Posted non-approving COMMENT reviews on PRs #31 (review 6503496712), #32 (6503497017), #35 (6503497312) and #36 (6503497723). These record the dependency/validation review and do not approve merging.
+- No APPROVE reviews or inline review threads are present; human merge approval remains outstanding.
 - The connected GitHub integration could not read branch-protection settings (HTTP 403). Confirm required checks/review rules in GitHub before any merge.
 - The documentation-only PRs #33/#34 are a separate documentation stack, not part of this feature dependency chain.
 - Current `main` head at review time: `b0981666954da77ff1c618c9b019a5fd3fac4ecf`.
