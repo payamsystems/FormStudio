@@ -36,7 +36,7 @@ The following capabilities exist in the active Draft PR stack, not yet on `main`
 - First persistent invoice workflow with local workspace isolation, revision history and browser print/Save-as-PDF path.
 - First bilingual no-code template designer/runtime; PR #32 adds bilingual single- and multi-select options and passed real Chromium validation.
 
-**Important boundary:** all current PRs are open Drafts. The implementation is therefore reviewable but not integrated into `main`. The PWA is the only implemented client path. SQLite/Tauri desktop storage is not implemented. Persian PDF semantic text extraction, search, selection/copy and ZWNJ fidelity remain unresolved release gates; no production PDF renderer is selected.
+**Important boundary:** the feature stack PRs #28/#29/#31/#32/#35/#36 are open Drafts. Their exact branch bases form a coherent ordered chain, but the implementation is not integrated into `main`. The PWA is the only implemented client path. SQLite/Tauri desktop storage is not implemented. Persian PDF semantic text extraction, search, selection/copy and ZWNJ fidelity remain unresolved release gates; no production PDF renderer is selected.
 
 ## Phase 0 — Product definition and architecture baseline
 
