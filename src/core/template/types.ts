@@ -5,6 +5,19 @@ export type TemplateFieldType =
   | "date" | "time" | "dateTime" | "select" | "multiSelect"
   | "signature" | "image" | "file" | "group" | "table";
 
+export type ConditionExpression =
+  | { readonly op: "equals" | "notEquals" | "contains" | "greaterThan" | "greaterThanOrEqual" | "lessThan" | "lessThanOrEqual"; readonly fieldId: string; readonly value: string | number | boolean }
+  | { readonly op: "isEmpty" | "isNotEmpty"; readonly fieldId: string }
+  | { readonly op: "and" | "or"; readonly conditions: readonly ConditionExpression[] }
+  | { readonly op: "not"; readonly condition: ConditionExpression };
+
+export type CalculationExpression =
+  | { readonly op: "literal"; readonly value: number }
+  | { readonly op: "field"; readonly fieldId: string }
+  | { readonly op: "add" | "subtract" | "multiply" | "divide"; readonly left: CalculationExpression; readonly right: CalculationExpression }
+  | { readonly op: "sumTableColumn"; readonly tableId: string; readonly columnId: string }
+  | { readonly op: "countTableRows"; readonly tableId: string };
+
 export interface TemplateField {
   readonly id: string;
   readonly type: TemplateFieldType;
@@ -12,7 +25,7 @@ export interface TemplateField {
   readonly helpText?: Readonly<Record<string, string>>;
   readonly required?: boolean;
   readonly defaultValue?: unknown;
-  readonly constraints?: Readonly<Record<string, unknown>>;
+  readonly constraints?: Readonly<Record<string, unknown>>;\n  readonly visibleWhen?: ConditionExpression;\n  readonly requiredWhen?: ConditionExpression;\n  readonly calculation?: CalculationExpression;
   readonly options?: readonly { readonly value: string; readonly label: Readonly<Record<string, string>> }[];
   readonly repeatable?: boolean;
   readonly fields?: readonly TemplateField[];
