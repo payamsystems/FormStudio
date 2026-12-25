@@ -1,6 +1,6 @@
 # ADR-0013 — Declarative Rules and Calculations
 
-- **Status:** Implemented in Draft PR #36; Core Contracts #470 passed, Chromium Browser Validation #137 is in progress, and dependency-chain review/integration remain pending.
+- **Status:** Implemented in Draft PR #36; Core Contracts #470 and Chromium Browser Validation #137 passed; dependency-chain review/integration remain pending.
 - **Date:** 2026-12-25
 - **Scope:** Template Schema 0.2.0, deterministic form-runtime conditions and numeric calculations.
 
