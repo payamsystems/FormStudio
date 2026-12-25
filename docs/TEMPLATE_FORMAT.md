@@ -1,6 +1,6 @@
 # Template Package and Versioning Format | استاندارد قالب و بسته قالب
 
-**Status:** Implemented draft baseline 0.1.0 for schema and manifest validation. Archive profile, canonical serialization, migration execution, and trust/signature model remain open.
+**Status:** Template schemas 0.1.0 and 0.2.0 and package manifest 0.1.0 are implemented in Draft PRs. Core validation passes on PR #36; Chromium validation is in progress. Archive profile, canonical serialization, migration execution, and trust/signature model remain open.
 
 ## 1. Independent version dimensions
 
