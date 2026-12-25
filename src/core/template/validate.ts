@@ -55,7 +55,8 @@ export function validateTemplateDefinition(value: unknown): TemplateValidationRe
   }
   if (complexityIssues.length) return { valid: false, issues: complexityIssues };
 
-  const schemaVersion = (value as Record<string, unknown>).schemaVersion;
+  const schemaVersion = value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>).schemaVersion : undefined;
   const validateSchema = schemaVersion === "0.1.0" ? validateSchemaV1 : schemaVersion === "0.2.0" ? validateSchemaV2 : undefined;
   if (!validateSchema) return { valid: false, issues: [{ path: "/schemaVersion", message: "Unsupported template schema version." }] };
 
