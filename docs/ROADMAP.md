@@ -34,7 +34,7 @@ The following capabilities exist in the active Draft PR stack, not yet on `main`
 - Shared storage ports and a PWA IndexedDB adapter with real Chromium tests.
 - Workspace-scoped consistent backup snapshot, strict Store-only ZIP package, encrypted backup envelope/recovery-key flow, and PWA backup/restore management UI.
 - First persistent invoice workflow with local workspace isolation, revision history and browser print/Save-as-PDF path.
-- First bilingual no-code template designer/runtime; PR #32 adds bilingual single- and multi-select options and passed real Chromium validation.
+- Bilingual no-code template designer/runtime; PR #32 adds choice fields, PR #35 adds nested/repeatable structures, and PR #36 adds root-level declarative rules/calculations using Template Schema 0.2.0. All current-head Core and Chromium validation pairs passed.
 
 **Important boundary:** the feature stack PRs #28/#29/#31/#32/#35/#36 are open Drafts. Their exact branch bases form a coherent ordered chain, but the implementation is not integrated into `main`. The PWA is the only implemented client path. SQLite/Tauri desktop storage is not implemented. Persian PDF semantic text extraction, search, selection/copy and ZWNJ fidelity remain unresolved release gates; no production PDF renderer is selected.
 
@@ -111,14 +111,12 @@ Completed:
 - PWA backup management UI with encrypted export, recovery key and restore preview/commit.
 
 Remaining:
-1. Complete nested groups and repeatable sections.
-2. Complete repeatable tables, column definitions and row validation.
-3. Add deterministic declarative conditional visibility and calculated fields; no executable expressions.
-4. Add signature, image and file fields with asset lifecycle and validation.
-5. Improve draft history, autosave, conflict handling and cross-tab editing.
-6. Add reusable template import/export and compatibility/migration UX.
-7. Add richer record list, archive, search, filtering, deletion/voiding and attachments.
-8. Add contacts/person records and links to business documents.
+1. Extend declarative rules into nested-group contexts and row-local table formulas; design a visual rule builder.
+2. Add signature, image and file fields with asset lifecycle and validation.
+3. Improve draft history, autosave, conflict handling and cross-tab editing.
+4. Add reusable template import/export and compatibility/migration UX.
+5. Add richer record list, archive, search, filtering, deletion/voiding and attachments.
+6. Add contacts/person records and links to business documents.
 
 **Exit gate:** users can design, publish, fill, edit, search, print and safely back up a representative invoice/receipt and agreement workflow without developer intervention.
 
@@ -197,8 +195,8 @@ Work:
 
 ## Recommended next execution sequence
 
-1. **Finish and review the current template-designer stack**: validate PR #31 and #32 as one coherent slice; implement nested/repeating groups and table fields tracked by [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61).
-2. **Implement deterministic rules and calculations** behind a restricted, versioned data-only language.
+1. **Complete ordered integration review of the feature stack** PR #28 → #29 → #31 → #32 → #35 → #36. Current-head Core and Chromium checks pass; non-approving COMMENT reviews are posted, but no APPROVE review or merge authorization exists.
+2. **After explicit merge authorization**, integrate the stack in dependency order, then run a fresh full Core Contracts and Chromium acceptance pair on the resulting main/integration head.
 3. **Strengthen the real workflow**: archive/search and agreement template, with backup/restore round-trip.
 4. **Build the visual document layout designer** against the renderer-neutral model.
 5. **Resolve PDF semantic RTL/ZWNJ acceptance** and only then select/ship a production renderer.
@@ -207,9 +205,9 @@ Work:
 
 This sequence prioritizes the product's core promise over speculative integrations and avoids treating every planned feature as an MVP blocker.
 
-## Active implementation ticket — nested groups and repeatable tables
+## Current template-authoring implementation chain
 
-Jira: [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61), child of EP04 (`FORM-4`), is In Progress. The editor/runtime implementation is in [Draft PR #35](https://github.com/payamsystems/FormStudio/pull/35): recursive group authoring, single/repeatable group values, typed repeatable table rows, required-cell validation, stable nested IDs, bilingual rendering and bounded template complexity. Core Contracts run #435 and Chromium run #125 passed. No executable template code is permitted. PR #35 remains stacked on PR #32 and unmerged.
+The complete authoring increment is stacked as [PR #28](https://github.com/payamsystems/FormStudio/pull/28) → [PR #29](https://github.com/payamsystems/FormStudio/pull/29) → [PR #31](https://github.com/payamsystems/FormStudio/pull/31) → [PR #32](https://github.com/payamsystems/FormStudio/pull/32) → [PR #35](https://github.com/payamsystems/FormStudio/pull/35) → [PR #36](https://github.com/payamsystems/FormStudio/pull/36). PR #35 implements nested/repeatable groups and typed tables (Core #438, Chromium #126 passed). PR #36 implements Schema 0.2.0 root-level conditions/calculations (Core #484, Chromium #145 passed on bff54e9). All feature PRs remain Draft/open/unmerged. Jira [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61) and [FORM-19](https://cafenetpayamsystem.atlassian.net/browse/FORM-19) remain In Progress pending ordered integration and remaining acceptance criteria. See [Integration Readiness](https://github.com/payamsystems/FormStudio/blob/feat/declarative-rules-calculations/docs/INTEGRATION_READINESS.md).
 
 ## Explicit non-goals for the current MVP
 
