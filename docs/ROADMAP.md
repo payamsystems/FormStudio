@@ -1,6 +1,6 @@
 # Roadmap | نقشه راه
 
-**Status:** Architecture Baseline 1.0, first local invoice workflow, PWA encrypted backup/restore UI and first bilingual no-code template designer/runtime are implemented in an open Draft PR stack with real Chromium validation. The general page-layout designer, desktop adapter and production release remain incomplete.
+**Status:** Architecture Baseline 1.0, local invoice workflow, encrypted PWA backup/restore, and the bilingual no-code designer/runtime (scalar/choice fields, nested groups, repeatable tables, root-level declarative rules and calculations) are implemented and validated in an open stacked Draft PR chain #28/#29/#31/#32/#35/#36. Latest PR #36 Core Contracts #484 and Chromium Browser Validation #145 passed on code/test commit bff54e9. All PRs remain unmerged; ordered integration review is pending.
 
 ## Delivery rules
 - Local work must remain offline-first and accountless.
@@ -32,7 +32,7 @@
 - [x] Implement initial template validation and immutable publication use case (PR #17 draft; focused CI run #36 passed after strict-compatible schema correction).
 - [x] Persist one workspace-scoped editable template draft per template with immutable identity and monotonic update time (PR #31; IndexedDB schema v2).
 - [ ] Add draft revision history/branching and cross-tab conflict UX.
-- [ ] Finalize migration compatibility policy and declarative rules contract.
+- [x] Define the first versioned declarative rules contract in ADR-0013 and Template Schema 0.2.0; preserve Schema 0.1.0 unchanged. Compatibility for future versions remains an explicit migration gate.
 - [x] Define Record and immutable RecordRevision contracts with exact published-template references (PR #18 draft).
 - [x] Add workspace-scoped record listing to the shared repository port, IndexedDB adapter and reusable contract suite (PR #28; Core Contracts #333).
 - [x] Define atomic record/revision repository operations and optimistic concurrency contract (PR #18 draft).
@@ -48,7 +48,8 @@
 - [ ] Benchmark KDF on lower-memory/mobile devices; define signature/trust policy and verify cross-adapter recovery.
 - [x] Deliver first bilingual no-code template editor and data-entry runtime for scalar and choice fields; publish immutable versions and save records/revisions (PRs #31–#32; PR #32 CI #113 passed).
 - [x] Implement nested-group and typed repeatable-table authoring/runtime in Draft PR #35 (Core Contracts #435 and Chromium #125 passed; review/integration pending).
-- [ ] Add declarative rules, calculations and page layouts.
+- [x] Implement the first safe declarative rules/calculation engine and PWA authoring/runtime slice in Draft PR #36 (Core Contracts #484 and Chromium #145 passed on bff54e9); Template Schema 0.2.0 adds root-level conditions and numeric calculations while 0.1.0 remains unchanged.
+- [ ] Extend rules into nested-group contexts and row-local table formulas; add a visual rule builder and page layouts.
 - [ ] Validate localization package and direction contracts.
 - [x] Start the PWA IndexedDB adapter prototype after storage and backup contracts (PR #22; Core Contracts CI #98 and Chromium browser run #2 passed); SQLite/Tauri remains pending.
 - [x] Implement consistent workspace-scoped snapshot export, Backup Manifest/package assembly and atomic IndexedDB restore (PR #24; Core Contracts CI #207 passed 70 tests; Chromium browser run #38 passed 3/3).

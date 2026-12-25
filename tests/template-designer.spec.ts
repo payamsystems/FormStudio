@@ -124,3 +124,54 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator('#template-fill-form button[type="submit"]').click();
   await expect(page.locator(".template-runtime-card h1")).toContainText("سند با موفقیت ذخیره شد.");
 });
+
+
+test("authors conditional visibility and calculated fields, then evaluates them in the runtime", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#first-workspace-name").fill("Rules workspace");
+  await page.locator("#first-workspace-form button[type=submit]").click();
+  await page.locator("#templates-button").click();
+  await page.locator("#template-new").click();
+  await page.locator("#template-name-fa").fill("فرم محاسبات");
+  await page.locator("#template-name-en").fill("Calculation form");
+
+  const rows = page.locator("#template-field-list > .template-field-row");
+  await rows.nth(0).locator('[data-label="fa-IR"]').fill("نوع مشتری");
+  await rows.nth(0).locator('[data-label="en-US"]').fill("Customer type");
+  await rows.nth(0).locator("[data-field-type]").selectOption("select");
+  await rows.nth(0).locator("[data-choice-options]").fill("person|شخص|Person\ncompany|شرکت|Company");
+
+  for (const [index, type, fa, en] of [
+    [1, "text", "نام شرکت", "Company name"],
+    [2, "integer", "تعداد", "Quantity"],
+    [3, "decimal", "قیمت واحد", "Unit price"],
+    [4, "decimal", "مبلغ کل", "Total"],
+  ] as const) {
+    await page.locator("#template-add-field").click();
+    const row = rows.nth(index);
+    await row.locator('[data-label="fa-IR"]').fill(fa);
+    await row.locator('[data-label="en-US"]').fill(en);
+    await row.locator("[data-field-type]").selectOption(type);
+  }
+
+  const ids = await rows.evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.fieldId!));
+  const companyCondition = JSON.stringify({ op: "equals", fieldId: ids[0], value: "company" });
+  await rows.nth(1).locator("[data-visible-when]").fill(companyCondition);
+  await rows.nth(1).locator("[data-required-when]").fill(companyCondition);
+  await rows.nth(4).locator("[data-calculation]").fill(JSON.stringify({
+    op: "multiply",
+    left: { op: "field", fieldId: ids[2] },
+    right: { op: "field", fieldId: ids[3] },
+  }));
+
+  await page.locator("#template-save").click();
+  await page.locator("#template-publish").click();
+  await page.locator("#template-fill").click();
+  await page.locator('[data-runtime-field="' + ids[0] + '"]').selectOption("person");
+  await expect(page.locator('[data-runtime-scalar="' + ids[1] + '"]')).toBeHidden();
+  await page.locator('[data-runtime-field="' + ids[2] + '"]').fill("4");
+  await page.locator('[data-runtime-field="' + ids[3] + '"]').fill("2.5");
+  await expect(page.locator('[data-runtime-field="' + ids[4] + '"]')).toHaveValue("10");
+  await page.locator('#template-fill-form button[type="submit"]').click();
+  await expect(page.locator(".template-runtime-card h1")).toContainText("سند با موفقیت ذخیره شد.");
+});
