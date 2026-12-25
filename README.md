@@ -4,7 +4,7 @@
 
 **FormStudio** یک پلتفرم متن‌باز و آفلاین‌محور برای طراحی فرم، تولید اسناد، صدور گواهی و مدیریت سوابق است.
 
- > **Project status / وضعیت پروژه:** A first PWA-first end-to-end workflow (local workspace, invoice, immutable revisions, bilingual template designer/runtime, IndexedDB and encrypted backup/restore UI) is implemented in open Draft PRs and has passed focused real-Chromium CI. It is not yet integrated into main or a production release. Desktop/Tauri/SQLite and production PDF semantic RTL acceptance remain open. See [current project status](docs/PROJECT_STATUS.md).
+> **Project status / وضعیت پروژه:** A first PWA-first end-to-end workflow (local workspace, invoice, immutable revisions, bilingual template designer/runtime, IndexedDB and encrypted backup/restore UI) is implemented in open Draft PRs and has passed focused real-Chromium CI. It is not yet integrated into main or a production release. Desktop/Tauri/SQLite and production PDF semantic RTL acceptance remain open. See [current project status](docs/PROJECT_STATUS.md).
 
 ## Product scope | دامنه محصول
 
