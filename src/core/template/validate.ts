@@ -1,11 +1,13 @@
 import Ajv2020 from "ajv/dist/2020.js";
 import type { AnySchema } from "ajv";
-import schema from "../../../schemas/template-schema/0.1.0.schema.json" with { type: "json" };
+import schemaV1 from "../../../schemas/template-schema/0.1.0.schema.json" with { type: "json" };
+import schemaV2 from "../../../schemas/template-schema/0.2.0.schema.json" with { type: "json" };
 import type { TemplateDefinition, TemplateField } from "./types.ts";
 import { validateTemplateRules } from "./rules.ts";
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
-const validateSchema = ajv.compile(schema as AnySchema);
+const validateSchemaV1 = ajv.compile(schemaV1 as AnySchema);
+const validateSchemaV2 = ajv.compile(schemaV2 as AnySchema);
 
 export interface TemplateValidationIssue {
   readonly path: string;
@@ -53,7 +55,10 @@ export function validateTemplateDefinition(value: unknown): TemplateValidationRe
   }
   if (complexityIssues.length) return { valid: false, issues: complexityIssues };
 
-  if (!validateSchema(value)) {
+  const schemaVersion = (value as Record<string, unknown>).schemaVersion;
+  const validateSchema = schemaVersion === "0.1.0" ? validateSchemaV1 : schemaVersion === "0.2.0" ? validateSchemaV2 : undefined;
+  if (!validateSchema) return { valid: false, issues: [{ path: "/schemaVersion", message: "Unsupported template schema version." }] };
+\n  if (!validateSchema(value)) {
     return {
       valid: false,
       issues: (validateSchema.errors ?? []).map((error) => ({
