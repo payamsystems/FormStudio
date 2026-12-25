@@ -64,7 +64,7 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator('.template-field-row [data-label="en-US"]').fill("Form owner");
 
   await page.locator("#template-add-field").click();
-  let group = page.locator(".template-field-row").nth(1);
+  let group = page.locator("#template-field-list > .template-field-row").nth(1);
   await group.locator("[data-field-type]").selectOption("group");
   group = page.locator(".template-field-row").nth(1);
   await group.locator('[data-label="fa-IR"]').fill("اعضای خانواده");
@@ -79,11 +79,15 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await children.nth(0).locator('[data-label="en-US"]').fill("Age");
   await children.nth(0).locator("[data-field-type]").selectOption("integer");
   await children.nth(0).locator("[data-required]").check();
-  await children.nth(1).locator('[data-label="fa-IR"]').fill("شهر");
-  await children.nth(1).locator('[data-label="en-US"]').fill("City");
+  await children.nth(1).locator("[data-field-type]").selectOption("group");
+  const locationGroup = children.nth(1);
+  await locationGroup.locator('[data-label="fa-IR"]').fill("اطلاعات سکونت");
+  await locationGroup.locator('[data-label="en-US"]').fill("Residence");
+  await locationGroup.locator(".template-nested-fields [data-label='fa-IR']").fill("شهر");
+  await locationGroup.locator(".template-nested-fields [data-label='en-US']").fill("City");
 
   await page.locator("#template-add-field").click();
-  let table = page.locator(".template-field-row").nth(2);
+  let table = page.locator("#template-field-list > .template-field-row").nth(2);
   await table.locator("[data-field-type]").selectOption("table");
   table = page.locator(".template-field-row").nth(2);
   await table.locator('[data-label="fa-IR"]').fill("اقلام");
@@ -94,8 +98,8 @@ test("authors nested repeatable groups and typed tables, then saves and records 
   await page.locator("#template-studio-back").click();
   await page.locator("#templates-button").click();
   await page.locator(".template-card [data-edit-draft]").click();
-  await expect(page.locator(".template-field-row").nth(1).locator("[data-nested-fields] .template-field-row")).toHaveCount(2);
-  await expect(page.locator(".template-field-row").nth(2).locator("[data-table-columns]")).toHaveValue("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
+  await expect(page.locator("#template-field-list > .template-field-row").nth(1).locator("[data-nested-fields] .template-field-row")).toHaveCount(2);
+  await expect(page.locator("#template-field-list > .template-field-row").nth(2).locator("[data-table-columns]")).toHaveValue("quantity|تعداد|Quantity|integer|required\nitem|شرح|Description|text|required");
 
   await page.locator("#template-publish").click();
   await page.locator("#template-fill").click();
