@@ -197,7 +197,7 @@ Work:
 
 ## Recommended next execution sequence
 
-1. **Finish and review the current template-designer stack**: validate PR #31 and #32 as one coherent slice; then add nested/repeating groups and table fields.
+1. **Finish and review the current template-designer stack**: validate PR #31 and #32 as one coherent slice; implement nested/repeating groups and table fields tracked by [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61).
 2. **Implement deterministic rules and calculations** behind a restricted, versioned data-only language.
 3. **Strengthen the real workflow**: archive/search and agreement template, with backup/restore round-trip.
 4. **Build the visual document layout designer** against the renderer-neutral model.
@@ -206,6 +206,10 @@ Work:
 7. **Complete security/release gates**, then broaden to batch import, certificates and ecosystem features.
 
 This sequence prioritizes the product's core promise over speculative integrations and avoids treating every planned feature as an MVP blocker.
+
+## Active implementation ticket — nested groups and repeatable tables
+
+Jira: [FORM-61](https://cafenetpayamsystem.atlassian.net/browse/FORM-61), child of EP04 (`FORM-4`). This increment covers recursive group authoring, single/repeatable group runtime values, typed repeatable table columns/rows, required-value validation, stable nested IDs, Persian/English rendering, and real Chromium acceptance. The existing schema and record validator already define the data-only group/table shapes; the remaining work is to connect them to the template-studio editor/runtime and add bounded-depth/size safeguards. No executable template code is permitted.
 
 ## Explicit non-goals for the current MVP
 
