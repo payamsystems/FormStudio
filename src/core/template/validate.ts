@@ -107,5 +107,6 @@ export function validateTemplateDefinition(value: unknown): TemplateValidationRe
   if (!definition.supportedLocales.includes(definition.defaultLocale)) {
     issues.push({ path: "/defaultLocale", message: "Default locale must be included in supportedLocales." });
   }
+  if (definition.schemaVersion === "0.2.0") issues.push(...validateTemplateRules(definition));
   return { valid: issues.length === 0, issues };
 }
