@@ -12,7 +12,7 @@
 6. Publish an immutable template version. First publication is 1.0.0; a changed draft publishes the next patch version.
 7. Fill the published template. Runtime input is validated against the exact published version and stored as a Record with an immutable initial RecordRevision.
 
-## Supported field palette in this increment
+## Supported field palette in the first increment
 
 - Short text
 - Long text
@@ -20,6 +20,13 @@
 - Decimal
 - Date
 - Boolean (yes/no)
+
+## Choice fields
+
+- Single-select and multi-select fields use stable option values.
+- Every option has Persian and English labels; changing a label does not change the stored value.
+- Runtime values are validated against the exact published template version.
+- Options are entered one per line as `value|Persian label|English label`; malformed and duplicate values are rejected.
 
 Persian and English labels are first-class. Field IDs are generated once and remain stable when labels change or fields are reordered.
 
