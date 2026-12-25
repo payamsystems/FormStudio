@@ -24,7 +24,7 @@ const text = {
     fieldType: "نوع داده", required: "الزامی", remove: "حذف", up: "بالا", down: "پایین",
     save: "ذخیره پیش‌نویس", publish: "انتشار نسخه", fillNow: "ذخیره و تکمیل فرم",
     text: "متن کوتاه", textarea: "متن بلند", integer: "عدد صحیح", decimal: "عدد اعشاری",
-    date: "تاریخ", boolean: "بله / خیر", saved: "پیش‌نویس ذخیره شد.",
+    date: "تاریخ", boolean: "بله / خیر", select: "انتخاب تکی", multiSelect: "انتخاب چندگانه", choiceOptions: "گزینه‌ها (value|فارسی|English، هر خط یک گزینه)", saved: "پیش‌نویس ذخیره شد.",
     published: "نسخه قالب منتشر شد.", fillTitle: "تکمیل فرم", submit: "ذخیره سند",
     recordSaved: "سند با موفقیت ذخیره شد.", noFields: "حداقل یک فیلد لازم است.",
     noPublished: "هنوز منتشر نشده", publishedVersion: "آخرین نسخه منتشرشده",
@@ -38,7 +38,7 @@ const text = {
     fieldType: "Data type", required: "Required", remove: "Remove", up: "Move up", down: "Move down",
     save: "Save draft", publish: "Publish version", fillNow: "Save and fill form",
     text: "Short text", textarea: "Long text", integer: "Integer", decimal: "Decimal",
-    date: "Date", boolean: "Yes / No", saved: "Draft saved.",
+    date: "Date", boolean: "Yes / No", select: "Single choice", multiSelect: "Multiple choice", choiceOptions: "Options (value|Persian|English, one per line)", saved: "Draft saved.",
     published: "Template version published.", fillTitle: "Fill form", submit: "Save document",
     recordSaved: "Document saved successfully.", noFields: "At least one field is required.",
     noPublished: "Not published", publishedVersion: "Latest published version",
@@ -46,7 +46,7 @@ const text = {
   },
 } as const;
 
-const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean"] as const;
+const fieldTypes = ["text", "textarea", "integer", "decimal", "date", "boolean", "select", "multiSelect"] as const;
 type SimpleFieldType = typeof fieldTypes[number];
 
 function safe(value: unknown): string {
@@ -91,6 +91,7 @@ function renderFieldRow(field: TemplateField, index: number, labels: StudioLabel
     + '<label><span>' + labels.fieldLabelFa + '</span><input data-label="fa-IR" maxlength="120" value="' + safe(localized(field.label, "fa")) + '" required /></label>'
     + '<label><span>' + labels.fieldLabelEn + '</span><input data-label="en-US" maxlength="120" value="' + safe(localized(field.label, "en")) + '" required /></label>'
     + '<label><span>' + labels.fieldType + '</span><select data-field-type>' + options + "</select></label>"
+    + ((field.type === "select" || field.type === "multiSelect") ? '<label class="template-choice-options"><span>' + labels.choiceOptions + '</span><textarea data-choice-options rows="3" maxlength="4000">' + safe((field.options ?? []).map((option) => option.value + "|" + (option.label["fa-IR"] ?? "") + "|" + (option.label["en-US"] ?? "")).join("\n")) + '</textarea></label>' : "")
     + '<label class="template-required"><input data-required type="checkbox"' + (field.required ? " checked" : "") + ' /><span>' + labels.required + "</span></label>"
     + "</div><div class=\"template-field-actions\">"
     + '<button type="button" class="button button-quiet" data-move="-1" aria-label="' + labels.up + '">↑</button>'
@@ -128,7 +129,13 @@ export async function renderTemplateStudio(
       const fa = row.querySelector<HTMLInputElement>('[data-label="fa-IR"]')!.value.trim();
       const en = row.querySelector<HTMLInputElement>('[data-label="en-US"]')!.value.trim();
       const required = row.querySelector<HTMLInputElement>("[data-required]")!.checked;
-      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}) };
+      const optionText = row.querySelector<HTMLTextAreaElement>("[data-choice-options]")?.value ?? "";
+      const options = (type === "select" || type === "multiSelect") ? optionText.split(/\r?\n/u).map((line) => line.trim()).filter(Boolean).map((line) => {
+        const [value, faLabel, enLabel] = line.split("|").map((part) => part.trim());
+        if (!value || !faLabel || !enLabel) throw new Error(options.locale === "fa" ? "هر گزینه باید value و عنوان فارسی و انگلیسی داشته باشد." : "Each option needs a value and both Persian and English labels.");
+        return { value, label: { "fa-IR": faLabel, "en-US": enLabel } };
+      }) : undefined;
+      return { id, type, label: { "fa-IR": fa, "en-US": en }, ...(required ? { required: true } : {}), ...(options ? { options } : {}) };
     });
     const definition: TemplateDefinition = {
       ...selectedDraft.definition,
@@ -285,6 +292,10 @@ export async function renderTemplateStudio(
       if (field.type === "boolean") {
         return '<label class="template-runtime-checkbox"><input type="checkbox" data-runtime-field="' + safe(field.id) + '" /><span>' + safe(label) + "</span></label>";
       }
+      if (field.type === "select" || field.type === "multiSelect") {
+        const choices = (field.options ?? []).map((option) => '<option value="' + safe(option.value) + '">' + safe(localized(option.label, options.locale)) + '</option>').join("");
+        return '<label><span>' + safe(label) + '</span><select data-runtime-field="' + safe(field.id) + '" ' + (field.type === "multiSelect" ? "multiple" : "") + (field.required ? " required" : "") + ">" + choices + "</select></label>";
+      }
       if (field.type === "textarea") {
         return '<label><span>' + safe(label) + '</span><textarea data-runtime-field="' + safe(field.id) + '" maxlength="5000" ' + (field.required ? "required" : "") + "></textarea></label>";
       }
@@ -305,8 +316,10 @@ export async function renderTemplateStudio(
       if (!form.reportValidity()) return;
       const data: Record<string, unknown> = {};
       for (const field of activeVersion!.definition.fields) {
-        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-runtime-field="' + CSS.escape(field.id) + '"]')!;
+        const input = form.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('[data-runtime-field="' + CSS.escape(field.id) + '"]')!;
         if (field.type === "boolean") data[field.id] = (input as HTMLInputElement).checked;
+        else if (field.type === "select") { const value = (input as HTMLSelectElement).value; if (value !== "") data[field.id] = value; }
+        else if (field.type === "multiSelect") data[field.id] = [...(input as HTMLSelectElement).selectedOptions].map((option) => option.value);
         else if (input.value !== "") data[field.id] = field.type === "integer" ? Number.parseInt(input.value, 10)
           : field.type === "decimal" ? Number(input.value) : input.value;
       }
