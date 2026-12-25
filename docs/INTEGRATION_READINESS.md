@@ -25,6 +25,7 @@ PRs #28 and #29 are upstream prerequisites because the template designer is stac
 
 | PR | Core Contracts | Chromium Browser Validation | Result |
 |---|---|---|---|
+| #28 | [#338](https://github.com/payamsystems/FormStudio/actions/runs/51657002355) | [#90](https://github.com/payamsystems/FormStudio/actions/runs/51657002446) | Passed |
 | #29 | [#361](https://github.com/payamsystems/FormStudio/actions/runs/51658958710) | [#101](https://github.com/payamsystems/FormStudio/actions/runs/51658958709) | Passed |
 | #31 | [#404](https://github.com/payamsystems/FormStudio/actions/runs/51684938649) | [#110](https://github.com/payamsystems/FormStudio/actions/runs/51684938650) | Passed |
 | #32 | [#408](https://github.com/payamsystems/FormStudio/actions/runs/51695356399) | [#113](https://github.com/payamsystems/FormStudio/actions/runs/51695363279) | Passed |
